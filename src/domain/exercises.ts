@@ -45,7 +45,7 @@ export function checkConjugation(ex: ConjugationExercise, stem: string, ending: 
   const built = stem + ending;
   if (built === ex.answer.jp) return { ok: true, explain: ex.answer.rule };
   const other = identifyForm(ex.verb, built);
-  const start = other ? `Tu as construit : ${FORMS[other].label} (${FORMS[other].use}). ` : `${toSurface(built)} n’existe pas. `;
+  const start = other ? `Tu as construit : ${FORMS[other].label} (${FORMS[other].use}). ` : `${built} n’existe pas. `;
   return { ok: false, explain: start + ex.answer.rule };
 }
 

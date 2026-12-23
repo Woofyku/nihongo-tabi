@@ -1,1 +1,33 @@
-# nihongo-tabi
+# Nihongo Tabi 日本語の旅
+
+Un jeu d'aventure pour réviser ses cours de japonais (niveau N5) sur téléphone Android. Chaque forme apprise devient un outil qui débloque la suite du voyage.
+
+- **Aventure** : une gare à explorer, des énigmes à résoudre en japonais
+- **Carnet** : toutes les notions, avec recherche en français, kanji, kana ou rōmaji, même à partir d'une forme conjuguée
+- **Atelier** : assembler base + terminaison (17 formes), construire des phrases
+- **Cartes** : répétition espacée, 10 nouvelles cartes par jour
+- **Sac** : export et restauration, import de leçons, réglages
+
+## Vie privée
+
+Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais cours s'importent depuis un fichier et restent sur le téléphone. **Ne jamais ajouter ici de photo de cours, de fichier de leçon ou de sauvegarde** : `.gitignore` et un test l'empêchent.
+
+## Développement
+
+```sh
+npm ci
+npm run dev        # jeu en local
+npm test           # unitaires, intégration, régression, sécurité
+npm run build && npm run test:browser   # fumée, bout en bout, sécurité, régression, performance
+npm run test:all   # tout
+```
+
+Chaque bug corrigé ajoute un test dans `tests/regression` ou `tests/browser/regression.spec.ts`.
+
+## Mise en ligne
+
+Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le workflow (Actions > Tests et mise en ligne > Run workflow). Sur Android, ouvrir le site dans Chrome, puis menu > Ajouter à l'écran d'accueil.
+
+## Format des leçons
+
+Un fichier JSON décrit par `src/domain/pack.ts` ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.

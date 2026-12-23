@@ -1,0 +1,50 @@
+import type { AppStore } from '../storage/store';
+import type { Entry } from '../domain/library';
+import type { GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
+import type { Rating } from '../domain/srs';
+import { button, h, jp, mixed, sign, toast } from './dom';
+import type { Screen } from './adventure';
+
+const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
+
+export function reviewScreen(store: AppStore): Screen {
+  const el = h('main', { class: 'page review' });
+
+  function show(): void {
+    const due = store.due();
+    // Une carte oubliée repasse après les autres.
+    const id = due.find((d) => !store.save.cards[d] || store.save.cards[d].reps > 0) ?? due[0];
+    const head = sign('復習[ふくしゅう]', 'Cartes', due.length ? h('span', { class: 'count' }, `${due.length} à revoir`) : null);
+    const entry = id ? store.library.get(id) : undefined;
+    if (!id || !entry) {
+      const next = Object.values(store.save.cards).map((c) => c.due).filter((d) => d > store.today()).sort()[0];
+      el.replaceChildren(head, h('section', { class: 'card result' }, h('h2', {}, 'C’est tout pour aujourd’hui'),
+        h('p', {}, next ? `Prochaine carte le ${new Date(`${next}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : 'Importe une leçon pour créer des cartes.')));
+      return;
+    }
+    const back = h('div', { class: 'back', hidden: true }, ...answer(entry));
+    const foot = h('div', { class: 'rates' });
+    foot.append(button('btn primary', () => {
+      back.hidden = false;
+      foot.replaceChildren(...RATINGS.map(([r, text]) => button(`btn rate ${r}`, () => {
+        void store.rate(id, r).then(show, () => toast('Enregistrement impossible : espace insuffisant ?', true));
+      }, text)));
+    }, 'Voir la réponse'));
+    el.replaceChildren(head, h('section', { class: 'flash', 'data-key': id }, h('div', { class: 'front' }, question(entry)), back), foot);
+  }
+  show();
+  return { el };
+}
+
+function question(e: Entry): Node {
+  if (e.kind === 'grammar') return h('p', { class: 'title' }, mixed((e.item as GrammarItem).title.split(' : ')[0]!));
+  return jp(e.kind === 'kanji' ? (e.item as KanjiItem).char : (e.item as VocabItem).jp, 'huge');
+}
+function answer(e: Entry): Node[] {
+  if (e.kind === 'grammar') {
+    const g = e.item as GrammarItem;
+    return [h('p', { class: 'fr' }, mixed(g.title)), h('p', {}, mixed(g.summary)), ...g.examples.slice(0, 1).map((x) => h('p', { class: 'example' }, jp(x.jp), h('span', {}, x.fr)))];
+  }
+  if (e.kind === 'kanji') { const k = e.item as KanjiItem; return [h('p', { class: 'fr' }, k.fr), h('p', {}, jp([...k.on, ...k.kun].join('、')))]; }
+  return [h('p', { class: 'fr' }, (e.item as VocabItem).fr)];
+}

@@ -1,0 +1,91 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AppStore } from '../../src/storage/store';
+import { deleteDatabase } from '../../src/storage/db';
+import { completeQuest, currentLesson, currentQuest } from '../../src/domain/progress';
+import { makeConjugation, makeParticle, seededRng } from '../../src/domain/exercises';
+import { demoPack, demoRaw, demoText } from '../helpers';
+
+const now = new Date('2026-01-05T10:00:00');
+const open = () => AppStore.open(demoPack(), () => now);
+beforeEach(() => deleteDatabase());
+
+describe('leçon → carnet → exercices → sauvegarde', () => {
+  it('premier lancement : la leçon d’essai est installée', async () => {
+    const s = await open();
+    expect(s.library.lessons.map((l) => l.key)).toEqual(['demo/gare']);
+    expect(s.isEmpty()).toBe(true);
+  });
+  it('un cours importé alimente le carnet et les exercices, et survit au redémarrage', async () => {
+    const s = await open();
+    const p = demoRaw(); p.id = 'cours'; p.lessons[0].title = 'Leçon 1'; p.lessons[0].order = 1;
+    p.lessons[0].vocab.push({ id: 'oyogu', jp: '泳[およ]ぐ', fr: 'nager', group: 'godan' });
+    await s.importPack(p);
+    const again = await open();
+    const found = again.library.search('nager');
+    expect(found).toHaveLength(1);
+    const verb = again.library.verbs().find((v) => v.jp.startsWith('泳'))!;
+    expect(makeConjugation(verb, 'te', seededRng(1)).answer.jp).toBe('泳[およ]いで');
+    expect(again.library.sentences().filter((x) => x.particle !== undefined).map((x) => makeParticle(x, seededRng(1)).options.length)).toEqual(Array(10).fill(4));
+  });
+  it('corriger un cours déjà importé garde la progression', async () => {
+    const s = await open();
+    await s.rate('vocab:demo/gare/iku', 'good');
+    const p = demoRaw(); p.lessons[0].vocab[0].fr = 'aller, se rendre';
+    await s.importPack(p);
+    const again = await open();
+    expect(again.library.lessons).toHaveLength(1);
+    expect(again.library.get('vocab:demo/gare/iku')!.item).toMatchObject({ fr: 'aller, se rendre' });
+    expect(again.save.cards['vocab:demo/gare/iku']!.reps).toBe(1);
+  });
+  it('la progression est enregistrée', async () => {
+    const s = await open();
+    const l = currentLesson(s.library, s.save)!;
+    await s.update((save) => completeQuest(save, l, currentQuest(l, save)!));
+    const again = await open();
+    expect(again.save.done).toEqual(['demo/gare/guichet']);
+  });
+  it('limite les nouvelles cartes à 10 par jour', async () => {
+    const s = await open();
+    expect(s.due()).toHaveLength(10);
+    for (const id of s.due().slice(0, 4)) await s.rate(id, 'good');
+    expect(s.due()).toHaveLength(6);
+    expect((await open()).due()).toHaveLength(6);
+  });
+  it('un oubli revient dans la même journée', async () => {
+    const s = await open(); const id = s.due()[0]!;
+    await s.rate(id, 'again');
+    expect(s.due()).toContain(id);
+  });
+});
+
+describe('export puis restauration', () => {
+  it('rend tout, même après effacement complet du téléphone', async () => {
+    const s = await open();
+    const p = demoRaw(); p.id = 'cours'; await s.importPack(p);
+    await s.rate('vocab:demo/gare/iku', 'easy');
+    const text = await s.exportBackup();
+    const before = structuredClone(s.save);
+    await deleteDatabase();
+    const fresh = await open();
+    expect(fresh.isEmpty()).toBe(true);
+    await fresh.importText(text);
+    const again = await open();
+    expect(again.save).toEqual(before);
+    expect(again.library.packs.map((x) => x.id).sort()).toEqual(['cours', 'demo']);
+  });
+  it('un fichier refusé ne modifie rien', async () => {
+    const s = await open(); await s.rate('vocab:demo/gare/iku', 'good');
+    const before = structuredClone(s.save);
+    await expect(s.importText(demoText.slice(0, 500))).rejects.toThrow();
+    expect((await open()).save).toEqual(before);
+  });
+  it('une sauvegarde abîmée est mise de côté, pas écrasée', async () => {
+    const s = await open();
+    await s.rawPut('save', { version: 1, n: 'importe quoi' });
+    const again = await open();
+    expect(again.recovered).toBe(true);
+    expect(again.isEmpty()).toBe(true);
+    expect(await again.rawGet('save-abimee')).toMatchObject({ n: 'importe quoi' });
+  });
+});

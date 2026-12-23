@@ -29,6 +29,8 @@ const SentenceSchema = z.strictObject({
 });
 const Lesson = z.strictObject({
   id: Id, order: z.int().min(0).max(9999), title: Short, summary: Long,
+  /** Kanji qui sert de repère visuel à la leçon. */
+  emblem: text(2).optional(),
   /** L'essentiel de la leçon, en quelques phrases. */
   points: list(text(400), 12),
   vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),

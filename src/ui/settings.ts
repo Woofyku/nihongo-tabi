@@ -1,7 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
 import { dayKey } from '../domain/srs';
-import { button, confirmDialog, h, sign, toast, type Screen } from './dom';
+import { button, confirmDialog, h, heading, toast, type Screen } from './dom';
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
@@ -38,7 +38,7 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
 
   function draw(): void {
     const last = store.save.lastExport;
-    el.replaceChildren(sign('設定[せってい]', 'Réglages'),
+    el.replaceChildren(heading('Réglages'),
       h('section', { class: `card${needsBackup(store.save, store.now()) ? ' warn' : ''}` }, h('h2', {}, 'Sauvegarde'),
         h('p', {}, 'Ta progression et tes leçons restent sur ce téléphone. Exporte un fichier pour ne rien perdre.'),
         h('p', { class: 'hint' }, last ? `Dernier export : ${new Date(last).toLocaleDateString('fr-FR')}` : 'Jamais exportée'),

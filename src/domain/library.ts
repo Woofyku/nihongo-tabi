@@ -11,6 +11,10 @@ export interface Entry<T = VocabItem | KanjiItem | GrammarItem> { key: string; k
 export const normalize = (s: string): string =>
   s.toLowerCase().replace(/[’']/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').trim();
 
+/** Grand kanji affiché sur la tuile d'une leçon. */
+export const emblem = (l: LessonData): string =>
+  l.emblem ?? l.kanji[0]?.char ?? ([...toSurface(l.vocab[0]?.jp ?? '')][0] || '本');
+
 export class Library {
   readonly lessons: LessonRef[];
   readonly vocab: Entry<VocabItem>[];

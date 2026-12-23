@@ -1,7 +1,7 @@
 import { parseRuby, toSurface } from '../domain/japanese';
 
 export interface Screen { el: HTMLElement }
-type Child = Node | string | null | undefined | false;
+export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
 /** Fabrique un élément. Le texte passe toujours par des nœuds texte, jamais par du HTML. */
@@ -38,10 +38,36 @@ export const plain = toSurface;
 export const button = (cls: string, onClick: () => void, ...children: Child[]): HTMLButtonElement =>
   h('button', { type: 'button', class: cls, click: () => onClick() }, ...children);
 
-/** Panneau de gare : l'en-tête de chaque écran. */
-export function sign(ja: string, title: string, side?: Child): HTMLElement {
-  return h('header', { class: 'sign' }, h('div', { class: 'sign-name' }, jp(ja), h('h1', {}, title)), h('div', { class: 'sign-band' }, h('i')), side && h('div', { class: 'sign-side' }, side));
+const ICONS = {
+  cours: 'M4 5.5c3-1 5.5-.6 8 1.2 2.5-1.8 5-2.2 8-1.2V18c-3-1-5.5-.6-8 1.2C9.5 17.4 7 17 4 18zM12 6.7v12.5',
+  verbes: 'M3.5 10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM15 12h6M18 9v6',
+  exercices: 'M5 19l1-4L16.5 4.5l3 3L9 18z',
+  cartes: 'M6.500 7h7A2.500 2.500 0 0 1 16 9.500v8a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 4 17.500v-8A2.500 2.500 0 0 1 6.500 7zM8 4h9.500A2.500 2.500 0 0 1 20 6.500V16',
+  reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  search: 'M4.500 11a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M16 16l4 4',
+  back: 'M14.500 5.500L8 12l6.500 6.500',
+} as const;
+export type IconName = keyof typeof ICONS;
+
+type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string>];
+export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElement {
+  const make = (tag: string, attrs: Record<string, string>): SVGElement => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const root = make('svg', { class: cls, viewBox, 'aria-hidden': 'true' }) as SVGSVGElement;
+  root.append(...shapes.map(([tag, attrs]) => make(tag, attrs)));
+  return root;
 }
+export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', [['path', { d: ICONS[name] }]]);
+
+/** Titre d'un écran, avec une information à droite si besoin. */
+export const heading = (title: string, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('h1', {}, title), side);
+
+/** Le bloc « base + terminaison », en deux tuiles. */
+export const assembled = (stem: string, ending: string, cls = ''): HTMLElement =>
+  h('div', { class: `pair ${cls}`.trim() }, stem && jp(stem, 'stem'), jp(ending, 'ending'));
 
 export function confirmDialog(message: string, yes: string): Promise<boolean> {
   return new Promise((ok) => {

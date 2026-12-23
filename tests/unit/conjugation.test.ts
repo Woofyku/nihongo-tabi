@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORMS, FORM_IDS, conjugate, identifyForm, type FormId, type Verb } from '../../src/domain/conjugation';
+import { FAMILIES, FORMS, FORM_IDS, conjugate, identifyForm, type FormId, type Verb } from '../../src/domain/conjugation';
 import { toKana, toSurface } from '../../src/domain/japanese';
 
 const v = (jp: string, group: Verb['group']): Verb => ({ jp, group });
@@ -88,6 +88,9 @@ describe('toutes les formes', () => {
         expect(FORMS[f].label).toBeTruthy();
       }
     }
+  });
+  it('chaque forme appartient à une seule famille', () => {
+    expect(FAMILIES.flatMap((f) => f.forms).sort()).toEqual([...FORM_IDS].sort());
   });
   it('reconnaît une forme pour expliquer une erreur', () => {
     const nomu = v('飲[の]む', 'godan');

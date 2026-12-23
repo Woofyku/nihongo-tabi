@@ -4,27 +4,27 @@ import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { coursesScreen } from './ui/courses';
-import { button, h, jp, toast, type Screen } from './ui/dom';
+import { button, h, icon, toast, type Screen } from './ui/dom';
 import { reviewScreen } from './ui/review';
 import { settingsScreen } from './ui/settings';
 import { verbsScreen } from './ui/verbs';
 import { workshopScreen } from './ui/workshop';
 
 const TABS = [
-  ['cours', '本', 'Cours', coursesScreen],
-  ['verbes', '形', 'Verbes', verbsScreen],
-  ['exercices', '練', 'Exercices', workshopScreen],
-  ['cartes', '覚', 'Cartes', reviewScreen],
-  ['reglages', '設', 'Réglages', null],
+  ['cours', 'Cours', coursesScreen],
+  ['verbes', 'Verbes', verbsScreen],
+  ['exercices', 'Exercices', workshopScreen],
+  ['cartes', 'Cartes', reviewScreen],
 ] as const;
 
 async function start(): Promise<void> {
   const app = document.getElementById('app')!;
   const store = await AppStore.open(demo as Pack);
   const view = h('div', { id: 'view' });
-  const nav = h('nav', { 'aria-label': 'Navigation' }, ...TABS.map(([id, kanji, name]) => h('a', { href: `#${id}`, 'data-tab': id }, jp(kanji), h('span', {}, name))));
+  const nav = h('nav', { 'aria-label': 'Navigation' }, ...TABS.map(([id, name]) => h('a', { href: `#${id}`, 'data-tab': id }, icon(id), h('span', {}, name))));
+  const top = h('div', { id: 'top' }, h('a', { href: '#cours', class: 'brand' }, 'Nihongo Tabi'), h('a', { href: '#reglages', class: 'round', 'data-tab': 'reglages', 'aria-label': 'Réglages' }, icon('reglages')));
   const reminder = h('div', { id: 'reminder' });
-  app.replaceChildren(reminder, view, nav);
+  app.replaceChildren(top, reminder, view, nav);
 
   function sync(): void {
     document.documentElement.classList.toggle('no-furigana', !store.save.settings.furigana);
@@ -32,11 +32,13 @@ async function start(): Promise<void> {
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
   function route(): void {
-    const tab = TABS.find(([id]) => id === location.hash.slice(1).split('/')[0]) ?? TABS[0];
-    const screen: Screen = tab[3] ? tab[3](store) : settingsScreen(store, sync);
+    const id = location.hash.slice(1).split('/')[0];
+    const tab = TABS.find((t) => t[0] === id) ?? TABS[0];
+    const settings = id === 'reglages';
+    const screen: Screen = settings ? settingsScreen(store, sync) : tab[2](store);
     view.replaceChildren(screen.el);
-    nav.querySelectorAll('a').forEach((a) => { if (a.dataset['tab'] === tab[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.title = `${tab[2]} · Nihongo Tabi`;
+    app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (settings ? id : tab[0])) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.title = `${settings ? 'Réglages' : tab[1]} · Nihongo Tabi`;
     sync();
   }
   addEventListener('hashchange', route);

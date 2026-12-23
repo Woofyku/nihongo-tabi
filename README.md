@@ -12,6 +12,8 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 
 Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais cours s'importent depuis un fichier et restent sur le téléphone. **Ne jamais ajouter ici de photo de cours, de fichier de leçon ou de sauvegarde** : `.gitignore` et un test l'empêchent.
 
+Police : Plus Jakarta Sans (licence OFL, voir `public/licence-police.txt`), servie par le site lui-même.
+
 ## Développement
 
 ```sh

@@ -1,9 +1,10 @@
 import type { AppStore } from '../storage/store';
-import type { Entry, LessonRef } from '../domain/library';
+import { emblem, type Entry, type LessonRef } from '../domain/library';
+import { FORMS, conjugate } from '../domain/conjugation';
 import type { GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import { toRomaji } from '../domain/romaji';
-import { button, h, jp, mixed, sign, type Screen } from './dom';
+import { assembled, button, h, icon, jp, mixed, svg, type Child, type Screen } from './dom';
 
 const PAGE = 60;
 
@@ -17,24 +18,40 @@ function home(store: AppStore): HTMLElement {
   const lib = store.library;
   const body = h('div', { class: 'section', 'aria-live': 'polite' });
   const input = h('input', { type: 'search', placeholder: 'boire, 飲む, のむ, nomu…', 'aria-label': 'Chercher dans mes cours', autocomplete: 'off', input: () => draw() });
+  // Raccourcis vers les dernières formes étudiées.
+  const forms = [...new Set(lib.grammar.flatMap((g) => (g.item.form ? [g.item.form] : [])))].slice(-3);
+  const shortcuts = lib.verbs().length ? forms.map((f) => h('a', { class: 'chip', href: `#verbes/${f}` }, FORMS[f].label)) : [];
   function draw(limit = PAGE): void {
     if (input.value.trim()) {
       const found = lib.search(input.value);
       body.replaceChildren(h('p', { class: 'hint' }, found.length ? `${found.length} résultat${found.length > 1 ? 's' : ''}` : 'Rien trouvé. Essaie en français, en kana ou en kanji.'),
-        h('div', { class: 'results' }, ...found.slice(0, limit).map((e) => entryView(e, store.save.settings.romaji, true))));
+        h('div', { class: 'card results' }, ...found.slice(0, limit).map((e) => entryView(e, store.save.settings.romaji, true))));
       if (found.length > limit) body.append(button('btn', () => draw(limit + PAGE), 'Voir la suite'));
       return;
     }
     const due = store.due().length;
+    const lessons = lib.lessons.map((l, i) => tile(`#cours/${l.key}`, i, emblem(l.lesson), mixed(l.lesson.title), `${l.lesson.vocab.length} mots`));
+    if (lib.verbs().length) lessons.push(tile('#verbes', lessons.length, '動', 'Mes verbes', '17 formes'));
     body.replaceChildren(
-      ...(due ? [h('div', { class: 'due' }, h('span', {}, `${due} carte${due > 1 ? 's' : ''} à revoir aujourd’hui`), h('a', { class: 'btn small', href: '#cartes' }, 'Réviser'))] : []),
-      lib.lessons.length ? h('ul', { class: 'lessons' }, ...lib.lessons.map((l) => h('li', {}, h('a', { href: `#cours/${l.key}` }, h('strong', {}, mixed(l.lesson.title)), h('span', {}, mixed(l.lesson.summary)),
-        h('small', {}, `${l.lesson.vocab.length} mots · ${l.lesson.kanji.length} kanji · ${l.lesson.grammar.length} points de grammaire`)))))
-        : h('p', {}, 'Aucune leçon. Importe un fichier depuis les réglages.'));
+      ...(shortcuts.length ? [h('div', { class: 'chips center' }, ...shortcuts)] : []),
+      ...(due ? [h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, `${due} carte${due > 1 ? 's' : ''}`), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())] : []),
+      lib.lessons.length ? h('section', { class: 'section' }, h('h2', {}, 'Mes cours'), h('ul', { class: 'lessons' }, ...lessons.map((t) => h('li', {}, t)))) : h('p', { class: 'hint' }, 'Aucune leçon. Importe un fichier depuis les réglages, en haut à droite.'));
   }
   draw();
-  return h('main', { class: 'page' }, sign('私[わたし]の日本語[にほんご]', 'Mes cours'), h('div', { class: 'filters' }, input), body);
+  return h('main', { class: 'page' }, h('h1', { class: 'hello' }, 'Que veux-tu revoir ?'), h('label', { class: 'search' }, icon('search'), input), body);
 }
+
+const tile = (href: string, i: number, sign: string, title: Child, detail: string): HTMLElement =>
+  h('a', { href, class: `square tint-${i % 4}` }, jp(sign, 'emblem'), h('span', {}, h('strong', {}, title), h('small', {}, detail)));
+
+const teaBowl = (): SVGSVGElement => svg('bowl', '0 0 118 112', [
+  ['ellipse', { cx: '59', cy: '103', rx: '50', ry: '7', fill: '#b4caac' }],
+  ['path', { d: 'M12 42h94c0 34-18 56-47 56S12 76 12 42z', fill: '#fdfdfb' }],
+  ['path', { d: 'M59 98c29 0 47-22 47-56H88c0 30-12 50-29 56z', fill: '#e6e8e4' }],
+  ['ellipse', { cx: '59', cy: '42', rx: '47', ry: '13', fill: '#e6e8e4' }],
+  ['ellipse', { cx: '59', cy: '43', rx: '40', ry: '9.5', fill: '#8fb27c' }],
+  ['path', { d: 'M46 22c-5-6 5-9 0-16M66 22c-5-6 5-9 0-16', stroke: '#fdfdfb', 'stroke-width': '3.5', 'stroke-linecap': 'round', fill: 'none' }],
+]);
 
 function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const l = ref.lesson;
@@ -43,15 +60,23 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const section = (title: string, ...content: Node[]): HTMLElement | null => (content.length ? h('section', { class: 'section' }, h('h2', {}, title), ...content) : null);
   const words = mine(store.library.vocab).map((e) => entryView(e, romaji));
   const kanji = mine(store.library.kanji).map((e) => entryView(e, romaji));
+  const verb = store.library.vocab.find((v) => v.lesson === ref && v.item.group)?.item;
+  const example = (g: GrammarItem): HTMLElement | null => {
+    if (!g.form || !verb?.group) return null;
+    const c = conjugate({ jp: verb.jp, group: verb.group }, g.form);
+    return assembled(c.stem, c.ending);
+  };
   const parts = [
-    section('À retenir', ...(l.points.length ? [h('ul', { class: 'points' }, ...l.points.map((p) => h('li', {}, mixed(p))))] : [])),
-    section('Grammaire', ...l.grammar.map((g) => h('article', { class: 'sheet-card' }, h('h3', { class: 'ask' }, mixed(g.title)), ...grammarBody(g)))),
-    section('Vocabulaire', ...(words.length ? [h('div', { class: 'results' }, ...words)] : [])),
-    section('Kanji', ...(kanji.length ? [h('div', { class: 'results' }, ...kanji)] : [])),
-    section('Phrases', ...l.sentences.map((s) => h('p', { class: 'example' }, jp(s.tokens.join('')), h('span', {}, s.fr)))),
+    section('À retenir', ...(l.points.length ? [h('ul', { class: 'points card' }, ...l.points.map((p) => h('li', {}, mixed(p))))] : [])),
+    section('Grammaire', ...l.grammar.map((g) => h('article', { class: 'card' }, h('h3', {}, mixed(g.title)), example(g), ...grammarBody(g)))),
+    section('Vocabulaire', ...(words.length ? [h('div', { class: 'card results' }, ...words)] : [])),
+    section('Kanji', ...(kanji.length ? [h('div', { class: 'card results' }, ...kanji)] : [])),
+    section('Phrases', ...(l.sentences.length ? [h('div', { class: 'card' }, ...l.sentences.map((s) => h('p', { class: 'example' }, jp(s.tokens.join('')), h('span', {}, s.fr))))] : [])),
   ];
-  const el = h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, '← Tous mes cours'), h('h1', {}, mixed(l.title)), h('p', {}, mixed(l.summary)), ...parts);
-  return el;
+  const index = store.library.lessons.indexOf(ref);
+  return h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours'),
+    h('header', { class: 'lesson-head' }, jp(emblem(l), `emblem tint-${index % 4}`), h('div', {}, h('h1', {}, mixed(l.title)), h('p', { class: 'hint' }, `${l.vocab.length} mots · ${l.kanji.length} kanji · ${l.grammar.length} règles`))),
+    h('p', {}, mixed(l.summary)), ...parts);
 }
 
 const grammarBody = (g: GrammarItem): Node[] => [
@@ -60,7 +85,7 @@ const grammarBody = (g: GrammarItem): Node[] => [
 ];
 
 function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
-  const from = origin && h('p', {}, h('a', { class: 'back-link', href: `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
+  const from = origin && h('p', {}, h('a', { class: 'link', href: `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
   const box = (cls: string, head: Node, fr: string | null, ...body: (Node | null | false)[]): HTMLElement =>
     h('details', { class: `entry ${cls}`, 'data-key': e.key }, h('summary', {}, h('span', { class: 'head' }, head), fr !== null && h('span', { class: 'fr' }, fr)), ...body, from);
   if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', mixed(g.title), null, ...grammarBody(g)); }
@@ -73,5 +98,5 @@ function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
   const reading = toKana(v.jp);
   const head = h('span', {}, jp(v.jp), romaji && h('small', {}, toRomaji(reading)));
   return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
-    v.group ? h('p', {}, h('a', { class: 'back-link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir toutes ses formes')) : null);
+    v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir toutes ses formes')) : null);
 }

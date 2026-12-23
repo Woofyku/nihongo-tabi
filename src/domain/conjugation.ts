@@ -33,6 +33,14 @@ export const FORMS: Record<FormId, FormInfo> = {
   takunai: { label: 'absence d’envie', use: 'je ne veux pas faire', base: 'i', tail: 'たくない' },
 };
 
+/** Regroupement par intention, pour les résumés. */
+export const FAMILIES: { name: string; forms: FormId[] }[] = [
+  { name: 'Politesse', forms: ['masu', 'masen', 'mashita', 'masendeshita', 'mashou'] },
+  { name: 'Neutre', forms: ['dictionary', 'nai', 'ta', 'nakatta'] },
+  { name: 'Forme en TE', forms: ['te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai'] },
+  { name: 'Envie', forms: ['tai', 'takunai'] },
+];
+
 const A: Record<string, string> = { う: 'わ', く: 'か', ぐ: 'が', す: 'さ', つ: 'た', ぬ: 'な', ぶ: 'ば', む: 'ま', る: 'ら' };
 const I: Record<string, string> = { う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り' };
 const E: Record<string, string> = { う: 'え', く: 'け', ぐ: 'げ', す: 'せ', つ: 'て', ぬ: 'ね', ぶ: 'べ', む: 'め', る: 'れ' };

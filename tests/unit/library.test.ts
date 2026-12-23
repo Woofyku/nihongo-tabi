@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Library } from '../../src/domain/library';
+import { Library, emblem } from '../../src/domain/library';
 import { toRomaji } from '../../src/domain/romaji';
 import { demoPack } from '../helpers';
 
@@ -26,4 +26,16 @@ describe('carnet', () => {
 
 it('rōmaji : longues, doublées, petits kana', () => {
   expect(['きっぷ', 'しゃしん', 'コーヒー', 'まって', 'マッチ', 'つづく'].map(toRomaji)).toEqual(['kippu', 'shashin', 'kōhī', 'matte', 'matchi', 'tsuzuku']);
+});
+
+describe('emblème d’une leçon', () => {
+  const l = () => demoPack().lessons[0]!;
+  it('prend celui du fichier, sinon le premier kanji, sinon le premier mot', () => {
+    expect(emblem({ ...l(), emblem: '駅' })).toBe('駅');
+    const none = { ...l(), emblem: undefined };
+    expect(emblem(none)).toBe('行');
+    expect(emblem({ ...none, kanji: [] })).toBe('行');
+    expect(emblem({ ...none, kanji: [], vocab: [{ id: 'pan', jp: 'パン', fr: 'pain' }] })).toBe('パ');
+    expect(emblem({ ...none, kanji: [], vocab: [] })).toBe('本');
+  });
 });

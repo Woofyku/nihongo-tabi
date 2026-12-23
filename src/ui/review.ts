@@ -2,7 +2,7 @@ import type { AppStore } from '../storage/store';
 import type { Entry } from '../domain/library';
 import type { GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import type { Rating } from '../domain/srs';
-import { button, h, jp, mixed, sign, toast, type Screen } from './dom';
+import { button, h, jp, mixed, heading, toast, type Screen } from './dom';
 
 const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
 
@@ -13,7 +13,7 @@ export function reviewScreen(store: AppStore): Screen {
     const due = store.due();
     // Une carte oubliée repasse après les autres.
     const id = due.find((d) => !store.save.cards[d] || store.save.cards[d].reps > 0) ?? due[0];
-    const head = sign('復習[ふくしゅう]', 'Cartes', due.length ? h('span', { class: 'count' }, `${due.length} à revoir`) : null);
+    const head = heading('Cartes', due.length ? h('span', { class: 'count' }, `${due.length} à revoir`) : null);
     const entry = id ? store.library.get(id) : undefined;
     if (!id || !entry) {
       const next = Object.values(store.save.cards).map((c) => c.due).filter((d) => d > store.today()).sort()[0];

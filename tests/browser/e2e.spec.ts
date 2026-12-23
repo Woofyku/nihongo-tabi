@@ -12,10 +12,18 @@ test('lire une fiche complète, puis voir toutes les formes d’un verbe', async
   await expect(page.locator('.form')).toHaveCount(17);
   const te = page.locator('[data-form=te]');
   await expect(te).toContainText('んで');
-  await te.locator('summary').click();
-  await expect(te.locator('.rule')).toContainText('む devient ん');
+  await te.click();
+  await expect(page.locator('.hero .rule')).toContainText('む devient ん');
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'À retenir' })).toBeVisible();
+});
+
+test('un raccourci de l’accueil ouvre la bonne forme, les filtres trient', async ({ page }) => {
+  await start(page);
+  await page.locator('.chip', { hasText: 'interdiction' }).click();
+  await expect(page.locator('.hero')).toContainText('il ne faut pas faire');
+  await page.getByRole('button', { name: 'Envie', exact: true }).click();
+  await expect(page.locator('.form')).toHaveCount(2);
 });
 
 test('hors ligne : fiches, recherche et cartes fonctionnent sans réseau', async ({ page, context }) => {
@@ -33,7 +41,7 @@ test('hors ligne : fiches, recherche et cartes fonctionnent sans réseau', async
   await expect(page.locator('.count')).toHaveText('9 à revoir');
 });
 
-test('importer une leçon : elle apparaît dans le carnet', async ({ page }) => {
+test('importer une leçon : elle apparaît dans la recherche et les verbes', async ({ page }) => {
   await start(page, '#reglages');
   const p = demoRaw(); p.id = 'cours1'; p.title = 'Lot 1';
   p.lessons[0].title = 'Ma leçon'; p.lessons[0].order = 1; p.lessons[0].vocab.push({ id: 'oyogu', jp: '泳[およ]ぐ', fr: 'nager', group: 'godan' });

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.env*
+# Contenu privé : ne jamais publier les cours, photos ou sauvegardes.
+/private/
+/photos/
+*.tabi.json
+!content/demo.tabi.json

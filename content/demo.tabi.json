@@ -1,0 +1,121 @@
+{
+  "format": "nihongo-tabi-pack",
+  "version": 1,
+  "id": "demo",
+  "title": "Leçon d’essai",
+  "lessons": [
+    {
+      "id": "gare",
+      "order": 0,
+      "title": "À la gare",
+      "summary": "Une même base, plusieurs terminaisons : dire son envie, demander, comprendre une interdiction, raconter.",
+      "vocab": [
+        { "id": "iku", "jp": "行[い]く", "fr": "aller", "group": "godan" },
+        { "id": "nomu", "jp": "飲[の]む", "fr": "boire", "group": "godan" },
+        { "id": "matsu", "jp": "待[ま]つ", "fr": "attendre", "group": "godan" },
+        { "id": "kau", "jp": "買[か]う", "fr": "acheter", "group": "godan" },
+        { "id": "toru", "jp": "撮[と]る", "fr": "prendre (une photo)", "group": "godan" },
+        { "id": "taberu", "jp": "食[た]べる", "fr": "manger", "group": "ichidan" },
+        { "id": "miru", "jp": "見[み]る", "fr": "voir, regarder", "group": "ichidan" },
+        { "id": "kuru", "jp": "来[く]る", "fr": "venir", "group": "kuru" },
+        { "id": "suru", "jp": "する", "fr": "faire", "group": "suru" },
+        { "id": "eki", "jp": "駅[えき]", "fr": "la gare" },
+        { "id": "densha", "jp": "電車[でんしゃ]", "fr": "le train" },
+        { "id": "kippu", "jp": "切符[きっぷ]", "fr": "le billet" },
+        { "id": "mizu", "jp": "水[みず]", "fr": "l’eau" },
+        { "id": "pan", "jp": "パン", "fr": "le pain" },
+        { "id": "shashin", "jp": "写真[しゃしん]", "fr": "la photo" }
+      ],
+      "kanji": [
+        { "id": "k-iku", "char": "行", "on": ["コウ"], "kun": ["い.く"], "fr": "aller" },
+        { "id": "k-nomu", "char": "飲", "on": ["イン"], "kun": ["の.む"], "fr": "boire" },
+        { "id": "k-taberu", "char": "食", "on": ["ショク"], "kun": ["た.べる"], "fr": "manger" },
+        { "id": "k-mizu", "char": "水", "on": ["スイ"], "kun": ["みず"], "fr": "eau" }
+      ],
+      "grammar": [
+        {
+          "id": "tai", "form": "tai", "title": "〜たい : dire son envie",
+          "summary": "Prends la base en « i » (celle de ます) et ajoute たい. Avec です, la phrase devient polie.",
+          "examples": [{ "jp": "水[みず]を飲[の]みたいです。", "fr": "Je voudrais boire de l’eau." }]
+        },
+        {
+          "id": "tekudasai", "form": "tekudasai", "title": "〜てください : demander",
+          "summary": "Mets le verbe à la forme en TE et ajoute ください.",
+          "examples": [{ "jp": "ここで待[ま]ってください。", "fr": "Attendez ici, s’il vous plaît." }]
+        },
+        {
+          "id": "tewaikemasen", "form": "tewaikemasen", "title": "〜てはいけません : interdire",
+          "summary": "Forme en TE + はいけません. Le は se prononce « wa ». Son contraire est 〜てもいいです : c’est permis.",
+          "examples": [{ "jp": "ここで写真[しゃしん]を撮[と]ってはいけません。", "fr": "Il est interdit de prendre des photos ici." }]
+        },
+        {
+          "id": "mashita", "form": "mashita", "title": "〜ました : raconter au passé",
+          "summary": "Dans la forme polie, ます devient ました. La base ne change pas.",
+          "examples": [{ "jp": "駅[えき]でパンを食[た]べました。", "fr": "J’ai mangé du pain à la gare." }]
+        }
+      ],
+      "sentences": [
+        { "id": "kyoto", "tokens": ["京都[きょうと]", "に", "行[い]きたい", "です"], "particle": 1, "distractors": ["を"], "fr": "Je voudrais aller à Kyoto." },
+        { "id": "wait", "tokens": ["ここ", "で", "待[ま]って", "ください"], "particle": 1, "distractors": ["は"], "fr": "Attendez ici, s’il vous plaît." },
+        { "id": "photo", "tokens": ["ここ", "で", "写真[しゃしん]", "を", "撮[と]っては", "いけません"], "particle": 3, "alternatives": ["写真[しゃしん]をここで撮[と]ってはいけません"], "fr": "Il est interdit de prendre des photos ici." },
+        { "id": "ate", "tokens": ["駅[えき]", "で", "パン", "を", "食[た]べました"], "particle": 1, "alternatives": ["パンを駅[えき]で食[た]べました"], "fr": "J’ai mangé du pain à la gare." },
+        { "id": "bought", "tokens": ["コンビニ", "で", "水[みず]", "を", "買[か]いました"], "particle": 3, "alternatives": ["水[みず]をコンビニで買[か]いました"], "fr": "J’ai acheté de l’eau au konbini." }
+      ],
+      "quests": [
+        {
+          "id": "guichet", "slot": 1, "speaker": "L’employée du guichet", "goal": "Acheter un billet au guichet", "teaches": "tai",
+          "intro": [
+            { "jp": "いらっしゃいませ。どこに行[い]きたいですか。", "fr": "Bonjour. Où voulez-vous aller ?" },
+            { "fr": "Pour franchir le portillon, dis-lui ce que tu veux faire." }
+          ],
+          "steps": [
+            { "type": "conjugate", "vocab": "iku", "form": "tai", "prompt": "Dis « je veux aller »." },
+            { "type": "particle", "sentence": "kyoto" },
+            { "type": "order", "sentence": "kyoto" }
+          ],
+          "outro": [{ "jp": "はい、京都[きょうと]ですね。切符[きっぷ]をどうぞ。", "fr": "Kyoto, très bien. Voici votre billet." }]
+        },
+        {
+          "id": "ascenseur", "slot": 2, "speaker": "Le voyageur pressé", "goal": "Demander au voyageur de t’attendre", "teaches": "tekudasai",
+          "intro": [
+            { "jp": "すみません、電車[でんしゃ]が来[き]ます！", "fr": "Pardon, le train arrive !" },
+            { "fr": "Il tient la porte du couloir, mais il va partir. Demande-lui d’attendre." }
+          ],
+          "steps": [
+            { "type": "conjugate", "vocab": "matsu", "form": "te", "prompt": "Prépare la forme en TE de « attendre »." },
+            { "type": "conjugate", "vocab": "matsu", "form": "tekudasai", "prompt": "Dis « attendez, s’il vous plaît »." },
+            { "type": "order", "sentence": "wait" }
+          ],
+          "outro": [{ "jp": "はい、わかりました。どうぞ。", "fr": "D’accord. Allez-y, passez." }]
+        },
+        {
+          "id": "panneau", "slot": 3, "speaker": "L’agent de quai", "goal": "Déchiffrer les panneaux avec l’agent", "teaches": "tewaikemasen",
+          "intro": [
+            { "jp": "この看板[かんばん]を見[み]てください。", "fr": "Regardez ce panneau, s’il vous plaît." },
+            { "fr": "Deux portes, deux panneaux. Un seul autorise le passage." }
+          ],
+          "steps": [
+            { "type": "choice", "prompt": "Quel panneau t’autorise à entrer ?", "options": ["入[はい]ってはいけません", "入[はい]ってもいいです"], "answer": 1, "explain": "〜てもいいです donne la permission, 〜てはいけません interdit." },
+            { "type": "conjugate", "vocab": "toru", "form": "tewaikemasen", "prompt": "Complète l’autre panneau : « interdit de prendre (des photos) »." },
+            { "type": "order", "sentence": "photo" }
+          ],
+          "outro": [{ "jp": "そうです。気[き]をつけて。", "fr": "C’est exact. Faites attention à vous." }]
+        },
+        {
+          "id": "enquete", "slot": 4, "speaker": "Le vendeur du konbini", "goal": "Raconter ta journée au vendeur", "teaches": "mashita",
+          "intro": [
+            { "jp": "この切符[きっぷ]はあなたのですか。", "fr": "Ce billet est à vous ?" },
+            { "fr": "Tu as perdu ton billet ! Raconte ce que tu as fait pour le récupérer." }
+          ],
+          "steps": [
+            { "type": "order", "sentence": "ate" },
+            { "type": "conjugate", "vocab": "kau", "form": "mashita", "prompt": "Dis « j’ai acheté »." },
+            { "type": "particle", "sentence": "bought" },
+            { "type": "order", "sentence": "bought" }
+          ],
+          "outro": [{ "jp": "はい、どうぞ。いい旅[たび]を！", "fr": "Tenez, le voici. Bon voyage !" }]
+        }
+      ]
+    }
+  ]
+}

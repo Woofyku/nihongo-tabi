@@ -1,5 +1,6 @@
 import { parseRuby, toSurface } from '../domain/japanese';
 
+export interface Screen { el: HTMLElement }
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 

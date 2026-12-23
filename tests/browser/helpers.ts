@@ -1,0 +1,10 @@
+import type { Page } from '@playwright/test';
+
+export async function start(page: Page, hash = '#cours'): Promise<void> {
+  await page.goto(`./${hash}`);
+  await page.locator('#view main').waitFor();
+}
+export const tab = (page: Page, name: string) => page.getByRole('navigation').getByText(name, { exact: true }).click();
+export const upload = (page: Page, text: string, name = 'lecon.json') =>
+  page.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+export const TABS = [['Cours', 'Mes cours'], ['Verbes', 'Verbes'], ['Exercices', 'Exercices'], ['Cartes', 'Cartes'], ['Réglages', 'Réglages']] as const;

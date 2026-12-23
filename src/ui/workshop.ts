@@ -1,9 +1,8 @@
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS, type FormId } from '../domain/conjugation';
 import { shuffle } from '../domain/exercises';
-import { button, h, sign } from './dom';
+import { button, h, sign, type Screen } from './dom';
 import { exerciseView, type Exercise } from './exercise';
-import type { Screen } from './adventure';
 
 const ROUNDS = 10;
 
@@ -22,7 +21,7 @@ export function workshopScreen(store: AppStore): Screen {
     refresh();
     const phrases = button('btn primary', () => run(sentences()), 'Construire des phrases');
     phrases.disabled = !store.library.sentences().length;
-    el.replaceChildren(sign('工房[こうぼう]', 'Atelier'),
+    el.replaceChildren(sign('練習[れんしゅう]', 'Exercices'),
       h('section', { class: 'card' }, h('h2', {}, 'Une base, mille phrases'), h('p', {}, 'Choisis les formes à travailler, puis assemble la bonne base et la bonne terminaison.'), chips, start),
       h('section', { class: 'card' }, h('h2', {}, 'Phrases'), h('p', {}, 'Remets les mots en ordre et trouve les particules de tes leçons.'), phrases));
   }
@@ -44,11 +43,11 @@ export function workshopScreen(store: AppStore): Screen {
     const show = (): void => {
       const ex = queue[i] ?? retries[i - total];
       if (!ex) {
-        el.replaceChildren(sign('工房[こうぼう]', 'Atelier'), h('section', { class: 'card result' }, h('p', { class: 'score' }, `${right} / ${total}`), h('p', {}, right === total ? 'Sans faute.' : 'Tes erreurs ont été revues en fin de série.'), button('btn primary', home, 'Terminer')));
+        el.replaceChildren(sign('練習[れんしゅう]', 'Exercices'), h('section', { class: 'card result' }, h('p', { class: 'score' }, `${right} / ${total}`), h('p', {}, right === total ? 'Sans faute.' : 'Tes erreurs ont été revues en fin de série.'), button('btn primary', home, 'Terminer')));
         return;
       }
       el.replaceChildren(h('div', { class: 'run-head' }, button('close', home, 'Quitter'), h('progress', { max: String(total + retries.length), value: String(i), 'aria-label': 'Avancement' })),
-        exerciseView(ex, false, (ok) => { if (i < total) { if (ok) right++; else retries.push(ex); } i++; show(); }));
+        exerciseView(ex, (ok) => { if (i < total) { if (ok) right++; else retries.push(ex); } i++; show(); }));
       el.scrollTop = 0;
     };
     show();

@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppStore } from '../../src/storage/store';
 import { deleteDatabase } from '../../src/storage/db';
-import { completeQuest, currentLesson, currentQuest } from '../../src/domain/progress';
 import { makeConjugation, makeParticle, seededRng } from '../../src/domain/exercises';
 import { demoPack, demoRaw, demoText } from '../helpers';
 
@@ -37,13 +36,6 @@ describe('leçon → carnet → exercices → sauvegarde', () => {
     expect(again.library.lessons).toHaveLength(1);
     expect(again.library.get('vocab:demo/gare/iku')!.item).toMatchObject({ fr: 'aller, se rendre' });
     expect(again.save.cards['vocab:demo/gare/iku']!.reps).toBe(1);
-  });
-  it('la progression est enregistrée', async () => {
-    const s = await open();
-    const l = currentLesson(s.library, s.save)!;
-    await s.update((save) => completeQuest(save, l, currentQuest(l, save)!));
-    const again = await open();
-    expect(again.save.done).toEqual(['demo/gare/guichet']);
   });
   it('limite les nouvelles cartes à 10 par jour', async () => {
     const s = await open();

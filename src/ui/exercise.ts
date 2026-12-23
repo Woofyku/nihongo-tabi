@@ -3,15 +3,14 @@ import { checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder
 import { button, h, jp, label, mixed } from './dom';
 
 export type Exercise =
-  | { type: 'conjugate'; verb: Verb; fr: string; form: FormId; prompt?: string }
+  | { type: 'conjugate'; verb: Verb; fr: string; form: FormId }
   | { type: 'order'; sentence: Sentence }
-  | { type: 'particle'; sentence: Sentence }
-  | { type: 'choice'; prompt: string; options: string[]; answer: number; explain: string };
+  | { type: 'particle'; sentence: Sentence };
 
 const rng: Rng = Math.random;
 
-/** Affiche un exercice. `next(true)` après une réussite ; en cas d'erreur, `retry` permet de recommencer, sinon on passe. */
-export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) => void): HTMLElement {
+/** Affiche un exercice, puis appelle `next` avec le résultat. */
+export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLElement {
   const body = h('div', { class: 'ex-body' });
   const foot = h('div', { class: 'ex-foot', 'aria-live': 'polite' });
   const root = h('section', { class: 'exercise', 'data-type': ex.type }, body, foot);
@@ -22,7 +21,7 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
   function finish(r: Result): void {
     body.inert = true;
     foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain))),
-      button('btn primary', () => { if (!r.ok && retry) build(); else { foot.inert = true; next(r.ok); } }, r.ok || !retry ? 'Continuer' : 'Réessayer'));
+      button('btn primary', () => { foot.inert = true; next(r.ok); }, 'Continuer'));
     foot.querySelector('button')!.focus({ preventScroll: true });
   }
 
@@ -50,7 +49,7 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
         ready(stem !== null && ending !== null);
       };
       body.replaceChildren(
-        h('p', { class: 'ask' }, ex.prompt ? mixed(ex.prompt) : `Construis : ${FORMS[ex.form].label}`),
+        h('p', { class: 'ask' }, `Construis : ${FORMS[ex.form].label}`),
         h('p', { class: 'hint' }, jp(ex.verb.jp), ` ${ex.fr} → ${FORMS[ex.form].label}`),
         h('div', { class: 'assembly' }, slotA, slotB),
         h('h3', {}, 'Base'), choices('Base', c.stems, (v) => { stem = v; update(); }, 'stem'),
@@ -67,7 +66,7 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
       });
       body.replaceChildren(h('p', { class: 'ask' }, `Dis : « ${s.fr} »`), h('p', { class: 'hint' }, 'Touche les mots dans l’ordre. Il peut y avoir un intrus.'), line, bank);
       evaluate = () => checkOrder(s, [...line.children].map((b) => (b as HTMLElement).dataset['value']!));
-    } else if (ex.type === 'particle') {
+    } else {
       const s = ex.sentence;
       const p = makeParticle(s, rng);
       let picked = '';
@@ -76,10 +75,6 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
         h('p', { class: 'sentence' }, ...p.before.map((t) => jp(t)), gap, ...p.after.map((t) => jp(t))),
         choices('Particule', p.options, (v) => { picked = v; gap.replaceChildren(jp(v)); ready(true); }));
       evaluate = () => checkParticle(s, picked);
-    } else {
-      let picked = -1;
-      body.replaceChildren(h('p', { class: 'ask' }, mixed(ex.prompt)), choices('Réponse', ex.options, (_v, i) => { picked = i; ready(true); }, 'wide'));
-      evaluate = () => ({ ok: picked === ex.answer, explain: ex.explain });
     }
   }
   build();

@@ -5,7 +5,6 @@ import { FORM_IDS, assertVerb } from './conjugation';
 z.config({ jitless: true });
 
 export const PACK_FORMAT = 'nihongo-tabi-pack';
-export const SLOTS = 4;
 
 export const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 /** Refuse les caractères de contrôle et ceux qui inversent ou cachent du texte. */
@@ -28,23 +27,14 @@ const SentenceSchema = z.strictObject({
   id: Id, tokens: z.array(Short).min(2).max(16), fr: text(300), particle: z.int().min(0).optional(),
   distractors: list(Short, 6).optional(), alternatives: list(text(300), 8).optional(), note: Long.optional(),
 });
-const Line = z.strictObject({ jp: text(300).optional(), fr: text(500) });
-const Step = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('conjugate'), vocab: Id, form: z.enum(FORM_IDS), prompt: text(300) }),
-  z.strictObject({ type: z.literal('order'), sentence: Id }),
-  z.strictObject({ type: z.literal('particle'), sentence: Id }),
-  z.strictObject({ type: z.literal('choice'), prompt: text(300), options: z.array(Short).min(2).max(6), answer: z.int().min(0), explain: text(500) }),
-]);
-const Quest = z.strictObject({
-  id: Id, slot: z.int().min(1).max(SLOTS), speaker: Short, goal: Short, teaches: Id.optional(),
-  intro: z.array(Line).min(1).max(10), steps: z.array(Step).min(1).max(10), outro: z.array(Line).min(1).max(10),
-});
 const Lesson = z.strictObject({
   id: Id, order: z.int().min(0).max(9999), title: Short, summary: Long,
-  vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200), quests: list(Quest, SLOTS),
+  /** L'essentiel de la leçon, en quelques phrases. */
+  points: list(text(400), 12),
+  vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),
 }).superRefine((lesson, ctx) => {
   const bad = (path: (string | number)[], message: string): void => { ctx.addIssue({ code: 'custom', path, message }); };
-  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'quests'] as const) {
+  for (const key of ['vocab', 'kanji', 'grammar', 'sentences'] as const) {
     const seen = new Set<string>();
     lesson[key].forEach((item, i) => {
       if (seen.has(item.id)) bad([key, i, 'id'], `identifiant en double : ${item.id}`);
@@ -57,24 +47,6 @@ const Lesson = z.strictObject({
   });
   lesson.sentences.forEach((s, i) => {
     if (s.particle !== undefined && s.particle >= s.tokens.length) bad(['sentences', i, 'particle'], 'position hors de la phrase');
-  });
-  const slots = new Set<number>();
-  lesson.quests.forEach((q, i) => {
-    if (slots.has(q.slot)) bad(['quests', i, 'slot'], 'deux quêtes au même endroit');
-    slots.add(q.slot);
-    if (q.teaches && !lesson.grammar.some((g) => g.id === q.teaches)) bad(['quests', i, 'teaches'], `notion absente : ${q.teaches}`);
-    q.steps.forEach((step, j) => {
-      const at = ['quests', i, 'steps', j];
-      if (step.type === 'conjugate') {
-        if (!lesson.vocab.find((v) => v.id === step.vocab)?.group) bad(at, `verbe absent : ${step.vocab}`);
-      } else if (step.type === 'choice') {
-        if (step.answer >= step.options.length) bad(at, 'bonne réponse hors des choix');
-      } else {
-        const s = lesson.sentences.find((x) => x.id === step.sentence);
-        if (!s) bad(at, `phrase absente : ${step.sentence}`);
-        else if (step.type === 'particle' && s.particle === undefined) bad(at, 'cette phrase n’indique pas de particule');
-      }
-    });
   });
 });
 
@@ -89,6 +61,3 @@ export type LessonData = Pack['lessons'][number];
 export type VocabItem = LessonData['vocab'][number];
 export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
-export type QuestData = LessonData['quests'][number];
-export type StepData = QuestData['steps'][number];
-export type LineData = QuestData['intro'][number];

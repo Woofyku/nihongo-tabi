@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FileError, needsBackup, parseFile, serializeBackup } from '../../src/domain/files';
-import { completeQuest, currentLesson, newSave } from '../../src/domain/progress';
-import { Library } from '../../src/domain/library';
+import { newSave } from '../../src/domain/progress';
 import { newCard } from '../../src/domain/srs';
 import { demoPack } from '../helpers';
 
@@ -9,9 +8,7 @@ const now = new Date('2026-01-05T10:00:00');
 
 describe('export de la sauvegarde', () => {
   it('aller-retour sans aucune perte, cours compris', () => {
-    const save = newSave(now); const lib = new Library([demoPack()]);
-    const l = currentLesson(lib, save)!;
-    completeQuest(save, l, l.lesson.quests[0]!);
+    const save = newSave(now);
     save.cards['vocab:demo/gare/iku'] = newCard('2026-01-05');
     const f = parseFile(serializeBackup(save, [demoPack()], now));
     if (f.kind !== 'backup') throw new Error('mauvais type');
@@ -28,7 +25,7 @@ describe('export de la sauvegarde', () => {
     const save = newSave(now);
     const later = (d: number) => new Date(now.getTime() + d * 864e5);
     expect(needsBackup(save, later(30))).toBe(false);
-    save.done.push('demo/gare/guichet');
+    save.cards['vocab:demo/gare/iku'] = newCard('2026-01-05');
     expect(needsBackup(save, later(6))).toBe(false);
     expect(needsBackup(save, later(8))).toBe(true);
     save.lastExport = later(8).toISOString();

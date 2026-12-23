@@ -1,7 +1,7 @@
 {
   "name": "Nihongo Tabi",
   "short_name": "Nihongo Tabi",
-  "description": "Un voyage au Japon pour réviser ses cours de japonais.",
+  "description": "Mes cours de japonais, résumés pour ne rien oublier.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

@@ -32,6 +32,7 @@ export class Library {
   }
 
   entries(): Entry[] { return [...this.grammar, ...this.vocab, ...this.kanji]; }
+  lesson(key: string): LessonRef | undefined { return this.lessons.find((l) => l.key === key); }
   get(key: string): Entry | undefined { return this.byKey.get(key); }
   cardIds(): string[] {
     return this.lessons.flatMap((l) => this.entries().filter((e) => e.lesson === l).map((e) => e.key));

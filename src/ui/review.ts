@@ -2,8 +2,7 @@ import type { AppStore } from '../storage/store';
 import type { Entry } from '../domain/library';
 import type { GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import type { Rating } from '../domain/srs';
-import { button, h, jp, mixed, sign, toast } from './dom';
-import type { Screen } from './adventure';
+import { button, h, jp, mixed, sign, toast, type Screen } from './dom';
 
 const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
 

@@ -33,7 +33,7 @@ export class AppStore {
     return store;
   }
 
-  isEmpty(): boolean { return this.save.done.length === 0 && Object.keys(this.save.cards).length === 0; }
+  isEmpty(): boolean { return Object.keys(this.save.cards).length === 0; }
   today(): string { return dayKey(this.now()); }
 
   async update(change: (save: Save) => void): Promise<void> {

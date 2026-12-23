@@ -1,20 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { answer, lesson, start } from './player';
+import { TABS, start, tab } from './helpers';
 
-test('le jeu démarre et une énigme fonctionne', async ({ page }) => {
+test('le site démarre, tous les écrans et une fiche s’ouvrent', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page);
-  await page.getByRole('button', { name: 'Y aller' }).click();
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Continuer' }).click();
-  await page.getByRole('button', { name: 'J’essaie' }).click();
-  await answer(page, lesson.quests[0]!.steps[0]!);
+  for (const [name, title] of TABS) {
+    await tab(page, name);
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  }
+  await tab(page, 'Cours');
+  await page.locator('.lessons a').first().click();
+  await expect(page.getByRole('heading', { name: 'À retenir' })).toBeVisible();
   expect(errors).toEqual([]);
 });
-test('tous les écrans s’ouvrent', async ({ page }) => {
-  await start(page);
-  for (const name of ['Carnet', 'Atelier', 'Cartes', 'Sac']) {
-    await page.getByRole('navigation').getByText(name).click();
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  }
+test('un exercice fonctionne', async ({ page }) => {
+  await start(page, '#exercices');
+  await page.getByRole('button', { name: /^S’entraîner/ }).click();
+  await page.locator('.choices.stem .tile').first().click();
+  await page.locator('.choices.ending .tile').first().click();
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.locator('.verdict')).toBeVisible();
 });

@@ -1,12 +1,12 @@
 # Nihongo Tabi 日本語の旅
 
-Un jeu d'aventure pour réviser ses cours de japonais (niveau N5) sur téléphone Android. Chaque forme apprise devient un outil qui débloque la suite du voyage.
+Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installable sur Android, utilisable hors ligne.
 
-- **Aventure** : une gare à explorer, des énigmes à résoudre en japonais
-- **Carnet** : toutes les notions, avec recherche en français, kanji, kana ou rōmaji, même à partir d'une forme conjuguée
-- **Atelier** : assembler base + terminaison (17 formes), construire des phrases
+- **Cours** : une fiche par leçon (à retenir, grammaire, vocabulaire, kanji, phrases) et une recherche en français, kanji, kana ou rōmaji, même à partir d'une forme conjuguée
+- **Verbes** : une base, 17 formes, avec la règle de chacune
+- **Exercices** : assembler base + terminaison, remettre une phrase en ordre, trouver la particule
 - **Cartes** : répétition espacée, 10 nouvelles cartes par jour
-- **Sac** : export et restauration, import de leçons, réglages
+- **Réglages** : export et restauration, import de leçons, furigana et rōmaji
 
 ## Vie privée
 
@@ -16,7 +16,7 @@ Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais 
 
 ```sh
 npm ci
-npm run dev        # jeu en local
+npm run dev        # site en local
 npm test           # unitaires, intégration, régression, sécurité
 npm run build && npm run test:browser   # fumée, bout en bout, sécurité, régression, performance
 npm run test:all   # tout
@@ -30,4 +30,4 @@ Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le w
 
 ## Format des leçons
 
-Un fichier JSON décrit par `src/domain/pack.ts` ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.
+Un fichier JSON décrit par `src/domain/pack.ts` ; `points` contient l'essentiel de la leçon ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.

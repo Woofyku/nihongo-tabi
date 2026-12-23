@@ -1,9 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
-import { tools } from '../domain/progress';
 import { dayKey } from '../domain/srs';
-import { button, confirmDialog, h, mixed, sign, toast } from './dom';
-import type { Screen } from './adventure';
+import { button, confirmDialog, h, sign, toast, type Screen } from './dom';
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
@@ -11,7 +9,7 @@ export async function downloadBackup(store: AppStore): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function bagScreen(store: AppStore, changed: () => void): Screen {
+export function settingsScreen(store: AppStore, changed: () => void): Screen {
   const el = h('main', { class: 'page' });
   const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Fichier à importer', change: () => void load() });
 
@@ -40,9 +38,7 @@ export function bagScreen(store: AppStore, changed: () => void): Screen {
 
   function draw(): void {
     const last = store.save.lastExport;
-    const owned = tools(store.library, store.save);
-    el.replaceChildren(sign('鞄[かばん]', 'Sac'),
-      h('section', { class: 'card' }, h('h2', {}, 'Mes outils'), owned.length ? h('ul', { class: 'tools' }, ...owned.map((t) => h('li', {}, mixed(t.item.title)))) : h('p', {}, 'Chaque énigme résolue ajoute ici la forme que tu as apprise.')),
+    el.replaceChildren(sign('設定[せってい]', 'Réglages'),
       h('section', { class: `card${needsBackup(store.save, store.now()) ? ' warn' : ''}` }, h('h2', {}, 'Sauvegarde'),
         h('p', {}, 'Ta progression et tes leçons restent sur ce téléphone. Exporte un fichier pour ne rien perdre.'),
         h('p', { class: 'hint' }, last ? `Dernier export : ${new Date(last).toLocaleDateString('fr-FR')}` : 'Jamais exportée'),

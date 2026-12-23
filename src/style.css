@@ -8,7 +8,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body { background: var(--ink); color: var(--ink); font: 16px/1.5 system-ui, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-.jp, [lang=ja] { word-break: auto-phrase; font-family: var(--jp); }
+.jp, [lang=ja] { word-break: auto-phrase; overflow-wrap: anywhere; font-family: var(--jp); }
 rt { font-size: .55em; font-weight: 400; user-select: none; }
 .no-furigana rt { display: none; }
 h1, h2, h3, p { margin: 0; }

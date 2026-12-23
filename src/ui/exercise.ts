@@ -22,7 +22,7 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
   function finish(r: Result): void {
     body.inert = true;
     foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain))),
-      button('btn primary', () => { if (!r.ok && retry) { build(); } else next(r.ok); }, r.ok || !retry ? 'Continuer' : 'Réessayer'));
+      button('btn primary', () => { if (!r.ok && retry) build(); else { foot.inert = true; next(r.ok); } }, r.ok || !retry ? 'Continuer' : 'Réessayer'));
     foot.querySelector('button')!.focus({ preventScroll: true });
   }
 
@@ -40,7 +40,7 @@ export function exerciseView(ex: Exercise, retry: boolean, next: (ok: boolean) =
   }
 
   function build(): void {
-    body.inert = false; ready(false); foot.replaceChildren(check);
+    body.inert = foot.inert = false; ready(false); foot.replaceChildren(check);
     if (ex.type === 'conjugate') {
       const c = makeConjugation(ex.verb, ex.form, rng);
       let stem: string | null = null, ending: string | null = null;

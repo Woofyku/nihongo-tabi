@@ -1,6 +1,6 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { start } from './player';
+import { answer, lesson, start } from './player';
 
 test('le décor reste visible au-dessus du panneau de conversation', async ({ page }) => {
   await start(page);
@@ -17,4 +17,32 @@ test('le décor reste visible au-dessus du panneau de conversation', async ({ pa
     return n / (d.length / 4);
   }, png);
   expect(black).toBeLessThan(0.05);
+});
+
+test('téléphone lent : une étape affichée comme réussie est déjà enregistrée', async ({ page }) => {
+  // Chaque écriture dure 300 ms de plus.
+  await page.addInitScript(() => {
+    const open = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (stores, mode, options) {
+      const tx = open.call(this, stores, mode, options);
+      if (mode === 'readwrite') {
+        const end = performance.now() + 300;
+        const hold = (): void => { tx.objectStore('state').get('x').onsuccess = () => { if (performance.now() < end) hold(); }; };
+        hold();
+      }
+      return tx;
+    };
+  });
+  const intro = async (): Promise<void> => { for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Continuer' }).click(); };
+  await start(page);
+  await page.getByRole('button', { name: 'Y aller' }).click();
+  await intro();
+  await page.getByRole('button', { name: 'J’essaie' }).click();
+  await answer(page, lesson.quests[0]!.steps[0]!);
+  await expect(page.locator('.exercise[data-type=particle]')).toBeVisible();
+  await page.reload();
+  await page.locator('.stage[data-ready]').waitFor();
+  await page.getByRole('button', { name: 'Y aller' }).click();
+  await intro();
+  await expect(page.locator('.exercise[data-type=particle]')).toBeVisible();
 });

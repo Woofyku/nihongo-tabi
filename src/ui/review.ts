@@ -27,6 +27,7 @@ export function reviewScreen(store: AppStore): Screen {
     foot.append(button('btn primary', () => {
       back.hidden = false;
       foot.replaceChildren(...RATINGS.map(([r, text]) => button(`btn rate ${r}`, () => {
+        foot.inert = true; // un double appui ne doit pas noter deux fois
         void store.rate(id, r).then(show, () => toast('Enregistrement impossible : espace insuffisant ?', true));
       }, text)));
     }, 'Voir la réponse'));

@@ -78,17 +78,21 @@ export function adventureScreen(store: AppStore): Screen {
       const oldLesson = l.key;
       void store.update((save) => {
         if (last) completeQuest(save, l, q); else save.steps[questKey(l, q)] = i + 1;
-      }).catch(() => toast('Enregistrement impossible : espace insuffisant ?', true));
-      if (!last) return step(l, q, i + 1);
-      const g = l.lesson.grammar.find((x) => x.id === q.teaches);
-      lines(q, q.outro, () => {
-        const finish = (): void => {
-          close();
-          if (lesson()?.key !== oldLesson) { station?.restart(); toast(`Nouveau voyage : ${lesson()!.lesson.title}`); }
-        };
-        if (!g) return finish();
-        show(q, q.steps.length, h('div', { class: 'tool won' }, h('small', {}, 'Nouvel outil dans ton sac'), h('h2', {}, mixed(g.title))), button('btn primary', finish, 'Continuer le voyage'));
-      }, 0, q.steps.length);
+      }).catch(() => toast('Enregistrement impossible : espace insuffisant ?', true)).then(() => { if (!sheet.hidden) after(); });
+
+      // On n'avance qu'une fois l'étape écrite : fermer le jeu ne fait alors rien perdre.
+      function after(): void {
+        if (!last) return step(l, q, i + 1);
+        const g = l.lesson.grammar.find((x) => x.id === q.teaches);
+        lines(q, q.outro, () => {
+          const finish = (): void => {
+            close();
+            if (lesson()?.key !== oldLesson) { station?.restart(); toast(`Nouveau voyage : ${lesson()!.lesson.title}`); }
+          };
+          if (!g) return finish();
+          show(q, q.steps.length, h('div', { class: 'tool won' }, h('small', {}, 'Nouvel outil dans ton sac'), h('h2', {}, mixed(g.title))), button('btn primary', finish, 'Continuer le voyage'));
+        }, 0, q.steps.length);
+      }
     }));
   }
 

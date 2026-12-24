@@ -5,6 +5,9 @@ Site PWA (TypeScript, Vite, sans framework) qui résume des cours de japonais N5
 - `src/domain` : logique pure, écrite en TDD. `src/storage` : IndexedDB. `src/ui` : écrans DOM.
 - Direction artistique choisie par l'utilisateur : mélange clair et doux. Accueil centré sur la recherche, pastels et bloc base + terminaison (bleu / lilas), tuiles rondes à grands kanji. Épuré, jamais agressif. Maquettes : claude.ai/artifact/4Ae7S8mmnUYDcqhSCdoTXK
 - Chaque leçon peut avoir un `emblem` (un kanji) et des `points` (l'essentiel).
+- Rubriques facultatives d'une leçon : `kana` (lien vers les tableaux), `dialogue`, `tables` (paires, pays), et par mot `theme` et `card: false` (mot consultable sans carte). Le japonais garde les espaces entre groupes de mots, comme le cours.
+- Le cours compte 16 leçons, envoyées une par une. Un seul fichier privé `cours` les réunit : `lessons` `l01` à `l16`, identifiants stables pour garder la progression.
+- Version d'essai privée en une page : `PACK=private/cours.tabi.json npx vite build --config vite.apercu.config.ts`.
 - Le dépôt est **public** : ne jamais y committer photos, cours transcrits ou sauvegardes. Les leçons privées vont dans `/private` (ignoré par git) et sont remises à l'utilisateur comme fichier à importer.
 - Transcription d'un lot de photos : montrer d'abord la transcription avec les doutes, attendre la validation, puis produire le `.tabi.json` et le valider avec `parseFile`. Synthétiser, ne pas recopier le manuel.
 - Tout texte de leçon passe par `h()`, `jp()` ou `mixed()`, jamais par du HTML brut.

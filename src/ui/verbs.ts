@@ -12,7 +12,7 @@ const GROUPS = {
 /** Une base, toutes ses terminaisons. `#verbes/<lot>/<leçon>/<mot>` ouvre un verbe, `#verbes/<forme>` une forme. */
 export function verbsScreen(store: AppStore): Screen {
   const verbs = store.library.vocab.filter((v) => v.item.group);
-  if (!verbs.length) return { el: h('main', { class: 'page' }, heading('Verbes'), h('p', { class: 'hint' }, 'Tes verbes apparaîtront ici après l’import d’une leçon.')) };
+  if (!verbs.length) return { el: h('main', { class: 'page' }, heading('Verbes'), h('p', { class: 'hint' }, 'Tes verbes apparaîtront ici dès qu’une leçon en contiendra.')) };
   const path = location.hash.slice(1).split('/').slice(1).join('/');
   let form: FormId = FORM_IDS.find((f) => f === path) ?? 'tai';
   let family = '';

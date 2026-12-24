@@ -1,9 +1,10 @@
 import { FORMS, type FormId, type Verb } from '../domain/conjugation';
-import { checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder, makeParticle, type Result, type Rng, type Sentence } from '../domain/exercises';
+import { checkChoice, checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder, makeParticle, type Choice, type Result, type Rng, type Sentence } from '../domain/exercises';
 import { button, h, jp, label, mixed } from './dom';
 
 export type Exercise =
   | { type: 'conjugate'; verb: Verb; fr: string; form: FormId }
+  | { type: 'choice'; choice: Choice }
   | { type: 'order'; sentence: Sentence }
   | { type: 'particle'; sentence: Sentence };
 
@@ -56,6 +57,12 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
         h('h3', {}, 'Terminaison'), choices('Terminaison', c.endings, (v) => { ending = v; update(); }, 'ending'),
       );
       evaluate = () => checkConjugation(c, stem!, ending!);
+    } else if (ex.type === 'choice') {
+      const c = ex.choice;
+      let picked = '';
+      body.replaceChildren(h('p', { class: 'ask' }, c.ask), h('p', { class: 'prompt' }, mixed(c.prompt)),
+        choices('Réponses', c.options, (v) => { picked = v; ready(true); }, 'grid'));
+      evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {
       const s = ex.sentence;
       const line = h('div', { class: 'line', 'aria-label': 'Ta phrase' });

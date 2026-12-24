@@ -49,6 +49,26 @@ export function checkConjugation(ex: ConjugationExercise, stem: string, ending: 
   return { ok: false, explain: start + ex.answer.rule };
 }
 
+// ---------- Choix multiple ----------
+export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string }
+export const checkChoice = (c: Choice, picked: string): Result => ({ ok: picked === c.answer, explain: c.explain });
+
+interface Word { jp: string; fr: string; theme?: string | undefined }
+/** Sens d'un mot, sans les précisions entre parenthèses. */
+const senses = (fr: string): string[] => fr.toLowerCase().replace(/\(.*?\)/g, '').split(/[,/]/).map((s) => s.trim()).filter(Boolean);
+
+/** `jp` : trouver le sens d'un mot japonais. `fr` : trouver le mot japonais. */
+export function makeWordQuiz(word: Word, pool: readonly Word[], from: 'jp' | 'fr', rng: Rng): Choice {
+  const mine = senses(word.fr);
+  const others = shuffle(pool.filter((w) => w.jp !== word.jp && !senses(w.fr).some((s) => mine.includes(s))), rng);
+  const near = [...others.filter((w) => w.theme === word.theme), ...others.filter((w) => w.theme !== word.theme)];
+  const show = (w: Word): string => (from === 'jp' ? w.fr : w.jp);
+  return {
+    ask: from === 'jp' ? 'Que veut dire ce mot ?' : 'Comment dit-on en japonais ?', prompt: from === 'jp' ? word.jp : word.fr,
+    options: shuffle(uniq([word, ...near].map(show)).slice(0, 4), rng), answer: show(word), explain: `${word.jp} : ${word.fr}.`,
+  };
+}
+
 // ---------- Phrases ----------
 export interface Sentence {
   id: string; tokens: string[]; fr: string;

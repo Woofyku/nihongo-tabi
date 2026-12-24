@@ -4,7 +4,8 @@ import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { coursesScreen } from './ui/courses';
-import { button, h, icon, toast, type Screen } from './ui/dom';
+import { PREVIEW, button, h, icon, toast, type Screen } from './ui/dom';
+import { kanaScreen } from './ui/kana';
 import { reviewScreen } from './ui/review';
 import { settingsScreen } from './ui/settings';
 import { verbsScreen } from './ui/verbs';
@@ -28,17 +29,17 @@ async function start(): Promise<void> {
 
   function sync(): void {
     document.documentElement.classList.toggle('no-furigana', !store.save.settings.furigana);
-    const late = needsBackup(store.save, store.now()) && location.hash !== '#reglages';
+    const late = !PREVIEW && needsBackup(store.save, store.now()) && location.hash !== '#reglages';
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
   function route(): void {
     const id = location.hash.slice(1).split('/')[0];
     const tab = TABS.find((t) => t[0] === id) ?? TABS[0];
     const settings = id === 'reglages';
-    const screen: Screen = settings ? settingsScreen(store, sync) : tab[2](store);
+    const screen: Screen = settings ? settingsScreen(store, sync) : id === 'kana' ? kanaScreen() : tab[2](store);
     view.replaceChildren(screen.el);
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (settings ? id : tab[0])) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.title = `${settings ? 'Réglages' : tab[1]} · Nihongo Tabi`;
+    document.title = `${settings ? 'Réglages' : id === 'kana' ? 'Kana' : tab[1]} · Nihongo Tabi`;
     sync();
   }
   addEventListener('hashchange', route);
@@ -53,6 +54,6 @@ start().catch(() => {
     h('p', {}, 'Le stockage de Chrome est peut-être bloqué, par exemple en navigation privée.'), button('btn primary', () => location.reload(), 'Réessayer')));
 });
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !PREVIEW && 'serviceWorker' in navigator) {
   addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
 }

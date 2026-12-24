@@ -1,7 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
 import { dayKey } from '../domain/srs';
-import { button, confirmDialog, h, heading, toast, type Screen } from './dom';
+import { PREVIEW, button, confirmDialog, h, heading, toast, type Screen } from './dom';
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
@@ -39,7 +39,7 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
   function draw(): void {
     const last = store.save.lastExport;
     el.replaceChildren(heading('Réglages'),
-      h('section', { class: `card${needsBackup(store.save, store.now()) ? ' warn' : ''}` }, h('h2', {}, 'Sauvegarde'),
+      PREVIEW ? h('section', { class: 'card' }, h('h2', {}, 'Version d’essai'), h('p', {}, 'Tes révisions sont gardées dans ce navigateur. L’export et le mode hors ligne arriveront avec le site en ligne.')) : h('section', { class: `card${needsBackup(store.save, store.now()) ? ' warn' : ''}` }, h('h2', {}, 'Sauvegarde'),
         h('p', {}, 'Ta progression et tes leçons restent sur ce téléphone. Exporte un fichier pour ne rien perdre.'),
         h('p', { class: 'hint' }, last ? `Dernier export : ${new Date(last).toLocaleDateString('fr-FR')}` : 'Jamais exportée'),
         button('btn primary', () => void downloadBackup(store).then(() => { changed(); draw(); toast('Sauvegarde exportée dans tes téléchargements.'); }, () => toast('Export impossible.', true)), 'Exporter ma sauvegarde')),

@@ -1,5 +1,8 @@
 import { parseRuby, toSurface } from '../domain/japanese';
 
+/** Version d'essai en une page, sans téléchargement ni mode hors ligne. */
+export const PREVIEW = import.meta.env.MODE === 'apercu';
+
 export interface Screen { el: HTMLElement }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
@@ -24,10 +27,12 @@ export function jp(text: string, className = ''): HTMLElement {
 }
 
 const JAPANESE = /([〜\u3000-\u30ff\u3400-\u9fff\uff00-\uffef][〜[\]\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]*)/;
+/** Espaces insécables du français : jamais de « : » ou de « » » seul en début de ligne. */
+const french = (s: string): string => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0');
 /** Phrase française qui contient des morceaux de japonais. */
 export function mixed(text: string): DocumentFragment {
   const f = document.createDocumentFragment();
-  text.split(JAPANESE).forEach((part, i) => { if (part) f.append(i % 2 ? jp(part) : part); });
+  text.split(JAPANESE).forEach((part, i) => { if (part) f.append(i % 2 ? jp(part) : french(part)); });
   return f;
 }
 

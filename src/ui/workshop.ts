@@ -1,6 +1,8 @@
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS, type FormId } from '../domain/conjugation';
-import { shuffle } from '../domain/exercises';
+import { makeWordQuiz, shuffle, type Sentence } from '../domain/exercises';
+import { kanaPool, makeKanaQuiz, type KanaSet } from '../domain/kana';
+import type { VocabItem } from '../domain/pack';
 import { button, h, heading, svg, type Screen } from './dom';
 import { exerciseView, type Exercise } from './exercise';
 
@@ -17,9 +19,15 @@ function score(right: number, total: number): HTMLElement {
 
 export function workshopScreen(store: AppStore): Screen {
   const el = h('main', { class: 'page' });
+  // `#exercices/<lot>/<leçon>` : une série sur cette seule leçon.
+  const scope = store.library.lesson(location.hash.slice(1).split('/').slice(1).join('/'));
   const verbs = store.library.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group, fr: item.fr }] : []));
   const seen = store.library.grammar.flatMap((g) => (g.item.form ? [g.item.form] : []));
   const chosen = new Set<FormId>(seen.length ? seen : ['masu', 'te']);
+
+  const pool = store.library.vocab.map((e) => e.item);
+  const words = store.library.vocab.filter((e) => e.item.card !== false && (!scope || e.lesson === scope)).map((e) => e.item);
+  const leave = (): void => { if (scope) location.hash = `#cours/${scope.key}`; else home(); };
 
   function home(): void {
     const start = button('btn primary', () => run(conjugations()), `S’entraîner (${ROUNDS} questions)`);
@@ -30,17 +38,26 @@ export function workshopScreen(store: AppStore): Screen {
     refresh();
     const phrases = button('btn primary', () => run(sentences()), 'Construire des phrases');
     phrases.disabled = !store.library.sentences().length;
-    el.replaceChildren(heading('Exercices'),
-      h('section', { class: 'card' }, h('h2', {}, 'Une base, mille phrases'), h('p', {}, 'Choisis les formes à travailler, puis assemble la bonne base et la bonne terminaison.'), chips, start),
-      h('section', { class: 'card' }, h('h2', {}, 'Phrases'), h('p', {}, 'Remets les mots en ordre et trouve les particules de tes leçons.'), phrases));
+    el.replaceChildren(...[heading('Exercices'),
+      ...(words.length > 3 ? [h('section', { class: 'card' }, h('h2', {}, 'Vocabulaire'), h('p', {}, 'Retrouve le sens d’un mot, ou le mot japonais.'), button('btn primary', () => run(vocabulary(words, ROUNDS)), 'Réviser les mots'))] : []),
+      h('section', { class: 'card' }, h('h2', {}, 'Kana'), h('p', {}, 'Reconnais les signes, surtout ceux qui se ressemblent.'),
+        h('div', { class: 'pair-buttons' }, button('btn', () => run(kana('hiragana')), 'Hiragana'), button('btn', () => run(kana('katakana')), 'Katakana'))),
+      verbs.length > 0 && h('section', { class: 'card' }, h('h2', {}, 'Une base, mille phrases'), h('p', {}, 'Choisis les formes à travailler, puis assemble la bonne base et la bonne terminaison.'), chips, start),
+      h('section', { class: 'card' }, h('h2', {}, 'Phrases'), h('p', {}, 'Remets les mots en ordre et trouve les particules de tes leçons.'), phrases)].filter((x) => x !== false));
   }
 
   function conjugations(): Exercise[] {
     const all = verbs.flatMap((v) => [...chosen].map((form): Exercise => ({ type: 'conjugate', verb: { jp: v.jp, group: v.group }, fr: v.fr, form })));
     return shuffle(all, Math.random).slice(0, ROUNDS);
   }
-  function sentences(): Exercise[] {
-    const all = store.library.sentences().flatMap((s): Exercise[] => [{ type: 'order', sentence: s }, ...(s.particle === undefined ? [] : [{ type: 'particle' as const, sentence: s }])]);
+  function vocabulary(from: VocabItem[], count: number): Exercise[] {
+    return shuffle(from, Math.random).slice(0, count).map((w, i) => ({ type: 'choice', choice: makeWordQuiz(w, pool, i % 2 ? 'fr' : 'jp', Math.random) }));
+  }
+  function kana(set: KanaSet): Exercise[] {
+    return shuffle(kanaPool(set), Math.random).slice(0, ROUNDS).map((k) => ({ type: 'choice', choice: makeKanaQuiz(k, set, Math.random) }));
+  }
+  function sentences(from: Sentence[] = store.library.sentences()): Exercise[] {
+    const all = from.flatMap((s): Exercise[] => [{ type: 'order', sentence: s }, ...(s.particle === undefined ? [] : [{ type: 'particle' as const, sentence: s }])]);
     return shuffle(all, Math.random).slice(0, ROUNDS);
   }
 
@@ -52,15 +69,18 @@ export function workshopScreen(store: AppStore): Screen {
     const show = (): void => {
       const ex = queue[i] ?? retries[i - total];
       if (!ex) {
-        el.replaceChildren(heading('Exercices'), h('section', { class: 'card result' }, score(right, total), h('p', {}, right === total ? 'Sans faute.' : 'Tes erreurs ont été revues en fin de série.'), button('btn primary', home, 'Terminer')));
+        el.replaceChildren(heading('Exercices'), h('section', { class: 'card result' }, score(right, total), h('p', {}, right === total ? 'Sans faute.' : 'Tes erreurs ont été revues en fin de série.'), button('btn primary', leave, 'Terminer')));
         return;
       }
-      el.replaceChildren(h('div', { class: 'run-head' }, button('close', home, 'Quitter'), h('progress', { max: String(total + retries.length), value: String(i), 'aria-label': 'Avancement' })),
+      el.replaceChildren(h('div', { class: 'run-head' }, button('close', leave, 'Quitter'), h('progress', { max: String(total + retries.length), value: String(i), 'aria-label': 'Avancement' })),
         exerciseView(ex, (ok) => { if (i < total) { if (ok) right++; else retries.push(ex); } i++; show(); }));
       el.scrollTop = 0;
     };
     show();
   }
-  home();
+  if (scope) {
+    const phrases = sentences(scope.lesson.sentences).slice(0, words.length > 3 ? ROUNDS / 2 : ROUNDS);
+    run(shuffle([...phrases, ...(words.length > 3 ? vocabulary(words, ROUNDS - phrases.length) : [])], Math.random));
+  } else home();
   return { el };
 }

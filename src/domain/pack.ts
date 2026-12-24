@@ -17,6 +17,10 @@ const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(ma
 
 const Vocab = z.strictObject({
   id: Id, jp: Short, fr: Short, group: z.enum(['godan', 'ichidan', 'suru', 'kuru']).optional(), note: Long.optional(),
+  /** Titre sous lequel ranger le mot dans la fiche. */
+  theme: Short.optional(),
+  /** `false` : mot secondaire, consultable mais sans carte de révision. */
+  card: z.boolean().optional(),
 });
 const Kanji = z.strictObject({ id: Id, char: text(4), on: list(Short, 12), kun: list(Short, 12), fr: Short, note: Long.optional() });
 const Example = z.strictObject({ jp: Short, fr: text(300) });
@@ -27,12 +31,21 @@ const SentenceSchema = z.strictObject({
   id: Id, tokens: z.array(Short).min(2).max(16), fr: text(300), particle: z.int().min(0).optional(),
   distractors: list(Short, 6).optional(), alternatives: list(text(300), 8).optional(), note: Long.optional(),
 });
+const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300) });
+/** Petit tableau à lire en ligne : paires à ne pas confondre, pays et langues… */
+const Table = z.strictObject({
+  title: Short, intro: Long.optional(), head: z.array(Short).min(2).max(4),
+  rows: z.array(z.array(z.strictObject({ jp: Short.optional(), fr: Short.optional() })).min(2).max(4)).min(1).max(40),
+});
 const Lesson = z.strictObject({
   id: Id, order: z.int().min(0).max(9999), title: Short, summary: Long,
   /** Kanji qui sert de repère visuel à la leçon. */
   emblem: text(2).optional(),
   /** L'essentiel de la leçon, en quelques phrases. */
   points: list(text(400), 12),
+  /** Affiche un lien vers le tableau des kana. */
+  kana: z.boolean().optional(),
+  dialogue: list(Line, 60).optional(), tables: list(Table, 12).optional(),
   vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),
 }).superRefine((lesson, ctx) => {
   const bad = (path: (string | number)[], message: string): void => { ctx.addIssue({ code: 'custom', path, message }); };
@@ -47,6 +60,9 @@ const Lesson = z.strictObject({
     if (!v.group) return;
     try { assertVerb({ jp: v.jp, group: v.group }); } catch (e) { bad(['vocab', i, 'group'], (e as Error).message); }
   });
+  lesson.tables?.forEach((t, i) => t.rows.forEach((r, j) => {
+    if (r.length !== t.head.length) bad(['tables', i, 'rows', j], 'nombre de colonnes différent du titre');
+  }));
   lesson.sentences.forEach((s, i) => {
     if (s.particle !== undefined && s.particle >= s.tokens.length) bad(['sentences', i, 'particle'], 'position hors de la phrase');
   });

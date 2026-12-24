@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { demoRaw } from '../helpers';
+import { demoRaw, richRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 test('lire une fiche complète, puis voir toutes les formes d’un verbe', async ({ page }) => {
@@ -130,8 +130,44 @@ test('réglages : masquer les furigana, afficher les rōmaji', async ({ page }) 
 
 test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const hash of ['#cours', '#cours/demo/gare', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  for (const hash of ['#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName))).toEqual([]);
   }
+});
+
+test('leçon riche : dialogue, tableau, thèmes, puis une série sur cette leçon', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('#toast')).toContainText('Lot riche');
+  await start(page, '#cours/riche/un');
+  await expect(page.locator('.bubble')).toHaveCount(3);
+  await expect(page.locator('.bubble.right .fr')).toBeVisible();
+  await page.getByRole('button', { name: 'Cacher le français' }).click();
+  await expect(page.locator('.bubble.right .fr')).toBeHidden();
+  await expect(page.getByRole('table')).toContainText('immeuble');
+  await page.locator('.theme summary', { hasText: 'Fruits' }).click();
+  await expect(page.locator('[data-key="vocab:riche/un/ringo"]')).toBeVisible();
+  await page.getByRole('link', { name: 'S’exercer sur cette leçon' }).click();
+  await expect(page.locator('.exercise')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitter' }).click();
+  await expect(page.locator('.bubble')).toHaveCount(3);
+});
+
+test('kana : tableaux, puis dix questions', async ({ page }) => {
+  await start(page, '#kana');
+  await expect(page.locator('.kana')).toHaveCount(104);
+  await page.getByRole('button', { name: 'Katakana' }).click();
+  await expect(page.locator('.kana')).toHaveCount(122);
+  await page.getByRole('link', { name: 'Passer aux exercices' }).click();
+  await page.getByRole('button', { name: 'Hiragana' }).click();
+  for (let i = 0; i < 20 && !(await page.locator('.score').isVisible()); i++) {
+    await page.locator('.choices .tile').first().click();
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+  }
+  await expect(page.locator('.score')).toContainText('/ 10');
 });

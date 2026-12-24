@@ -2,14 +2,14 @@ import type { GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack
 import type { Sentence } from './exercises';
 import { FORM_IDS, conjugate, type Verb } from './conjugation';
 import { toKana, toSurface } from './japanese';
-import { toRomaji } from './romaji';
+import { spoken, toRomaji } from './romaji';
 
 export interface LessonRef { key: string; pack: Pack; lesson: LessonData }
 export type Kind = 'vocab' | 'kanji' | 'grammar';
 export interface Entry<T = VocabItem | KanjiItem | GrammarItem> { key: string; kind: Kind; lesson: LessonRef; item: T }
 
 export const normalize = (s: string): string =>
-  s.toLowerCase().replace(/[’']/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').trim();
+  s.toLowerCase().replace(/[’']/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').trim();
 
 /** Grand kanji affiché sur la tuile d'une leçon. */
 export const emblem = (l: LessonData): string =>
@@ -39,7 +39,7 @@ export class Library {
   lesson(key: string): LessonRef | undefined { return this.lessons.find((l) => l.key === key); }
   get(key: string): Entry | undefined { return this.byKey.get(key); }
   cardIds(): string[] {
-    return this.lessons.flatMap((l) => this.entries().filter((e) => e.lesson === l).map((e) => e.key));
+    return this.lessons.flatMap((l) => this.entries().filter((e) => e.lesson === l && (e.item as Partial<VocabItem>).card !== false).map((e) => e.key));
   }
   verbs(): Verb[] {
     return this.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group }] : []));
@@ -55,11 +55,16 @@ export class Library {
 }
 
 function searchable({ kind, item }: Entry): string {
-  const jp = (s: string): string => `${toSurface(s)}\n${toKana(s)}\n${toRomaji(toKana(s))}`;
+  const jp = (s: string): string => {
+    if (!s) return '';
+    const kana = toKana(s);
+    const said = /[はへ]/.test(kana) ? spoken(kana) : kana;
+    return `${toSurface(s)}\n${kana}\n${toRomaji(kana)}${said === kana ? '' : `\n${toRomaji(said)}`}`;
+  };
   if (kind === 'vocab') {
     const v = item as VocabItem;
     const forms = v.group ? FORM_IDS.map((f) => jp(conjugate({ jp: v.jp, group: v.group! }, f).jp)) : [];
-    return [v.fr, v.note ?? '', jp(v.jp), ...forms].join('\n');
+    return [v.fr, jp(v.note ?? ''), jp(v.jp), ...forms].join('\n');
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;

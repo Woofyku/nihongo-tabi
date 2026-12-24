@@ -112,11 +112,11 @@ export const PARTICLES: Record<string, string> = {
   は: 'annonce le thème : « quant à… »', が: 'marque le sujet', を: 'marque l’objet de l’action',
   に: 'marque la destination, le moment ou le lieu où l’on se trouve', で: 'marque le lieu de l’action ou le moyen',
   へ: 'marque la direction', と: 'veut dire « avec » ou « et »', も: 'veut dire « aussi »',
-  の: 'relie deux noms : « de »', から: 'veut dire « depuis »', まで: 'veut dire « jusqu’à »', や: 'veut dire « et, entre autres »',
+  の: 'relie deux noms : « de »', から: 'veut dire « depuis »', まで: 'veut dire « jusqu’à »', や: 'veut dire « et, entre autres »', より: 'marque ce à quoi l’on compare : « plus… que »',
 };
 /** Particules parfois justes à la place de l'autre : ne jamais les opposer dans un même exercice. */
 const AMBIGUOUS: Record<string, string> = {
-  に: 'へはもまで', へ: 'にはもまで', は: 'がもをに', が: 'はもを', を: 'はもが', で: 'はもの', と: 'やもに', や: 'ともの', も: 'はがを', の: 'とや', から: 'はもを', まで: 'にへはも',
+  に: 'へはもまで', へ: 'にはもまで', は: 'がもをに', が: 'はもを', を: 'はもが', で: 'はもの', と: 'やもに', や: 'ともの', も: 'はがを', の: 'とや', から: 'はもをより', まで: 'にへはも', より: 'からもまでの',
 };
 
 export function makeParticle(s: Sentence, rng: Rng): ParticleExercise {

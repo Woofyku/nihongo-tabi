@@ -8,6 +8,8 @@ export interface Screen { el: HTMLElement; back?: [href: string, name: Child] }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
+/** Espaces insécables du français : jamais de « : », de « ? » ou de « » » seul en début de ligne. */
+const french = (s: string): string => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0');
 /** Fabrique un élément. Le texte passe toujours par des nœuds texte, jamais par du HTML. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -16,7 +18,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string') el.setAttribute(k, v);
   }
-  el.append(...children.filter((c): c is Node | string => !!c));
+  el.append(...children.filter((c): c is Node | string => !!c).map((c) => (typeof c === 'string' ? french(c) : c)));
   return el;
 }
 
@@ -28,12 +30,12 @@ export function jp(text: string, className = ''): HTMLElement {
 }
 
 const JAPANESE = /([〜\u3000-\u30ff\u3400-\u9fff\uff00-\uffef][〜[\]\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]*)/;
-/** Espaces insécables du français : jamais de « : » ou de « » » seul en début de ligne. */
-const french = (s: string): string => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+/** Une terminaison citée, 〜つ, ne se coupe pas après son 〜. */
+const tight = (part: string): string => (part.startsWith('〜') && toSurface(part).length < 6 ? 'tight' : '');
 /** Phrase française qui contient des morceaux de japonais. */
 export function mixed(text: string): DocumentFragment {
   const f = document.createDocumentFragment();
-  text.split(JAPANESE).forEach((part, i) => { if (part) f.append(i % 2 ? jp(part) : french(part)); });
+  text.split(JAPANESE).forEach((part, i) => { if (part) f.append(i % 2 ? jp(part, tight(part)) : french(part)); });
   return f;
 }
 

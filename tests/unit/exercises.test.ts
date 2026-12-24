@@ -63,3 +63,11 @@ describe('phrases', () => {
     for (let i = 0; i < 100; i++) expect(makeParticle(sentence, seededRng(i)).options).not.toContain('へ');
   });
 });
+
+it('より : la comparaison, jamais opposée à から', () => {
+  const s = { id: 'x', tokens: ['パリ', 'は', 'リヨン', 'より', 'おおきいです'], fr: 'Paris est plus grand que Lyon.', particle: 3 };
+  for (let i = 0; i < 60; i++) { const o = makeParticle(s, seededRng(i)).options; expect(o).toContain('より'); expect(o).toHaveLength(4); expect(o).not.toContain('から'); }
+  const from = { ...s, tokens: ['うち', 'から', 'きました'], particle: 1 };
+  for (let i = 0; i < 60; i++) expect(makeParticle(from, seededRng(i)).options).not.toContain('より');
+  expect(checkParticle(s, 'より').explain).toContain('que');
+});

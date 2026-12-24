@@ -1,6 +1,6 @@
 import type { ACTION_SCENES } from '../domain/pack';
 import type { Shape } from './dom';
-import { BLUE, BROWN, DARK, DEEP, GREEN, GREY, HAIR, INK, LIGHT, LILAC, MAUVE, NAVY, PALE, PEACH, RED, SAGE, SKIN, WHITE, YELLOW, apple, back, box, c, car, clock, drop, e, f, face, flower, front, ghost, ground, hands, heart, house, l, moon, p, person, shirt, star, sun, t, tick, tune, type S } from './brush';
+import { BLUE, BROWN, DARK, DEEP, GREEN, GREY, HAIR, INK, LIGHT, LILAC, MAUVE, NAVY, PALE, PEACH, RED, SAGE, SKIN, WHITE, YELLOW, apple, back, box, c, car, clock, drop, e, f, face, flower, front, ghost, ground, hands, heart, house, l, moon, p, person, shirt, star, sun, t, tick, tune, type S, cross } from './brush';
 
 /** Un dessin par verbe. Le bleu fait l'action ; les verbes contraires partagent la même scène, seule la flèche change. */
 type Id = (typeof ACTION_SCENES)[number];
@@ -133,6 +133,10 @@ const ACTIONS: Record<Id, () => S> = {
   suwaru: () => [ground(), l('M48 34v60M48 72h38M86 72v22', BROWN, 7), l('M66 46v18', NAVY, 22), l('M66 68h28', HAIR, 10), l('M94 68v24h8', HAIR, 8), l('M70 50l20 12', NAVY, 7), ...hands([92, 63]), ...face(66, 26, 13, 'laugh'), arrow(128, 26, 128, 60)],
   tamesu: () => [f('M16 104q2-32 36-32t36 32z', NAVY), ...face(52, 44, 27, 'smile'), f('M94 34h44l-22 28z', LIGHT), f('M101 43h30l-15 19z', PEACH), l('M116 62v24M105 88h22', GREY, 3.5), l('M124 38l8-16', RED, 3), c(132, 21, 4, RED), l('M76 98Q104 100 113 78', NAVY, 12), ...hands([116, 74]), t(96, 24, 22, '？', NAVY), star(148, 60, 7)],
   narabu: () => [ground(GREY), box(126, 14, 34, 80, RED, 3), box(132, 24, 26, 26, '#fff3cf', 2), l('M126 58h34', WHITE, 4), ...person(98, 44, LILAC, 'smile', '', true, SKIN, 'long'), ...person(62, 44, GREEN, 'smile', '', true), ...person(26, 44, NAVY, 'laugh', '', true), arrow(20, 16, 104, 16)],
+  shinpai: () => [f('M12 104q2-30 34-30t34 30z', NAVY), ...face(46, 52, 25, 'worry'), l('M30 92Q22 84 26 74M62 92q8-8 4-18', NAVY, 9), ...hands([27, 72], [65, 72]), c(80, 36, 3.500, WHITE), c(88, 28, 5, WHITE), e(124, 32, 34, 27, WHITE), c(112, 28, 10, GREY), c(124, 23, 12, GREY), c(137, 29, 9, GREY), box(104, 28, 42, 9, GREY, 4), f('M126 36l-9 12h7l-3 9 12-13h-8l4-8z', YELLOW), drop(20, 40, 3)],
+  wasureru: () => [ground(GREY), l('M14 74h58M20 74v18M66 74v18', BROWN, 6), ...bag(43, 72, RED), l('M24 40l-6-6M43 34V24M62 40l6-6', YELLOW, 4), ...walker(116, 43, NAVY), arrow(134, 74, 154, 74), t(140, 24, 22, '？', NAVY)],
+  tariru: () => [ground(GREY), ...[24, 62, 100].flatMap((x): S => [l(p`M${x - 11} 58v36M${x - 11} 78h22v16`, BROWN, 6)]), ...[24, 62, 100].flatMap((x) => face(x, 28, 12, 'smile', x === 62 ? 'long' : true)), ...face(138, 28, 12, 'worry'), ...['M127 58v6M127 70v6M127 84v8', 'M133 78h5M143 78h6M149 86v6'].map((d) => l(d, RED, 4)), drop(154, 18, 3)],
+  kowareru: () => [ground(GREY), l('M58 22l8 70', BROWN, 8), l('M64 62h42', BROWN, 9), l('M102 64l2 14', BROWN, 8), l('M116 92l22-6', BROWN, 8), l('M61 40h34M95 40l4 22', BROWN, 5), l('M104 80l-6 5 8 1-5 6', DARK, 2.500), l('M124 60l10-6M126 70l12 1M118 50l4-11', PEACH, 4), cross(30, 34, 9)],
   tsukau: () => [box(66, 6, 54, 92, DARK, 9), box(72, 16, 42, 66, '#cfe6fb', 3), ...[0, 1, 2, 3, 4, 5].map((i) => box(77 + (i % 2) * 18, 22 + Math.floor(i / 2) * 18, 13, 13, [PEACH, GREEN, YELLOW, NAVY, RED, LILAC][i]!, 3)), c(93, 90, 4, GREY), l('M88 47a14 14 0 1 1 28 0 14 14 0 1 1-28 0', WHITE, 3.5), l('M160 104L134 84', NAVY, 16), l('M130 80L102 48', SKIN, 11), l('M28 30l14 8M18 54h18M28 78l14-8', PEACH, 3.5)],
 };
 

@@ -124,13 +124,18 @@ export function conjugate(verb: Verb, form: FormId): Conjugated {
 
 const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku'];
 /** États ou événements que l'on ne décide pas. */
-const NO_WILL = ['ある', 'できる', 'わかる', 'つかれる', 'しぬ'];
+const NO_WILL = ['ある', 'できる', 'わかる', 'つかれる', 'しぬ', 'こわれる', 'たりる'];
+/** Parmi eux, ceux dont le résultat dure : こわれて います, « c'est cassé ». */
+const LASTING = ['つかれる', 'しぬ', 'こわれる'];
+/** On ne se déplace pas pour aller, oublier ou s'inquiéter. */
+const NO_ERRAND = ['いく', 'くる', 'かえる', 'わすれる', 'しんぱいする'];
 /** Écarte les phrases absurdes : ni proposition, ni envie, ni demande pour ある ; pas de ています pour いる ; pas d'« aller aller ». */
 export function makesSense(verb: Verb, form: FormId): boolean {
   const kana = toKana(verb.jp);
+  if (form === 'teimasu' && LASTING.includes(kana)) return true;
   if (NO_WILL.includes(kana)) return !NEEDS_WILL.includes(form);
   if (kana === 'いる') return !['teimasu', 'nagara', 'niiku'].includes(form);
-  return !(form === 'niiku' && ['いく', 'くる', 'かえる'].includes(kana));
+  return !(form === 'niiku' && NO_ERRAND.includes(kana));
 }
 
 /** Cherche quelle forme l'élève a réellement construite. Accepte la notation avec ou sans furigana. */

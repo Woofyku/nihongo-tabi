@@ -25,7 +25,7 @@ export const ADJ_SCENES = [
   'hayai2', 'osoi2', 'isogashii', 'hima', 'tanoshii', 'akarui', 'kurai', 'futoi', 'hosoi', 'amai', 'karai', 'ureshii', 'kanashii', 'atatakai', 'suzushii',
   'akai', 'aoi', 'kiiroi', 'shiroi', 'kuroi', 'omoi', 'karui', 'ooi', 'sukunai', 'katai', 'yawarakai', 'usui', 'atsui3', 'shizuka', 'nigiyaka', 'kantan',
   'fukuzatsu', 'kirei', 'kitanai', 'benri', 'fuben', 'jouzu', 'heta', 'suki', 'kirai', 'raku', 'taihen', 'taisetsu', 'muda', 'muri', 'hitsuyou', 'majime',
-  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii',
+  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii', 'kawaii', 'daijoubu',
 ] as const;
 /** Un dessin par verbe. Un chiffre distingue les homonymes : toru (une photo), toru2 (prendre) ; kiru (s'habiller), kiru2 (couper). */
 export const ACTION_SCENES = [
@@ -35,9 +35,12 @@ export const ACTION_SCENES = [
   'okiru', 'neru', 'tsukuru', 'utau', 'hataraku', 'asobu', 'oyogu', 'matsu', 'motsu', 'owaru', 'yasumu', 'shinu', 'isogu', 'abiru', 'kiru', 'kiru2',
   'dekiru', 'wakaru', 'tetsudau', 'tsukareru', 'deru', 'tomeru', 'miseru', 'shokuji', 'kopii',
   'tsukau', 'sumu', 'shiru', 'uru', 'odoru', 'suwaru', 'tamesu', 'narabu', 'hairu',
+  'shinpai', 'wasureru', 'tariru', 'kowareru',
 ] as const;
+/** Un dessin par classificateur : ce qu'il sert à compter. */
+export const COUNTER_SCENES = ['c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
-export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES] as const;
+export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES, ...COUNTER_SCENES] as const;
 export type Scene = (typeof SCENES)[number];
 
 const Vocab = z.strictObject({
@@ -78,6 +81,9 @@ const SentenceSchema = z.strictObject({
 /** Classificateur : un mot-outil pour compter, avec la lecture de chaque nombre. */
 const Counter = z.strictObject({
   id: Id, jp: Short, fr: Short, note: Long.optional(), ask: Short.optional(), examples: list(Example, 8).optional(),
+  scene: z.enum(COUNTER_SCENES).optional(),
+  /** Ce que l'on compte ainsi : えんぴつ, ビール… Sert à l'exercice « quel classificateur ? ». */
+  things: list(Example, 12).optional(),
   forms: z.array(z.strictObject({ n: text(8), jp: Short, also: list(Short, 4).optional() })).min(1).max(20),
 });
 /** Échelle de nuance, de la plus forte à la plus faible : とても, すこし, あまり, ぜんぜん… */
@@ -161,6 +167,7 @@ export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
 export type QuizItem = NonNullable<LessonData['quiz']>[number];
 export type ScaleItem = NonNullable<LessonData['scales']>[number];
+export type Example = z.infer<typeof Example>;
 export type CounterItem = NonNullable<LessonData['counters']>[number];
 
 /** Textes où un kanji apparaît sans sa lecture. Le grand signe et son explication font exception. */

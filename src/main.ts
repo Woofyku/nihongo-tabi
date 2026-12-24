@@ -18,13 +18,16 @@ import { grammarScreen, referenceScreen } from './ui/reference';
 import { reviewScreen } from './ui/review';
 import { settingsScreen } from './ui/settings';
 import { verbsScreen } from './ui/verbs';
-import { workshopScreen } from './ui/workshop';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
+type Make = (store: AppStore, sync: () => void) => Screen;
+/** L'écran Réviser, avec tous ses exercices, arrive juste après le démarrage. */
+let workshop: Make | undefined;
+const loadWorkshop = (): Promise<void> => import('./ui/workshop').then((m) => { workshop = m.workshopScreen; });
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
-const SCREENS: Record<string, [tab: Tab | '', title: string, screen: (store: AppStore, sync: () => void) => Screen]> = {
-  cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', workshopScreen],
+const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
+  cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store, sync) => workshop!(store, sync)],
   cartes: ['exercices', 'Cartes', reviewScreen], reglages: ['', 'Réglages', settingsScreen],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', verbsScreen], adjectifs: ['reperes', 'Adjectifs', adjectivesScreen], kanji: ['reperes', 'Kanji', kanjiScreen],
   kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Compter', countersScreen], heure: ['reperes', 'L’heure', () => clockScreen()], corps: ['reperes', 'Le corps', bodyScreen], nuances: ['reperes', 'Nuances', nuancesScreen],
@@ -54,11 +57,16 @@ async function start(): Promise<void> {
   function backTo(id: string, depth: number): Screen['back'] | null {
     const lesson = store.library.lesson(origin.split('/').slice(1, 3).join('/'));
     if (SCREENS[id]![0] === 'reperes' && lesson) return [origin, lessonName(lesson.lesson) || mixed(lesson.lesson.title)];
-    if ((id === 'adjectifs' || id === 'kanji') && depth > 3) return [`#${id}`, SCREENS[id]![1]];
+    if (['adjectifs', 'kanji', 'compter'].includes(id) && depth > 3) return [`#${id}`, SCREENS[id]![1]];
     const tab = TABS.find(([t]) => t === (SCREENS[id]![0] || 'cours'))!;
     return id === tab[0] && !(id === 'cours' && depth > 1) ? null : [`#${tab[0]}`, tab[1]];
   }
   function route(e?: HashChangeEvent): void {
+    const asked = location.hash;
+    if (!workshop && asked.startsWith('#exercices')) {
+      void loadWorkshop().then(() => { if (location.hash === asked) route(e); }, () => toast('Les exercices n’ont pas pu se charger. Vérifie ta connexion, puis réessaie.', true));
+      return;
+    }
     const old = e ? new URL(e.oldURL).hash || '#cours' : '';
     if (old) reading.set(old, view.firstElementChild?.scrollTop ?? 0);
     const hash = location.hash || '#cours';
@@ -79,6 +87,7 @@ async function start(): Promise<void> {
   }
   addEventListener('hashchange', (e) => route(e));
   route();
+  setTimeout(() => { void loadWorkshop().catch(() => undefined); }, 300);
   if (store.recovered) toast('Ta sauvegarde était illisible. Restaure ton dernier export depuis les réglages.', true);
   // Demande à Android de ne pas effacer les données quand la place manque.
   void navigator.storage?.persist?.();

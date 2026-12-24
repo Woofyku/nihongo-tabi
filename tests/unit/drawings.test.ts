@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
-import { ACTION_SCENES, ADJ_SCENES } from '../../src/domain/pack';
+import { ACTION_SCENES, ADJ_SCENES, COUNTER_SCENES } from '../../src/domain/pack';
 import type { Shape } from '../../src/ui/dom';
 import { action } from '../../src/ui/actions';
 import { drawing } from '../../src/ui/drawings';
+import { tally } from '../../src/ui/tallies';
 
-const all: [string, () => Shape[]][] = [...ADJ_SCENES.map((id): [string, () => Shape[]] => [id, () => drawing(id)]), ...ACTION_SCENES.map((id): [string, () => Shape[]] => [id, () => action(id)])];
+const all: [string, () => Shape[]][] = [...ADJ_SCENES.map((id): [string, () => Shape[]] => [id, () => drawing(id)]), ...ACTION_SCENES.map((id): [string, () => Shape[]] => [id, () => action(id)]), ...COUNTER_SCENES.map((id): [string, () => Shape[]] => [id, () => tally(id)])];
 it.each(all)('dessin %s : tracés valides, sans rōmaji', (_, make) => {
   const shapes = make();
   expect(shapes.length).toBeGreaterThan(2);

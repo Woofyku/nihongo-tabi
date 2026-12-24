@@ -4,12 +4,12 @@ import { FORMS, FORM_IDS, isException, makesSense, type FormId, type Verb } from
 import { lessonName, seenForms, taught } from '../domain/library';
 import { makeAdjForm, makeOpposite, makeSceneQuiz } from '../domain/adjectives';
 import { favour, makeCourseQuiz, makeScaleQuiz, makeWordQuiz, shuffle, type Choice, type Sentence } from '../domain/exercises';
-import { makeCounterQuiz } from '../domain/counters';
+import { makeCounterQuiz, makeThingQuiz } from '../domain/counters';
 import { makeClockQuiz, pickTime } from '../domain/clock';
-import { makeGroupQuiz, makeTeQuiz } from '../domain/verbs';
+import { isAru, makeGroupQuiz, makeSoundQuiz, type SoundForm } from '../domain/verbs';
 import { makeNumberQuiz, pickNumber } from '../domain/numbers';
 import { kanaPool, makeKanaQuiz, type KanaSet } from '../domain/kana';
-import type { CounterItem, LessonData, QuizItem, VocabItem } from '../domain/pack';
+import type { QuizItem, VocabItem } from '../domain/pack';
 import { makeKanjiQuiz } from '../domain/kanji';
 import { fold, h, heading, mixed, svg, type Child, type Screen } from './dom';
 import { exerciseView, type Exercise } from './exercise';
@@ -51,17 +51,18 @@ export function workshopScreen(store: AppStore): Screen {
   const adjPool = store.library.adjectives().map((e) => face.get(e.item)!);
   // Les exceptions et 行きます reviennent plus souvent : ce sont elles que l'on oublie.
   const verbEntries = store.library.vocab.filter((e) => e.item.group && (!scope || e.lesson === scope)).map((e) => ({ jp: e.item.jp, group: e.item.group!, fr: e.item.fr, word: face.get(e.item)! }));
-  const tricky = (v: Verb): number => (isException(v) || toKana(v.jp) === 'いく' ? 4 : 1);
+  const tricky = (v: Verb): number => (isException(v) || v.group === 'kuru' || isAru(v) || toKana(v.jp) === 'いく' ? 4 : 1);
   const verbPool = pool.filter((w) => w.group && w.scene);
   const signPool = store.library.kanji.map((e) => e.item);
   const signs = scope ? store.library.kanjiOf(scope).map((e) => e.item) : signPool;
-  const teSeen = (list: readonly LessonData[]): boolean => list.some((l) => l.grammar.some((g) => g.form && FORMS[g.form].base === 'te'));
+  /** La forme est-elle au programme ? 〜て ください compte pour て, 〜ないで ください pour ない. */
+  const taughtBase = (base: 'te' | 'a'): boolean => lessons.some((l) => l.grammar.some((g) => g.form && FORMS[g.form].base === base));
   const highest = Math.max(0, ...lessons.map((l) => l.numbers ?? 0));
   /** Un sujet, avec une ou plusieurs séries. Ceux que les leçons ne permettent pas encore n'apparaissent pas. */
   interface Theme { id: string; name: string; when: unknown; kinds: [name: string, when: unknown, make: () => Exercise[]][]; extra?: () => Child }
   const themes = ([
     { id: 'mots', name: 'Vocabulaire', when: words.length > 3, kinds: [['', true, () => vocabulary(words, ROUNDS)]] },
-    { id: 'verbes', name: 'Verbes', when: verbs.length, extra: formChoice, kinds: [['Forme en て', teSeen(lessons), () => teForms(ROUNDS)], ['Trouver le groupe', verbs.length > 3, () => verbGroups(ROUNDS)], ['Verbes en images', verbPool.length > 7, () => actions(ROUNDS)], ['Construire une forme', true, conjugations]] },
+    { id: 'verbes', name: 'Verbes', when: verbs.length, extra: formChoice, kinds: [['Forme en て', taughtBase('te'), () => soundForms('te', ROUNDS)], ['Forme en ない', taughtBase('a'), () => soundForms('nai', ROUNDS)], ['Trouver le groupe', verbs.length > 3, () => verbGroups(ROUNDS)], ['Verbes en images', verbPool.length > 7, () => actions(ROUNDS)], ['Construire une forme', true, conjugations]] },
     { id: 'phrases', name: 'Phrases', when: store.library.sentences().length, kinds: [['', true, () => sentences()]] },
     { id: 'questions', name: 'Grammaire', when: quiz.length, kinds: [['', true, () => course(quiz, ROUNDS)]] },
     { id: 'kanji', name: 'Kanji', when: signs.length && signPool.length > 3, kinds: [['', true, () => kanji(ROUNDS)]] },
@@ -99,8 +100,8 @@ export function workshopScreen(store: AppStore): Screen {
   function kanji(count: number): Exercise[] {
     return recent(signs).slice(0, count).map((k, i) => ({ type: 'choice', choice: makeKanjiQuiz(k, signPool, (['lecture', 'sens', 'signe'] as const)[i % 3]!, Math.random) }));
   }
-  function teForms(count: number): Exercise[] {
-    return favour(verbEntries, (v) => tricky(v) * (v.group === 'suru' ? 0.4 : 1), Math.random).slice(0, count).map((v) => ({ type: 'choice', choice: makeTeQuiz(v, Math.random) }));
+  function soundForms(form: SoundForm, count: number): Exercise[] {
+    return favour(verbEntries, (v) => tricky(v) * (v.group === 'suru' ? 0.4 : 1), Math.random).slice(0, count).map((v) => ({ type: 'choice', choice: makeSoundQuiz(v, form, Math.random) }));
   }
   function verbGroups(count: number): Exercise[] {
     return favour(verbEntries, (v) => tricky(v) * (v.group === 'suru' ? 0.4 : 1), Math.random).slice(0, count).map((v) => ({ type: 'choice', choice: makeGroupQuiz(v) }));
@@ -123,9 +124,15 @@ export function workshopScreen(store: AppStore): Screen {
   function shades(count: number): Exercise[] {
     return favour(nuances, (x) => rank.get(x.s) ?? 1, Math.random).slice(0, count).map(({ s, i }) => ({ type: 'choice', choice: makeScaleQuiz(s, i, Math.random) }));
   }
+  /** Une question sur deux : la lecture d'un nombre, puis le classificateur qui convient à une chose. */
   function counting(count: number): Exercise[] {
-    const all = counters.flatMap((c: CounterItem) => c.forms.map((f) => ({ c, f })));
-    return favour(all, (x) => rank.get(x.c) ?? 1, Math.random).slice(0, count).map(({ c, f }) => ({ type: 'choice', choice: makeCounterQuiz(c, f, Math.random) }));
+    const reads = favour(counters.flatMap((c) => c.forms.map((f) => ({ c, f }))), (x) => rank.get(x.c) ?? 1, Math.random);
+    const rich = store.library.counters.map((e) => e.item).filter((c) => c.things?.length);
+    const things = rich.length > 4 ? shuffle(counters.flatMap((c) => (c.things ?? []).map((thing) => ({ c, thing }))), Math.random) : [];
+    return Array.from({ length: Math.min(count, reads.length) }, (_, i) => {
+      const t = i % 2 ? things.pop() : undefined, { c, f } = reads[i]!;
+      return { type: 'choice', choice: t ? makeThingQuiz(t.c, t.thing, rich, Math.random) : makeCounterQuiz(c, f, Math.random) };
+    });
   }
   function course(from: QuizItem[], count: number): Exercise[] {
     return recent(from).slice(0, count).map((q) => ({ type: 'choice', choice: makeCourseQuiz(q, Math.random) }));
@@ -162,7 +169,7 @@ export function workshopScreen(store: AppStore): Screen {
   }
   /** Un peu de tout, complété par les réserves si une rubrique manque. */
   function mix(): Exercise[] {
-    const kinds = [course(quiz, ROUNDS), sentences(scope ? scope.lesson.sentences : undefined), words.length > 3 ? vocabulary(words, ROUNDS) : [], qualities(ROUNDS), signPool.length > 3 ? kanji(ROUNDS) : [], shades(2), counting(2), highest ? numbers(2) : [], teSeen(lessons) ? teForms(3) : [], lessons.some((l) => l.clock) ? times(2) : [], verbPool.length > 7 ? actions(2) : []];
+    const kinds = [course(quiz, ROUNDS), sentences(scope ? scope.lesson.sentences : undefined), words.length > 3 ? vocabulary(words, ROUNDS) : [], qualities(ROUNDS), signPool.length > 3 ? kanji(ROUNDS) : [], shades(2), counting(2), highest ? numbers(2) : [], taughtBase('te') ? soundForms('te', 2) : [], taughtBase('a') ? soundForms('nai', 3) : [], lessons.some((l) => l.clock) ? times(2) : [], verbPool.length > 7 ? actions(2) : []];
     const some = kinds.filter((k) => k.length);
     const share = Math.max(1, Math.floor(ROUNDS / some.length));
     const first = shuffle(some.flatMap((k) => k.slice(0, share)), Math.random);

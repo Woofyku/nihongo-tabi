@@ -5,7 +5,7 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 Trois onglets, et le détail se déplie sur demande :
 
 - **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la dernière leçon, puis les autres. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji
-- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes (19 formes, forme en て, groupes et exceptions), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits), kana, classificateurs, heure, corps en 3D, nuances
+- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes (19 formes, formes en て et en ない, groupes et exceptions), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits), kana, classificateurs, heure, corps en 3D, nuances
 - **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, ou un seul thème
 
 Les réglages, en haut à droite : export et restauration, import de leçons, furigana.

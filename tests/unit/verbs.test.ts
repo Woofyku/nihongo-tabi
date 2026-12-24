@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { conjugate, isException, makesSense, type FormId, type Verb } from '../../src/domain/conjugation';
 import { seededRng } from '../../src/domain/exercises';
 import { toKana } from '../../src/domain/japanese';
-import { TE_ROWS, beforeMasu, makeGroupQuiz, makeTeQuiz, teRow, twins, type VerbWord } from '../../src/domain/verbs';
+import { SOUND_ROWS, beforeMasu, makeGroupQuiz, makeSoundQuiz, soundRow, twins, type VerbWord } from '../../src/domain/verbs';
 
 const v = (jp: string, group: Verb['group'], fr = 'verbe'): VerbWord => ({ jp, group, fr });
 const te = (x: Verb): string => toKana(conjugate(x, 'te').jp);
@@ -31,21 +31,21 @@ describe('tableau de la forme en て', () => {
     ['吸[す]う', 'い', 'すって'], ['待[ま]つ', 'ち', 'まって'], ['終[お]わる', 'り', 'おわって'], ['休[やす]む', 'み', 'やすんで'], ['呼[よ]ぶ', 'び', 'よんで'], ['死[し]ぬ', 'に', 'しんで'],
     ['貸[か]す', 'し', 'かして'], ['働[はたら]く', 'き', 'はたらいて'], ['急[いそ]ぐ', 'ぎ', 'いそいで'],
   ])('%s', (jp, end, expected) => {
-    const x = v(jp, 'godan'), row = teRow(x)!;
+    const x = v(jp, 'godan'), row = soundRow(x, 'te')!;
     expect(beforeMasu(x)).toBe(end);
     expect(row.ends).toContain(end);
     expect(te(x)).toBe(expected);
-    expect(expected.endsWith(row.sound + row.te)).toBe(true);
+    expect(expected.endsWith(row.sound + row.tail)).toBe(true);
   });
-  it('couvre les neuf sons du groupe 1, sans doublon', () => { expect(TE_ROWS.flatMap((r) => r.ends).sort()).toEqual([...'いちりみびにしきぎ'].sort()); });
-  it('ne range ni le groupe 2 ni le groupe 3 dans les sons', () => { expect(teRow(EIGHT[0]!)).toBeUndefined(); expect(teRow(v('する', 'suru'))).toBeUndefined(); });
+  it('couvre les neuf sons du groupe 1, sans doublon', () => { expect(SOUND_ROWS.te.flatMap((r) => r.ends).sort()).toEqual([...'いちりみびにしきぎ'].sort()); });
+  it('ne range ni le groupe 2 ni le groupe 3 dans les sons', () => { expect(soundRow(EIGHT[0]!, 'te')).toBeUndefined(); expect(soundRow(v('する', 'suru'), 'te')).toBeUndefined(); });
 });
 
 describe('exercices', () => {
   const verbs = [...EIGHT, v('行[い]く', 'godan'), v('置[お]く', 'godan'), v('買[か]う', 'godan'), v('泳[およ]ぐ', 'godan'), v('話[はな]す', 'godan'), v('飲[の]む', 'godan'), v('食[た]べる', 'ichidan'), v('する', 'suru'), v('散歩[さんぽ]する', 'suru'), v('来[く]る', 'kuru')];
   it('forme en て : quatre réponses, une seule juste, partant de ます', () => {
     for (const x of verbs) for (let i = 0; i < 6; i++) {
-      const q = makeTeQuiz(x, seededRng(i));
+      const q = makeSoundQuiz(x, 'te', seededRng(i));
       expect(q.prompt).toBe(conjugate(x, 'masu').jp);
       expect(q.answer).toBe(conjugate(x, 'te').jp);
       expect(new Set(q.options.map(toKana)).size, x.jp).toBe(4);
@@ -53,7 +53,7 @@ describe('exercices', () => {
     }
   });
   it('propose l’erreur classique', () => {
-    const all = (x: VerbWord) => makeTeQuiz(x, seededRng(3)).options;
+    const all = (x: VerbWord) => makeSoundQuiz(x, 'te', seededRng(3)).options;
     expect(all(v('行[い]く', 'godan'))).toContain('行[い]いて');
     expect(all(v('起[お]きる', 'ichidan'))).toContain('起[お]いて');
     expect(all(v('飲[の]む', 'godan'))).toContain('飲[の]みて');
@@ -81,4 +81,47 @@ describe('formes des leçons 9 et 10', () => {
   it('aucune règle n’utilise de lettres pour un son japonais', () => {
     for (const x of [...EIGHT, v('買[か]う', 'godan'), v('する', 'suru'), v('来[く]る', 'kuru')]) for (const f of ['te', 'nai', 'masu', 'tai', 'dictionary'] as const) expect(conjugate(x, f).rule).not.toMatch(/« ?[a-z]{1,3} ?»|\bTE\b/);
   });
+});
+
+describe('tableau de la forme en ない', () => {
+  const nai = (x: Verb): string => toKana(conjugate(x, 'nai').jp);
+  it.each([
+    ['聞[き]く', 'き', 'きかない'], ['急[いそ]ぐ', 'ぎ', 'いそがない'], ['貸[か]す', 'し', 'かさない'], ['持[も]つ', 'ち', 'もたない'], ['死[し]ぬ', 'に', 'しなない'],
+    ['呼[よ]ぶ', 'び', 'よばない'], ['飲[の]む', 'み', 'のまない'], ['撮[と]る', 'り', 'とらない'], ['吸[す]う', 'い', 'すわない'],
+  ])('%s', (jp, end, expected) => {
+    const x = v(jp, 'godan'), row = soundRow(x, 'nai')!;
+    expect(row.ends).toEqual([end]);
+    expect(nai(x)).toBe(expected);
+    expect(expected.endsWith(row.sound + row.tail)).toBe(true);
+  });
+  it('couvre les neuf sons, chacun sur sa ligne', () => { expect(SOUND_ROWS.nai.flatMap((r) => r.ends).sort()).toEqual([...'いちりみびにしきぎ'].sort()); });
+  it('quatre réponses, une seule juste, et l’erreur classique est proposée', () => {
+    const verbs = [...EIGHT, v('買[か]う', 'godan'), v('行[い]く', 'godan'), v('飲[の]む', 'godan'), v('ある', 'godan'), v('食[た]べる', 'ichidan'), v('寝[ね]る', 'ichidan'), v('する', 'suru'), v('心配[しんぱい]する', 'suru'), v('来[く]る', 'kuru')];
+    for (const x of verbs) for (let i = 0; i < 8; i++) {
+      const q = makeSoundQuiz(x, 'nai', seededRng(i));
+      expect(q.ask).toContain('ない'); expect(q.prompt).toBe(conjugate(x, 'masu').jp); expect(q.answer).toBe(conjugate(x, 'nai').jp);
+      expect(new Set(q.options.map(toKana)).size, x.jp).toBe(4); expect(q.options).toContain(q.answer);
+    }
+    const all = (x: VerbWord) => makeSoundQuiz(x, 'nai', seededRng(5)).options;
+    expect(all(v('買[か]う', 'godan'))).toContain('買[か]あない');
+    expect(all(v('飲[の]む', 'godan'))).toContain('飲[の]みない');
+    expect(all(v('起[お]きる', 'ichidan'))).toContain('起[お]かない');
+    expect(all(v('食[た]べる', 'ichidan'))).toContain('食[た]べらない');
+    expect(all(v('来[く]る', 'kuru'))).toContain('来[き]ない');
+    expect(all(v('ある', 'godan'))).toContain('あらない');
+  });
+});
+
+describe('verbes de la leçon 12', () => {
+  const broken = v('壊[こわ]れる', 'ichidan'), enough = v('足[た]りる', 'ichidan'), worry = v('心配[しんぱい]する', 'suru'), forget = v('忘[わす]れる', 'ichidan');
+  it('un état se dit en ています, mais ne se demande pas', () => {
+    expect(makesSense(broken, 'teimasu')).toBe(true); expect(makesSense(v('疲[つか]れる', 'ichidan'), 'teimasu')).toBe(true);
+    for (const x of [broken, enough]) for (const f of ['tekudasai', 'naidekudasai', 'tai', 'niiku', 'mashou'] as const) expect(makesSense(x, f), `${x.jp} ${f}`).toBe(false);
+    expect(makesSense(enough, 'teimasu')).toBe(false); expect(makesSense(enough, 'nai')).toBe(true);
+  });
+  it('« ne t’inquiète pas », « n’oublie pas », sans « aller oublier »', () => {
+    expect(toKana(conjugate(worry, 'naidekudasai').jp)).toBe('しんぱいしないでください');
+    for (const x of [worry, forget]) { expect(makesSense(x, 'naidekudasai')).toBe(true); expect(makesSense(x, 'niiku')).toBe(false); }
+  });
+  it('足ります suit le groupe 2 malgré son り', () => { expect(isException(enough)).toBe(true); expect(toKana(conjugate(enough, 'nai').jp)).toBe('たりない'); });
 });

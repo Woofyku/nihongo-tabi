@@ -79,3 +79,20 @@ export const signsRaw = (): any => {
   ];
   return p;
 };
+/** Cinq classificateurs avec leurs dessins et ce qu'ils comptent, et la négation (contenu inventé). */
+export const countRaw = (): any => {
+  const p = demoRaw(); p.id = 'compte'; p.title = 'Lot compte';
+  const read: [string, string, string, string, string[], [string, string]][] = [
+    ['tsu', '〜つ', 'choses en général', 'いくつ', ['ひとつ', 'ふたつ', 'みっつ', 'よっつ', 'いつつ', 'むっつ', 'ななつ', 'やっつ', 'ここのつ', 'とお'], ['かぎ', 'clé']],
+    ['nin', '〜人[にん]', 'personnes', '何人[なんにん]', ['ひとり', 'ふたり', 'さんにん', 'よにん', 'ごにん', 'ろくにん', 'ななにん', 'はちにん', 'きゅうにん', 'じゅうにん'], ['せんせい', 'professeur']],
+    ['mai', '〜枚[まい]', 'choses plates', '何枚[なんまい]', ['いちまい', 'にまい', 'さんまい', 'よんまい', 'ごまい', 'ろくまい', 'ななまい', 'はちまい', 'きゅうまい', 'じゅうまい'], ['かみ', 'papier']],
+    ['hai', '〜杯[はい]', 'verres et tasses', '何杯[なんばい]', ['いっぱい', 'にはい', 'さんばい', 'よんはい', 'ごはい', 'ろっぱい', 'ななはい', 'はっぱい', 'きゅうはい', 'じゅっぱい'], ['おちゃ', 'thé']],
+    ['hon', '〜本[ほん]', 'choses longues', '何本[なんぼん]', ['いっぽん', 'にほん', 'さんぼん', 'よんほん', 'ごほん', 'ろっぽん', 'ななほん', 'はっぽん', 'きゅうほん', 'じゅっぽん'], ['えんぴつ', 'crayon']],
+  ];
+  p.lessons = [{ ...p.lessons[0], id: 'un', order: 12, title: 'Compter', sentences: [], kanji: [], points: ['いくつ : combien.'],
+    counters: read.map(([id, jp, fr, ask, forms, thing]) => ({ id, jp, fr, ask, scene: `c-${id}`, things: [{ jp: thing[0], fr: thing[1] }], forms: forms.map((x, i) => ({ n: String(i + 1), jp: x })) })),
+    grammar: [{ id: 'nai', title: '〜ない : ne pas faire', summary: 'Le son い devient あ.', form: 'nai', examples: [{ jp: '飲[の]まない', fr: 'Ne pas boire.' }] }, { id: 'naide', title: '〜ないで ください : ne faites pas', summary: 'Négation, puis で ください.', form: 'naidekudasai', examples: [{ jp: '飲[の]まないで ください。', fr: 'Ne bois pas.' }] }],
+    vocab: [{ id: 'aru', jp: 'ある', fr: 'être là', group: 'godan', polite: true }, { id: 'nomu', jp: '飲[の]む', fr: 'boire', group: 'godan', polite: true }, { id: 'kau', jp: '買[か]う', fr: 'acheter', group: 'godan', polite: true },
+      { id: 'kiku', jp: '聞[き]く', fr: 'écouter', group: 'godan', polite: true }, { id: 'taberu', jp: '食[た]べる', fr: 'manger', group: 'ichidan', polite: true }, { id: 'miru', jp: '見[み]る', fr: 'voir', group: 'ichidan', polite: true }, { id: 'kuru', jp: '来[く]る', fr: 'venir', group: 'kuru', polite: true }] }];
+  return p;
+};

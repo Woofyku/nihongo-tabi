@@ -61,12 +61,13 @@ const ALIKE: Scene[][] = [
   ['kirei', 'suteki', 'atarashii', 'hansamu', 'kakkoii', 'ii'], ['ureshii', 'shiawase', 'tanoshii', 'suki', 'genki', 'omoshiroi'], ['kantan', 'yasashii', 'raku', 'benri', 'hima'],
   ['muzukashii', 'fukuzatsu', 'taihen', 'muri', 'isogashii', 'fuben'], ['jouzu', 'tokui', 'ii'], ['katai', 'joubu', 'tsuyoi'], ['samui', 'suzushii', 'tsumetai'], ['atsui', 'atsui2', 'atatakai', 'akarui'],
   ['omoi', 'taihen', 'tsuyoi', 'yowai'], ['futoi', 'atsui3', 'ookii'], ['hosoi', 'usui', 'chiisai'], ['kitanai', 'furui', 'warui', 'heta', 'mazui'], ['kurai', 'shizuka', 'osoi2', 'kuroi'],
-  ['taisetsu', 'hitsuyou', 'suki', 'shiawase'], ['kiken', 'hen', 'muri'], ['shinsetsu', 'teinei', 'suki', 'taisetsu'], ['nigiyaka', 'ooi', 'tanoshii', 'yuumei'], ['mazui', 'kirai', 'kanashii', 'warui'], ['majime', 'jouzu', 'tokui'], ['takai2', 'ookii', 'nagai'], ['hikui', 'chiisai', 'mijikai'],
+  ['taisetsu', 'hitsuyou', 'suki', 'shiawase'], ['kiken', 'hen', 'muri'], ['shinsetsu', 'teinei', 'suki', 'taisetsu'], ['nigiyaka', 'ooi', 'tanoshii', 'yuumei'], ['mazui', 'kirai', 'kanashii', 'warui'], ['majime', 'jouzu', 'tokui'], ['takai2', 'ookii', 'nagai'], ['hikui', 'chiisai', 'mijikai'], ['kawaii', 'chiisai', 'suki', 'kirei', 'suteki', 'shiawase'], ['daijoubu', 'ii', 'genki', 'anzen', 'kantan', 'joubu'],
   // Verbes
   ['iku', 'aruku', 'sanpo', 'kaeru', 'kuru', 'deru'], ['hashiru', 'isogu', 'owaru', 'aruku'], ['ageru', 'morau', 'miseru', 'kasu', 'kariru', 'okuru', 'tetsudau'], ['au', 'iru', 'kuru', 'yobu', 'hanasu', 'asobu'],
   ['hanasu', 'kakeru', 'yobu'], ['oshieru', 'narau', 'benkyou'], ['shigoto', 'hataraku', 'benkyou'], ['yomu', 'benkyou'], ['kau', 'harau'], ['taberu', 'shokuji', 'tsukuru'], ['neru', 'yasumu', 'tsukareru', 'okiru'],
   ['oku', 'toru2', 'ireru', 'dasu', 'aru'], ['deru', 'dasu', 'oriru'], ['miru', 'tsukeru', 'kesu'], ['hataraku', 'motsu', 'tsukuru'], ['matsu', 'tomeru', 'isogu'], ['unten', 'tomeru'], ['dekiru', 'wakaru', 'owaru'], ['kaku', 'benkyou'], ['toru', 'miseru', 'kopii'], ['kiku', 'utau'],
   ['hairu', 'deru', 'iku', 'kaeru', 'dasu', 'ireru', 'noru'], ['sumu', 'kaeru', 'iru'], ['shiru', 'wakaru', 'hanasu', 'dekiru'], ['uru', 'kau', 'harau', 'ageru'], ['odoru', 'utau', 'kiku', 'asobu'], ['suwaru', 'yasumu', 'tsukareru', 'oriru'], ['tamesu', 'nomu', 'taberu', 'wakaru'], ['narabu', 'matsu', 'iku', 'au'], ['tsukau', 'kakeru', 'shigoto', 'shuuri', 'tsukeru'],
+  ['shinpai', 'tsukareru', 'isogu', 'wakaru', 'shinu'], ['wasureru', 'iku', 'aruku', 'isogu', 'kaeru', 'deru', 'shinpai'], ['tariru', 'suwaru', 'narabu', 'matsu', 'yasumu'], ['kowareru', 'suwaru', 'shuuri', 'dasu'],
 ];
 const alike = (a?: Scene, b?: Scene): boolean => !!a && !!b && ALIKE.some((g) => g.includes(a) && g.includes(b));
 

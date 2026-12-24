@@ -66,6 +66,7 @@ const ALIKE: Scene[][] = [
   ['iku', 'aruku', 'sanpo', 'kaeru', 'kuru', 'deru'], ['hashiru', 'isogu', 'owaru', 'aruku'], ['ageru', 'morau', 'miseru', 'kasu', 'kariru', 'okuru', 'tetsudau'], ['au', 'iru', 'kuru', 'yobu', 'hanasu', 'asobu'],
   ['hanasu', 'kakeru', 'yobu'], ['oshieru', 'narau', 'benkyou'], ['shigoto', 'hataraku', 'benkyou'], ['yomu', 'benkyou'], ['kau', 'harau'], ['taberu', 'shokuji', 'tsukuru'], ['neru', 'yasumu', 'tsukareru', 'okiru'],
   ['oku', 'toru2', 'ireru', 'dasu', 'aru'], ['deru', 'dasu', 'oriru'], ['miru', 'tsukeru', 'kesu'], ['hataraku', 'motsu', 'tsukuru'], ['matsu', 'tomeru', 'isogu'], ['unten', 'tomeru'], ['dekiru', 'wakaru', 'owaru'], ['kaku', 'benkyou'], ['toru', 'miseru', 'kopii'], ['kiku', 'utau'],
+  ['hairu', 'deru', 'iku', 'kaeru', 'dasu', 'ireru', 'noru'], ['sumu', 'kaeru', 'iru'], ['shiru', 'wakaru', 'hanasu', 'dekiru'], ['uru', 'kau', 'harau', 'ageru'], ['odoru', 'utau', 'kiku', 'asobu'], ['suwaru', 'yasumu', 'tsukareru', 'oriru'], ['tamesu', 'nomu', 'taberu', 'wakaru'], ['narabu', 'matsu', 'iku', 'au'], ['tsukau', 'kakeru', 'shigoto', 'shuuri', 'tsukeru'],
 ];
 const alike = (a?: Scene, b?: Scene): boolean => !!a && !!b && ALIKE.some((g) => g.includes(a) && g.includes(b));
 

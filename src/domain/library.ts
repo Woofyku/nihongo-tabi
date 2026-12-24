@@ -16,6 +16,9 @@ export const normalize = (s: string): string =>
 export const emblem = (l: LessonData): string =>
   l.emblem ?? l.kanji[0]?.char ?? ([...toSurface(l.vocab[0]?.jp ?? '')][0] || '本');
 
+/** « Leçon 11 », le nom d'un chapitre à part, ou rien. */
+export const lessonName = (l: LessonData): string => l.label ?? (l.order ? `Leçon ${l.order}` : '');
+
 /** Le mot tel que le cours l'enseigne : いきます pour un verbe appris en ます, しずか [な] pour un adjectif en な. */
 export const taught = (v: VocabItem): string => (v.adj === 'na' ? `${v.jp} [な]` : v.polite && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : v.jp);
 
@@ -53,6 +56,17 @@ export class Library {
   }
   verbs(): Verb[] {
     return this.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group }] : []));
+  }
+  /** Les kanji d'une leçon. Avec `sheets`, ceux du cours dans son ordre, où qu'ils soient rangés. */
+  kanjiOf(ref: LessonRef): Entry<KanjiItem>[] {
+    const pack = this.kanji.filter((e) => e.lesson.pack === ref.pack);
+    return ref.lesson.sheets ? [...ref.lesson.sheets].flatMap((c) => pack.find((e) => e.item.char === c) ?? []) : pack.filter((e) => e.lesson === ref);
+  }
+  /** Tous les kanji, chacun une fois : d'abord les chapitres à fiches, puis les leçons, de la dernière à la première. */
+  kanjiGroups(): { lesson: LessonRef; list: Entry<KanjiItem>[] }[] {
+    const seen = new Set<Entry>();
+    const order = [...this.lessons].reverse().sort((a, b) => Number(!!b.lesson.sheets) - Number(!!a.lesson.sheets));
+    return order.map((lesson) => ({ lesson, list: this.kanjiOf(lesson).filter((e) => !seen.has(e) && seen.add(e)) })).filter((g) => g.list.length);
   }
   private adjectiveList: Entry<VocabItem>[] | null = null;
   adjectives(): Entry<VocabItem>[] { return (this.adjectiveList ??= this.vocab.filter((e) => e.item.adj)); }

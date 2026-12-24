@@ -1,6 +1,6 @@
 import { conjugate, isException, makesSense, type FormId, type Verb } from './conjugation';
 import { shuffle, type Choice, type Rng } from './exercises';
-import { toKana } from './japanese';
+import { toKana, toSurface } from './japanese';
 
 export interface VerbWord extends Verb { fr: string }
 
@@ -45,8 +45,17 @@ export function makeGroupQuiz(v: VerbWord): Choice {
   return { ask: 'À quel groupe appartient ce verbe ?', prompt: masu, options: ['Groupe 1', 'Groupe 2', 'Groupe 3'], answer: `Groupe ${n}`, explain: `${masu}, ${v.fr} : groupe ${n}, ${why}` };
 }
 
-/** Le verbe que les exemples emploient à cette forme, sinon le dernier de la liste. Le mot entier doit correspondre : いに 行きます n'est pas dans 買いに 行きます. */
+/**
+ * Le verbe que les exemples emploient à cette forme, sinon le dernier de la liste. On suit l'ordre des phrases, d'abord avec les kanji (来て n'est pas 着て).
+ * Le mot entier doit correspondre, espaces du cours mis à part : いに 行きます n'est pas dans 買いに 行きます.
+ */
 export function verbInExamples(verbs: readonly Verb[], form: FormId, examples: readonly string[]): Verb | undefined {
-  const text = examples.map((x) => ` ${toKana(x)}`).join('');
-  return verbs.find((v) => makesSense(v, form) && text.includes(` ${toKana(conjugate(v, form).jp)}`)) ?? verbs.at(-1);
+  const usable = verbs.filter((v) => makesSense(v, form));
+  for (const write of [toSurface, toKana]) for (const x of examples) {
+    const words = write(x).split(/[ 、。]/);
+    const starts = words.map((_, i) => words.slice(i).join(''));
+    const found = usable.find((v) => { const said = write(conjugate(v, form).jp).replaceAll(' ', ''); return starts.some((t) => t.startsWith(said)); });
+    if (found) return found;
+  }
+  return verbs.at(-1);
 }

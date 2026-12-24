@@ -4,7 +4,7 @@ import { taught, type Entry } from '../domain/library';
 import { shuffle } from '../domain/exercises';
 import type { VocabItem } from '../domain/pack';
 import type { Camera, View, Viewer } from '../figure/viewer';
-import { button, h, heading, icon, jp, mixed, svg, type Screen } from './dom';
+import { button, h, heading, jp, mixed, svg, type Screen } from './dom';
 
 const VIEWS: [View, string][] = [['corps', 'Corps'], ['tete', 'Tête']];
 
@@ -12,12 +12,11 @@ const VIEWS: [View, string][] = [['corps', 'Corps'], ['tete', 'Tête']];
 export function bodyScreen(store: AppStore): Screen {
   const words = new Map<Part, Entry<VocabItem>>();
   for (const e of store.library.vocab) if (e.item.part) words.set(e.item.part, e);
-  const back = h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours');
-  if (!words.size) return { el: h('main', { class: 'page' }, back, heading('Le corps'), h('p', { class: 'hint' }, 'Le personnage apparaîtra ici dès qu’une leçon contiendra les parties du corps.')) };
+  if (!words.size) return { el: h('main', { class: 'page' }, heading('Le corps'), h('p', { class: 'hint' }, 'Le personnage apparaîtra ici dès qu’une leçon contiendra les parties du corps.')) };
   const box = h('div', { class: 'section' }, heading('Le corps'), h('p', { class: 'hint', role: 'status' }, 'Le personnage arrive…'));
   // La 3D est un module à part, chargé seulement ici.
   import('../figure/viewer').then((lib) => stage(words, lib, box), () => box.replaceChildren(heading('Le corps'), h('p', { class: 'hint' }, 'La 3D n’a pas pu se charger. Vérifie ta connexion, puis rouvre cette page.')));
-  return { el: h('main', { class: 'page' }, back, box) };
+  return { el: h('main', { class: 'page' }, box) };
 }
 
 function stage(words: Map<Part, Entry<VocabItem>>, lib: typeof import('../figure/viewer'), box: HTMLElement): void {

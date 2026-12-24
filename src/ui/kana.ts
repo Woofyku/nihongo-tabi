@@ -1,5 +1,5 @@
 import { BASIC, COMBINED, EXTENDED, VOICED, otherScript, toKatakana, type KanaSet } from '../domain/kana';
-import { button, h, heading, icon, jp, mixed, type Screen } from './dom';
+import { button, h, heading, jp, mixed, type Screen } from './dom';
 
 /** `#kana` : les tableaux complets, en hiragana ou en katakana. */
 export function kanaScreen(): Screen {
@@ -23,6 +23,6 @@ export function kanaScreen(): Screen {
       ...(set === 'katakana' ? [table('Sons étrangers', [EXTENDED], 3, 'Pour les sons qui n’existent pas en japonais.')] : []));
   }
   draw();
-  return { el: h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours'), heading('Kana'), chips, body,
-    h('a', { class: 'btn primary', href: '#exercices' }, 'Passer aux exercices')) };
+  return { el: h('main', { class: 'page' }, heading('Kana'), chips, body,
+    h('a', { class: 'btn primary', href: '#exercices/theme/kana' }, 'S’exercer')) };
 }

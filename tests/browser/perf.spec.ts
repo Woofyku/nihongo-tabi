@@ -36,7 +36,7 @@ test('cours avec 3 000 mots, processeur ralenti 4 fois : ouverture et recherche 
   await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const open = Date.now();
   await tab(page, 'Cours');
-  await expect(page.locator('.lessons a').first()).toBeVisible();
+  await expect(page.locator('.latest')).toBeVisible();
   const opened = Date.now() - open;
   const find = Date.now();
   await page.getByRole('searchbox').fill('mot 7-123');

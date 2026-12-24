@@ -2,7 +2,7 @@ import type { AppStore } from '../storage/store';
 import { ADJ_FORMS, ADJ_FORM_IDS, adjective, type AdjForm } from '../domain/adjectives';
 import { taught, type Entry } from '../domain/library';
 import type { VocabItem } from '../domain/pack';
-import { assembled, button, h, heading, icon, jp, mixed, type Child, type Screen } from './dom';
+import { assembled, button, fold, h, heading, jp, mixed, segments, type Child, type Screen } from './dom';
 import { sceneView } from './scene';
 
 type Adj = Entry<VocabItem>;
@@ -26,14 +26,12 @@ function gallery(store: AppStore, path: string): HTMLElement {
     { name: 'Tous', keep: () => true }, { name: 'en い', keep: (e) => e.item.adj === 'i' }, { name: 'en な', keep: (e) => e.item.adj === 'na' },
   ];
   let active = 0;
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrer' });
   const body = h('div', { class: 'section' });
   const face = (e: Adj): HTMLElement => h('a', { href: link(e), 'data-key': e.key }, e.item.scene ? sceneView(e.item.scene) : null, jp(taught(e.item)), french(e.item));
 
   function draw(): void {
-    chips.replaceChildren(...filters.map((f, i) => { const b = button('chip', () => { active = i; draw(); }, h('span', {}, mixed(f.name))); b.setAttribute('aria-pressed', String(i === active)); return b; }));
     // Un mot par carte, ou deux quand le contraire est connu. Les leçons récentes d'abord.
-    const done = new Set<Adj>(), themes = new Map<string, HTMLElement[]>();
+    const done = new Set<Adj>(), themes = new Map<string, Adj[][]>();
     const kept = lib.lessons.slice().reverse().flatMap((l) => all.filter((e) => e.lesson === l && filters[active]!.keep(e)));
     for (const e of kept) {
       if (done.has(e)) continue;
@@ -41,12 +39,15 @@ function gallery(store: AppStore, path: string): HTMLElement {
       const both = other && !done.has(other) ? [e, other] : [e];
       both.forEach((x) => done.add(x));
       const theme = e.item.theme ?? '';
-      themes.set(theme, [...(themes.get(theme) ?? []), h('li', { class: `card duo ${both.length === 1 ? 'solo' : ''}`.trim() }, ...both.map(face))]);
+      themes.set(theme, [...(themes.get(theme) ?? []), both]);
     }
-    body.replaceChildren(...[...themes].map(([name, cards]) => h('section', { class: 'section' }, name ? h('h2', {}, mixed(name)) : null, h('ul', { class: 'duos' }, ...cards))));
+    const duos = (list: Adj[][]): HTMLElement => h('ul', { class: 'duos' }, ...list.map((both) => h('li', { class: `duo ${both.length === 1 ? 'solo' : ''}`.trim() }, ...both.map(face))));
+    // Les thèmes fournis d'abord, le premier ouvert ; ceux d'une seule leçon le sont tous.
+    const big = (list: Adj[][]): number => Number(list.length > 2);
+    body.replaceChildren(...[...themes].sort((a, b) => big(b[1]) - big(a[1])).map(([name, list], i) => h('section', { class: 'card rows group' }, fold(`${filters[active]!.name}-${name}`, h('strong', {}, mixed(name || 'Adjectifs')), String(list.flat().length), () => [duos(list)], !i || (!!scope && !active)))));
   }
   draw();
-  return h('main', { class: 'page' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), h('p', { class: 'hint' }, 'Rangés avec leur contraire. Touche un dessin pour voir ses formes.'), chips, body);
+  return h('main', { class: 'page' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), segments('Filtrer', filters.map((f) => f.name), filters[0]!.name, (n) => { active = filters.findIndex((f) => f.name === n); draw(); }), body, h('a', { class: 'btn primary', href: '#exercices/theme/adjectifs' }, 'S’exercer'));
 }
 
 function sheet(store: AppStore, e: Adj): HTMLElement {
@@ -65,8 +66,7 @@ function sheet(store: AppStore, e: Adj): HTMLElement {
     }));
   }
   draw();
-  return h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#adjectifs' }, icon('back'), 'Adjectifs'),
-    h('section', { class: 'card hero' }, v.scene ? sceneView(v.scene) : null, h('h1', {}, jp(taught(v))), h('p', { class: 'meaning' }, h('strong', {}, v.fr), h('br'), h('span', { class: 'hint' }, mixed(`adjectif en ${v.adj === 'i' ? 'い' : 'な'}`))),
+  return h('main', { class: 'page' }, h('section', { class: 'card hero' }, v.scene ? sceneView(v.scene) : null, h('h1', {}, jp(taught(v))), h('p', { class: 'meaning' }, h('strong', {}, v.fr), h('br'), h('span', { class: 'hint' }, mixed(`adjectif en ${v.adj === 'i' ? 'い' : 'な'}`))),
       v.note ? h('p', { class: 'note' }, mixed(v.note)) : null),
     h('section', { class: 'card' }, h('h2', {}, 'Ses formes'), result, grid),
     other ? h('section', { class: 'section' }, h('h2', {}, 'Le contraire'), h('a', { class: 'card opposite', href: link(other) }, other.item.scene ? sceneView(other.item.scene) : null, h('span', {}, jp(taught(other.item)), french(other.item)))) : null,

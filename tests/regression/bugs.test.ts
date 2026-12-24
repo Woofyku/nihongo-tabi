@@ -4,7 +4,7 @@ import { AppStore } from '../../src/storage/store';
 import { demoPack } from '../helpers';
 /** Un test par bug corrigé. Ne jamais en supprimer. */
 import { describe, expect, it } from 'vitest';
-import { FORM_IDS, makesSense } from '../../src/domain/conjugation';
+import { FORM_IDS, makesSense, type Verb } from '../../src/domain/conjugation';
 import { checkConjugation, makeConjugation, makeParticle, seededRng } from '../../src/domain/exercises';
 
 describe('régressions', () => {
@@ -44,4 +44,11 @@ it('ある n’exprime pas une volonté : ni ありましょう, ni ありたい
   expect(has('ある', 'godan')).toEqual(['dictionary', 'masu', 'masen', 'mashita', 'masendeshita', 'nai', 'ta', 'nakatta', 'te']);
   expect(has('いる', 'ichidan')).toEqual([...FORM_IDS].filter((f) => !['nagara', 'niiku'].includes(f) && f !== 'teimasu'));
   expect(has('行[い]く', 'godan')).toEqual([...FORM_IDS].filter((f) => f !== 'niiku'));
+});
+
+it('l’exemple d’une règle montre le verbe de sa première phrase, malgré les espaces et les homonymes', () => {
+  const verbs: Verb[] = [{ jp: '着[き]る', group: 'ichidan' }, { jp: '使[つか]う', group: 'godan' }, { jp: '来[く]る', group: 'kuru' }, { jp: '開[あ]ける', group: 'ichidan' }];
+  expect(verbInExamples(verbs, 'tekudasai', ['箱[はこ]を 開[あ]けて ください。', '明日[あした] 来[き]て ください。'])).toBe(verbs[3]);
+  expect(verbInExamples(verbs, 'tekudasai', ['明日[あした] 来[き]て ください。'])).toBe(verbs[2]);
+  expect(verbInExamples(verbs, 'tekudasai', ['あした きて ください。'])).toBe(verbs[0]);
 });

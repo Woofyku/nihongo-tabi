@@ -2,19 +2,21 @@
 
 Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installable sur Android, utilisable hors ligne.
 
-- **Cours** : une fiche par leçon (à retenir, grammaire, vocabulaire, kanji, phrases) et une recherche en français, kanji ou kana, même à partir d'une forme conjuguée
-- **Verbes** : une base, 19 formes avec leur règle, le tableau de la forme en て, les trois groupes et leurs exceptions, un dessin par verbe
-- **Adjectifs** : un dessin chacun, rangés par contraires, avec leurs quatre formes (en い et en な)
-- **Repères** : le corps en 3D à faire tourner, les nuances (très, un peu, pas du tout), une horloge à régler et les kana
-- **Exercices** : assembler base + terminaison, remettre une phrase en ordre, trouver la particule
-- **Cartes** : répétition espacée, 10 nouvelles cartes par jour
-- **Réglages** : export et restauration, import de leçons, furigana
+Trois onglets, et le détail se déplie sur demande :
+
+- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la dernière leçon, puis les autres. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji
+- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes (19 formes, forme en て, groupes et exceptions), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits), kana, classificateurs, heure, corps en 3D, nuances
+- **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, ou un seul thème
+
+Les réglages, en haut à droite : export et restauration, import de leçons, furigana.
 
 ## Vie privée
 
 Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais cours s'importent depuis un fichier et restent sur le téléphone. **Ne jamais ajouter ici de photo de cours, de fichier de leçon ou de sauvegarde** : `.gitignore` et un test l'empêchent.
 
 Police : Plus Jakarta Sans (licence OFL, voir `public/licence-police.txt`), servie par le site lui-même.
+
+Tracés des kanji : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel, licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), coordonnées arrondies au dixième. Ceux de `content/demo.tabi.json` restent sous cette licence.
 
 ## Développement
 

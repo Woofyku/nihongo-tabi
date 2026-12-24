@@ -1,0 +1,44 @@
+import { taught, type Entry } from '../domain/library';
+import { isException } from '../domain/conjugation';
+import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
+import { toKana } from '../domain/japanese';
+import { ADJ_FORM_IDS, adjective } from '../domain/adjectives';
+import { h, jp, mixed, remember, twoLines } from './dom';
+import { sceneView } from './scene';
+
+export const example = (jpText: string, fr: string): HTMLElement => h('p', { class: 'example' }, jp(jpText), h('span', {}, fr));
+
+export const grammarBody = (g: GrammarItem): Node[] => [
+  h('p', {}, mixed(g.summary)), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []),
+];
+/** « た.べる » s'affiche た(べる), comme sur les feuilles du cours. */
+export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };
+
+/** Un mot, un kanji, une règle ou un classificateur, à déplier. `origin` ajoute le lien vers sa leçon. */
+export function entryView(e: Entry, origin = false): HTMLElement {
+  const from = origin && h('p', {}, h('a', { class: 'link', href: `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
+  const box = (cls: string, head: Node, fr: string | null, ...body: (Node | null | false)[]): HTMLElement =>
+    remember(h('details', { class: `entry ${cls}`, 'data-key': e.key }, h('summary', {}, h('span', { class: 'head' }, head), fr !== null && h('span', { class: 'fr' }, fr)), ...body, from), e.key, () => {
+      // Le dessin n'est fabriqué qu'à l'ouverture : une leçon peut en compter une cinquantaine.
+      if (scene) picture.append(sceneView(scene));
+    });
+  const scene = e.kind === 'vocab' ? (e.item as VocabItem).scene : undefined, picture = h('div');
+  const more = (href: string, text: string): HTMLElement => h('p', {}, h('a', { class: 'link', href }, text));
+  const path = e.key.slice(e.kind.length + 1);
+  if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g)); }
+  if (e.kind === 'kanji') {
+    const k = e.item as KanjiItem;
+    return box('kanji', h('span', { class: 'sign' }, jp(k.char, 'big')), k.fr, h('p', { class: 'readings' }, jp([...k.on, ...k.kun].map(reading).join('、'))),
+      ...(k.words ?? []).slice(0, 2).map((w) => example(w.jp, w.fr)), more(`#kanji/${path}`, 'Voir la fiche'));
+  }
+  if (e.kind === 'counter') {
+    const c = e.item as CounterItem;
+    return box('counter', jp(c.jp), c.fr, h('p', {}, jp(c.forms.map((f) => f.jp).slice(0, 3).join('、')), '…'), more(`#compter/${path}`, 'Voir le tableau'));
+  }
+  const v = e.item as VocabItem;
+  const shown = taught(v), kana = toKana(shown);
+  return box('vocab', h('span', {}, jp(shown)), v.fr, v.scene ? picture : null, kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null,
+    v.adj ? h('p', { class: 'example' }, jp(ADJ_FORM_IDS.slice(0, 3).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
+    v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
+    v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null);
+}

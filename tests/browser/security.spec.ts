@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demoRaw } from '../helpers';
-import { TABS, start, tab, upload } from './helpers';
+import { SCREENS, TABS, part, start, tab, upload } from './helpers';
 
 test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async ({ page }) => {
   const evil = '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>';
@@ -12,11 +12,15 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
   await upload(page, JSON.stringify(p));
   await expect(page.locator('.packs')).toContainText('<img');
   await tab(page, 'Cours');
-  await expect(page.locator('.lessons')).toContainText('<img');
-  await page.locator('.lessons a[href="#cours/evil/gare"]').click();
-  await page.locator('.entry').evaluateAll((es) => es.forEach((e) => { (e as HTMLDetailsElement).open = true; }));
+  await expect(page.locator('main')).toContainText('<img');
+  await page.locator('a[href="#cours/evil/gare"]').click();
   await expect(page.locator('main')).toContainText('onerror');
-  for (const t of ['Verbes', 'Exercices', 'Cartes']) await tab(page, t);
+  for (const name of ['Grammaire', 'Mots']) {
+    await part(page, name);
+    for (const what of ['.fold', '.entry']) await page.locator(what).evaluateAll((es) => es.forEach((e) => { (e as HTMLDetailsElement).open = true; }));
+    await expect(page.locator('.lesson-body')).toContainText('onerror');
+  }
+  for (const [hash] of SCREENS) await start(page, hash);
   expect(await page.evaluate(() => (window as any).pwned)).toBeUndefined();
   expect(await page.locator('#app img, #app script').count()).toBe(0);
 });
@@ -48,5 +52,9 @@ test('aucune requête externe, aucun cookie, aucune violation pendant l’usage 
   page.on('console', (m) => { if (/Content Security Policy|Refused/.test(m.text())) violations.push(m.text()); });
   await start(page);
   for (const [name] of TABS) await tab(page, name);
+  for (const [hash] of SCREENS) await start(page, hash);
+  await page.locator('.flash').waitFor();
+  await start(page, '#kanji/demo/gare/k-mizu');
+  await page.getByRole('button', { name: 'Revoir le tracé' }).click();
   expect({ outside, violations, cookies: await context.cookies() }).toEqual({ outside: [], violations: [], cookies: [] });
 });

@@ -1,7 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { toKana } from '../domain/japanese';
 import type { ScaleItem } from '../domain/pack';
-import { button, h, heading, icon, jp, mixed, type Screen } from './dom';
+import { button, h, heading, jp, mixed, type Screen } from './dom';
 
 /** Une échelle, de la marche la plus forte à la plus faible. Toucher une marche montre la phrase entière. */
 export function scaleView(s: ScaleItem): HTMLElement {
@@ -26,7 +26,7 @@ export function scaleView(s: ScaleItem): HTMLElement {
 /** `#nuances` : toutes les échelles des leçons, les plus récentes d'abord. */
 export function nuancesScreen(store: AppStore): Screen {
   const all = store.library.lessons.flatMap((l) => l.lesson.scales ?? []).reverse();
-  return { el: h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours'), heading('Nuances'),
+  return { el: h('main', { class: 'page' }, heading('Nuances'),
     h('p', { class: 'hint' }, all.length ? 'Du plus fort au plus faible. Touche une marche pour voir la phrase.' : 'Les échelles de nuance apparaîtront ici dès qu’une leçon en contiendra.'),
-    ...all.map((s) => scaleView(s)), all.length > 0 && h('a', { class: 'btn primary', href: '#exercices' }, 'Passer aux exercices')) };
+    ...all.map((s) => scaleView(s)), all.length > 0 && h('a', { class: 'btn primary', href: '#exercices/theme/nuances' }, 'S’exercer')) };
 }

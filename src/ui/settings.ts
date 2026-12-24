@@ -46,7 +46,8 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
       h('section', { class: 'card' }, h('h2', {}, 'Leçons'),
         h('ul', { class: 'packs' }, ...store.library.packs.map((p) => h('li', {}, h('span', {}, p.title), button('close', () => void remove(p.id, p.title), 'Retirer')))),
         button('btn', () => picker.click(), 'Importer un fichier'), picker),
-      h('section', { class: 'card' }, h('h2', {}, 'Lecture'), setting('furigana', 'Afficher les furigana')));
+      h('section', { class: 'card' }, h('h2', {}, 'Lecture'), setting('furigana', 'Afficher les furigana')),
+      h('p', { class: 'hint' }, 'Tracés des kanji : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0.'));
   }
   async function remove(id: string, title: string): Promise<void> {
     if (!(await confirmDialog(`Retirer « ${title} » ? Ta progression est gardée si tu la réimportes.`, 'Retirer'))) return;

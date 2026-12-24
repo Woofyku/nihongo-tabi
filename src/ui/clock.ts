@@ -1,5 +1,5 @@
 import { digits, hourKana, minuteKana, otherWay, type Time } from '../domain/clock';
-import { assembled, button, h, heading, icon, jp, mixed, svg, type Screen, type Shape } from './dom';
+import { assembled, button, h, heading, jp, mixed, svg, type Screen, type Shape } from './dom';
 
 /** Cadran à aiguilles. La description donne l'heure en chiffres, jamais sa lecture. */
 export function clockView(t: Time): HTMLElement {
@@ -31,8 +31,8 @@ export function clockScreen(now = new Date()): Screen {
   const hours = knob('Heures', () => time.h, (n) => { time.h = n; }, 1, 12), minutes = knob('Minutes', () => time.m, (n) => { time.m = n; }, 0, 60);
   draw();
   const rule = (...text: string[]): HTMLElement => h('ul', { class: 'points card' }, ...text.map((x) => h('li', {}, mixed(x))));
-  return { el: h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours'), heading('L’heure'),
+  return { el: h('main', { class: 'page' }, heading('L’heure'),
     h('section', { class: 'card' }, face, hours.el, minutes.el),
     h('section', { class: 'section' }, h('h2', {}, 'Ce qui change'), rule('Trois heures à part : 4 se dit よじ, 7 しちじ et 9 くじ.', 'Après 2, 5, 7 et 9, on dit ふん. Après 1, 3, 4, 6, 8 et 10, on dit ぷん.', 'Les dizaines donnent じゅっぷん : にじゅっぷん, さんじゅっぷん.', 'La demie : はん. Avant l’heure : ごふんまえ, « moins cinq ».', 'Matin ou après-midi, devant l’heure : 午前[ごぜん] くじ, 午後[ごご] ろくじ.')),
-    h('a', { class: 'btn', href: '#compter' }, 'Voir les tableaux complets'), h('a', { class: 'btn primary', href: '#exercices' }, 'Passer aux exercices')) };
+    h('a', { class: 'btn', href: '#compter' }, 'Voir les tableaux complets'), h('a', { class: 'btn primary', href: '#exercices/theme/heure' }, 'S’exercer')) };
 }

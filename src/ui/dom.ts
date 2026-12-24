@@ -3,7 +3,8 @@ import { parseRuby, toSurface } from '../domain/japanese';
 /** Version d'essai en une page, sans téléchargement ni mode hors ligne. */
 export const PREVIEW = import.meta.env.MODE === 'apercu';
 
-export interface Screen { el: HTMLElement }
+/** `back` : adresse et nom de l'écran précédent, quand ce n'est pas simplement l'onglet. */
+export interface Screen { el: HTMLElement; back?: [href: string, name: Child] }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
@@ -45,11 +46,8 @@ export const button = (cls: string, onClick: () => void, ...children: Child[]): 
 
 const ICONS = {
   cours: 'M4 5.5c3-1 5.5-.6 8 1.2 2.5-1.8 5-2.2 8-1.2V18c-3-1-5.5-.6-8 1.2C9.5 17.4 7 17 4 18zM12 6.7v12.5',
-  verbes: 'M3.5 10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM15 12h6M18 9v6',
-  adjectifs: 'M3.5 9.5a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14.5 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 19.500l3.500-1.500',
-  compter: 'M6 5v14M10 5v14M14 5v14M18 5v14M3.5 15.5l17-7',
+  reperes: 'M5.500 4h3A1.500 1.500 0 0 1 10 5.500v3A1.500 1.500 0 0 1 8.500 10h-3A1.500 1.500 0 0 1 4 8.500v-3A1.500 1.500 0 0 1 5.500 4zM15.500 4h3A1.500 1.500 0 0 1 20 5.500v3a1.500 1.500 0 0 1-1.500 1.500h-3A1.500 1.500 0 0 1 14 8.500v-3A1.500 1.500 0 0 1 15.500 4zM5.500 14h3a1.500 1.500 0 0 1 1.500 1.500v3A1.500 1.500 0 0 1 8.500 20h-3A1.500 1.500 0 0 1 4 18.500v-3A1.500 1.500 0 0 1 5.500 14zM15.500 14h3a1.500 1.500 0 0 1 1.500 1.500v3a1.500 1.500 0 0 1-1.500 1.500h-3a1.500 1.500 0 0 1-1.500-1.500v-3a1.500 1.500 0 0 1 1.500-1.500z',
   exercices: 'M5 19l1-4L16.5 4.5l3 3L9 18z',
-  cartes: 'M6.500 7h7A2.500 2.500 0 0 1 16 9.500v8a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 4 17.500v-8A2.500 2.500 0 0 1 6.500 7zM8 4h9.500A2.500 2.500 0 0 1 20 6.500V16',
   reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   search: 'M4.500 11a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M16 16l4 4',
   back: 'M14.500 5.500L8 12l6.500 6.500',
@@ -71,6 +69,45 @@ export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', 
 
 /** Titre d'un écran, avec une information à droite si besoin. */
 export const heading = (title: string, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('h1', {}, title), side);
+
+/** Rubriques ouvertes, pour les retrouver telles quelles en revenant d'une fiche. */
+const opened = new Set<string>();
+/** Oublie les rubriques ouvertes ailleurs que sous cette adresse. */
+export const forget = (hash: string): void => { for (const k of opened) if (!k.startsWith(`${hash}|`)) opened.delete(k); };
+
+/** Retient si une rubrique est ouverte, et prépare son contenu à la première ouverture. */
+export function remember<T extends HTMLDetailsElement>(box: T, name: string, build: () => void, open = false): T {
+  const key = `${location.hash}|${name}`;
+  let built = false;
+  const once = (): void => { if (!built) { built = true; build(); } };
+  box.addEventListener('toggle', () => { if (box.open) { once(); opened.add(key); } else opened.delete(key); });
+  if (open || opened.has(key)) { once(); box.open = true; }
+  return box;
+}
+/** Une ligne à déplier. Son contenu n'est fabriqué qu'à l'ouverture. */
+export function fold(name: string, title: Child, side: string | null, content: () => Child[], open = false): HTMLDetailsElement {
+  const box = h('details', { class: 'fold', 'data-fold': name }, h('summary', {}, h('span', { class: 'fold-title' }, title), side ? h('span', { class: 'hint' }, side) : null));
+  return remember(box, name, () => box.append(h('div', { class: 'fold-body' }, ...content())), open);
+}
+/** Une ligne qui mène ailleurs, à ranger parmi les rubriques. */
+export const goTo = (href: string, title: Child, side?: string): HTMLElement => h('a', { class: 'fold go', href }, h('span', { class: 'fold-title' }, title), h('span', { class: 'hint' }, side));
+/** Des lignes dans une seule carte. */
+export const rows = (...items: Child[]): HTMLElement => h('div', { class: 'card rows' }, ...items);
+
+/** « Forme : sens » sur deux lignes, le japonais d'abord. */
+export function twoLines(title: string): HTMLElement {
+  const [first, ...rest] = title.split(' : ');
+  return h('span', { class: 'two-lines' }, h('strong', {}, mixed(first!)), rest.length ? h('small', {}, mixed(rest.join(' : '))) : null);
+}
+
+/** Choix exclusif entre quelques vues d'un même écran. */
+export function segments(label: string, names: readonly string[], active: string, pick: (name: string) => void): HTMLElement {
+  const box = h('div', { class: 'segments', role: 'group', 'aria-label': label });
+  const buttons = names.map((n) => { const b = button('', () => { mark(n); pick(n); }, h('span', {}, mixed(n))); return b; });
+  const mark = (name: string): void => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(names[i] === name)));
+  mark(active); box.append(...buttons);
+  return box;
+}
 
 /** Le bloc « base + terminaison », en deux tuiles. */
 export const assembled = (stem: string, ending: string, cls = ''): HTMLElement =>

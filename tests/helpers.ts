@@ -63,3 +63,19 @@ export const gestesRaw = (): any => {
   });
   return p;
 };
+/** Deux leçons de test pour les fiches de kanji : la seconde reprend ceux de la première (contenu inventé). */
+export const signsRaw = (): any => {
+  const p = demoRaw(); p.id = 'signes'; p.title = 'Lot signes';
+  const kanji = (char: string, fr: string, on: string[], kun: string[], words: [string, string][], strokes: string[]) => ({ id: `k${char.codePointAt(0)!.toString(16)}`, char, fr, on, kun, words: words.map(([jp, f]) => ({ jp, fr: f })), strokes });
+  const base = { ...p.lessons[0], vocab: [], grammar: [], sentences: [], points: ['Un trait se trace de gauche à droite.'] };
+  p.lessons = [
+    { ...base, id: 'un', order: 4, title: 'Premiers signes', emblem: '日', kanji: [
+      kanji('日', 'soleil, jour', ['ニチ', 'ジツ'], ['ひ', 'か'], [['日[ひ]', 'jour'], ['日曜日[にちようび]', 'dimanche']], ['M30,20v70', 'M30,20h50v70', 'M30,55h50', 'M30,88h50']),
+      kanji('水', 'eau', ['スイ'], ['みず'], [['水[みず]', 'eau'], ['水曜日[すいようび]', 'mercredi']], ['M54,12v80l-10-8', 'M18,38h26l-28,40', 'M84,28l-24,20', 'M56,44l34,38']),
+      kanji('火', 'feu', ['カ'], ['ひ'], [['火曜日[かようび]', 'mardi']], ['M26,36l6,18', 'M82,32l-10,18', 'M54,14l-36,78', 'M54,50l34,40']),
+    ] },
+    { ...base, id: 'intro', order: 5, label: 'Kanji', title: 'Les premiers kanji', emblem: '字', sheets: '日一水', kanji: [kanji('一', 'un', ['イチ'], [], [['一[いち]', 'un'], ['一人[ひとり]', 'une personne']], ['M14,54h80'])],
+      tables: [{ title: 'Deux lectures', head: ['Lecture', 'Quand'], rows: [[{ jp: 'ひと' }, { fr: 'seul' }]] }] },
+  ];
+  return p;
+};

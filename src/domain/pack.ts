@@ -34,6 +34,7 @@ export const ACTION_SCENES = [
   'ireru', 'dasu', 'noru', 'oriru', 'aruku', 'hashiru', 'tenisu', 'toranpu', 'shigoto', 'sanpo', 'sentaku', 'souji', 'unten', 'shuuri', 'kekkon',
   'okiru', 'neru', 'tsukuru', 'utau', 'hataraku', 'asobu', 'oyogu', 'matsu', 'motsu', 'owaru', 'yasumu', 'shinu', 'isogu', 'abiru', 'kiru', 'kiru2',
   'dekiru', 'wakaru', 'tetsudau', 'tsukareru', 'deru', 'tomeru', 'miseru', 'shokuji', 'kopii',
+  'tsukau', 'sumu', 'shiru', 'uru', 'odoru', 'suwaru', 'tamesu', 'narabu', 'hairu',
 ] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
 export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES] as const;
@@ -60,7 +61,13 @@ const Vocab = z.strictObject({
   card: z.boolean().optional(),
 });
 const Example = z.strictObject({ jp: Short, fr: text(300) });
-const Kanji = z.strictObject({ id: Id, char: text(4), on: list(Short, 12), kun: list(Short, 12), fr: Short, note: Long.optional(), words: list(Example, 12).optional() });
+/** Un trait : un chemin SVG dans un carré de 109, et rien d'autre. */
+const Stroke = z.string().max(600).regex(/^[Mm][\d\s.,-]+(?:[CcSsLlHhVvQqTt][\d\s.,-]+)*$/);
+const Kanji = z.strictObject({
+  id: Id, char: text(4), on: list(Short, 12), kun: list(Short, 12), fr: Short, note: Long.optional(), words: list(Example, 12).optional(),
+  /** Les traits, dans l'ordre d'écriture. */
+  strokes: list(Stroke, 40).optional(),
+});
 const Grammar = z.strictObject({
   id: Id, title: Short, summary: Long, form: z.enum(FORM_IDS).optional(), examples: list(Example, 20), note: Long.optional(),
 });
@@ -82,7 +89,8 @@ const Scale = z.strictObject({
 const Quiz = z.strictObject({
   id: Id, ask: Short, prompt: text(300), answer: Short, wrong: z.array(Short).min(1).max(5), explain: text(400), scene: z.enum(SCENES).optional(),
 }).refine((q) => new Set([q.answer, ...q.wrong]).size === q.wrong.length + 1, 'réponses en double');
-const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300) });
+/** `title` ouvre un nouveau dialogue. */
+const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300), title: Short.optional() });
 /** Petit tableau à lire en ligne : paires à ne pas confondre, pays et langues… */
 const Table = z.strictObject({
   title: Short, intro: Long.optional(), head: z.array(Short).min(2).max(4),
@@ -90,6 +98,10 @@ const Table = z.strictObject({
 });
 const Lesson = z.strictObject({
   id: Id, order: z.int().min(0).max(9999), title: Short, summary: Long,
+  /** Remplace « Leçon 11 » pour un chapitre à part : « Kanji ». */
+  label: text(20).optional(),
+  /** Kanji étudiés ici, dans l'ordre du cours, même s'ils sont rangés dans une autre leçon du lot. */
+  sheets: text(200).optional(),
   /** Kanji qui sert de repère visuel à la leçon. */
   emblem: text(2).optional(),
   /** L'essentiel de la leçon, en quelques phrases. */
@@ -135,6 +147,8 @@ export const PackSchema = z.strictObject({
 }).superRefine((p, ctx) => {
   if (new Set(p.lessons.map((l) => l.id)).size !== p.lessons.length) ctx.addIssue({ code: 'custom', path: ['lessons'], message: 'leçon en double' });
   const adjectives = new Set(p.lessons.flatMap((l) => l.vocab.flatMap((v) => (v.adj ? [v.id] : []))));
+  const signs = new Set(p.lessons.flatMap((l) => l.kanji.map((k) => k.char)));
+  p.lessons.forEach((l, i) => { for (const c of l.sheets ?? '') if (!signs.has(c)) ctx.addIssue({ code: 'custom', path: ['lessons', i, 'sheets'], message: `kanji introuvable : ${c}` }); });
   p.lessons.forEach((l, i) => l.vocab.forEach((v, j) => {
     if (v.opposite && !adjectives.has(v.opposite)) ctx.addIssue({ code: 'custom', path: ['lessons', i, 'vocab', j, 'opposite'], message: `contraire introuvable : ${v.opposite}` });
   }));
@@ -155,7 +169,7 @@ export function withoutFurigana(pack: Pack): string[] {
   const walk = (value: unknown, path: string[]): void => {
     if (typeof value === 'string') { if (/[々\u3400-\u9fff]/.test(toKana(value))) found.push(`${path.join(' › ')} : ${value}`); return; }
     if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) {
-      if (k !== 'emblem' && k !== 'scene' && !(path[1] === 'kanji' && (k === 'char' || k === 'note'))) walk(v, [...path, k]);
+      if (k !== 'emblem' && k !== 'scene' && k !== 'sheets' && !(path[1] === 'kanji' && (k === 'char' || k === 'note'))) walk(v, [...path, k]);
     }
   };
   for (const l of pack.lessons) walk(l, [l.id]);

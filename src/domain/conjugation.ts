@@ -120,6 +120,14 @@ export function conjugate(verb: Verb, form: FormId): Conjugated {
   return make(root + sound, start, `${why}${suffix}.`);
 }
 
+const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai'];
+/** ある décrit un état : ni proposition, ni envie, ni demande. いる ne se met pas en ています. */
+export function makesSense(verb: Verb, form: FormId): boolean {
+  const kana = toKana(verb.jp);
+  if (verb.group === 'godan' && kana === 'ある') return !NEEDS_WILL.includes(form);
+  return !(verb.group === 'ichidan' && kana === 'いる' && form === 'teimasu');
+}
+
 /** Cherche quelle forme l'élève a réellement construite. Accepte la notation avec ou sans furigana. */
 export function identifyForm(verb: Verb, jp: string): FormId | null {
   return FORM_IDS.find((f) => {

@@ -25,6 +25,8 @@ const Vocab = z.strictObject({
   /** Titre sous lequel ranger le mot dans la fiche. */
   theme: Short.optional(),
   scene: z.enum(SCENES).optional(),
+  /** Verbe appris en ます : `jp` reste la forme neutre, mais l'élève voit いきます. */
+  polite: z.literal(true).optional(),
   /** `false` : mot secondaire, consultable mais sans carte de révision. */
   card: z.boolean().optional(),
 });
@@ -76,7 +78,7 @@ const Lesson = z.strictObject({
     });
   }
   lesson.vocab.forEach((v, i) => {
-    if (!v.group) return;
+    if (!v.group) { if (v.polite) bad(['vocab', i, 'polite'], 'réservé aux verbes'); return; }
     try { assertVerb({ jp: v.jp, group: v.group }); } catch (e) { bad(['vocab', i, 'group'], (e as Error).message); }
   });
   lesson.tables?.forEach((t, i) => t.rows.forEach((r, j) => {

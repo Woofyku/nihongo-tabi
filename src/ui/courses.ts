@@ -1,5 +1,5 @@
 import type { AppStore } from '../storage/store';
-import { emblem, type Entry, type LessonRef } from '../domain/library';
+import { emblem, seenForms, taught, type Entry, type LessonRef } from '../domain/library';
 import { FORMS, conjugate } from '../domain/conjugation';
 import type { CounterItem, GrammarItem, KanjiItem, LessonData, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
@@ -23,7 +23,7 @@ function home(store: AppStore): HTMLElement {
   const body = h('div', { class: 'section', 'aria-live': 'polite' });
   const input = h('input', { type: 'search', placeholder: 'boire, 飲む, のむ, nomu…', 'aria-label': 'Chercher dans mes cours', autocomplete: 'off', input: () => draw() });
   // Raccourcis vers les dernières formes étudiées.
-  const forms = [...new Set(lib.grammar.flatMap((g) => (g.item.form ? [g.item.form] : [])))].slice(-3);
+  const forms = seenForms(lib).slice(-3);
   const shortcuts = lib.verbs().length ? forms.map((f) => h('a', { class: 'chip', href: `#verbes/${f}` }, FORMS[f].label)) : [];
   function draw(limit = PAGE): void {
     if (input.value.trim()) {
@@ -37,7 +37,7 @@ function home(store: AppStore): HTMLElement {
     // Les plus récentes d'abord : ce sont celles qu'on révise le plus.
     const lessons = lib.lessons.map((l, i) => tile(`#cours/${l.key}`, i, emblem(l.lesson), mixed(l.lesson.title), `${numbered(l.lesson)}${l.lesson.vocab.length} mots`)).reverse();
     lessons.push(tile('#kana', lessons.length, 'あ', 'Les kana', 'hiragana et katakana'));
-    if (lib.verbs().length) lessons.push(tile('#verbes', lessons.length, '動', 'Mes verbes', '17 formes'));
+    if (lib.verbs().length) lessons.push(tile('#verbes', lessons.length, '動', 'Mes verbes', `${lib.verbs().length} verbe${lib.verbs().length > 1 ? 's' : ''}`));
     body.replaceChildren(
       ...(shortcuts.length ? [h('div', { class: 'chips center' }, ...shortcuts)] : []),
       ...(due ? [h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, `${due} carte${due > 1 ? 's' : ''}`), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())] : []),
@@ -147,8 +147,9 @@ function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
     return box('counter', jp(c.jp), c.fr, h('p', {}, jp(c.forms.map((f) => f.jp).slice(0, 3).join('、')), '…'), h('p', {}, h('a', { class: 'link', href: `#compter/${e.key.slice('counter:'.length)}` }, 'Voir le tableau')));
   }
   const v = e.item as VocabItem;
-  const reading = toKana(v.jp);
-  const head = h('span', {}, jp(v.jp), romaji && h('small', {}, toRomaji(spoken(reading))));
-  return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.scene ? sceneView(v.scene) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
-    v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir toutes ses formes')) : null);
+  const shown = taught(v);
+  const reading = toKana(shown);
+  const head = h('span', {}, jp(shown), romaji && h('small', {}, toRomaji(spoken(reading))));
+  return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.scene ? sceneView(v.scene) : null, v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
+    v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir ses formes')) : null);
 }

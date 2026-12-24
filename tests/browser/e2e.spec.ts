@@ -8,7 +8,9 @@ test('lire une fiche complète, puis voir toutes les formes d’un verbe', async
   await page.locator('.lessons a').first().click();
   for (const t of ['À retenir', 'Grammaire', 'Vocabulaire', 'Kanji', 'Phrases']) await expect(page.getByRole('heading', { name: t })).toBeVisible();
   await page.locator('[data-key="vocab:demo/gare/nomu"] summary').click();
-  await page.locator('[data-key="vocab:demo/gare/nomu"]').getByText('Voir toutes ses formes').click();
+  await page.locator('[data-key="vocab:demo/gare/nomu"]').getByText('Voir ses formes').click();
+  await expect(page.locator('.form')).toHaveCount(4); // d’abord celles vues en cours
+  await page.getByRole('button', { name: 'Tout', exact: true }).click();
   await expect(page.locator('.form')).toHaveCount(17);
   const te = page.locator('[data-form=te]');
   await expect(te).toContainText('んで');
@@ -52,6 +54,8 @@ test('importer une leçon : elle apparaît dans la recherche et les verbes', asy
   await expect(page.locator('.entry')).toHaveCount(1);
   await tab(page, 'Verbes');
   await page.getByLabel('Verbe').selectOption({ label: '泳ぐ (およぐ) : nager' });
+  await expect(page.locator('.form')).toHaveCount(4); // seulement les formes vues en cours
+  await page.getByRole('button', { name: 'Tout', exact: true }).click();
   await expect(page.locator('[data-form=te]')).toContainText('いで');
 });
 
@@ -208,4 +212,21 @@ test('questions de cours, dessins et nombres', async ({ page }) => {
   await tab(page, 'Cours'); await tab(page, 'Exercices');
   await page.getByRole('button', { name: 'Lire les nombres' }).click();
   await expect(page.locator('.choices .tile')).toHaveCount(4);
+});
+
+test('verbe appris en ます : affiché ainsi dans la fiche, les verbes et les cartes', async ({ page }) => {
+  await start(page, '#reglages');
+  const p = demoRaw(); p.id = 'poli'; p.title = 'Lot poli';
+  Object.assign(p.lessons[0], { id: 'un', order: 9, title: 'Aller', kanji: [], grammar: [], sentences: [], vocab: [{ id: 'iku', jp: '行[い]く', fr: 'aller', group: 'godan', polite: true }] });
+  await upload(page, JSON.stringify(p));
+  await expect(page.locator('#toast')).toContainText('Lot poli');
+  await start(page, '#cours/poli/un');
+  await expect(page.locator('.entry .head')).toContainText('きます');
+  await page.locator('.entry summary').click();
+  await page.getByRole('link', { name: 'Voir ses formes' }).click();
+  await expect(page.locator('.hero h2')).toContainText('きます');
+  await tab(page, 'Cartes');
+  await expect(page.locator('.flash .front')).toContainText('きます');
+  await page.getByRole('button', { name: 'Voir la réponse' }).click();
+  await expect(page.locator('.flash .back')).toContainText('Dans le dictionnaire');
 });

@@ -12,6 +12,7 @@ Site PWA (TypeScript, Vite, sans framework) qui résume des cours de japonais N5
 - Furigana sur **tous** les kanji (vérifié par `withoutFurigana` à chaque version d'essai).
 - Classificateurs : rubrique `counters` d'une leçon, réunis dans l'onglet « Compter ». `also` liste les autres lectures correctes, pour ne pas les compter fausses.
 - `quiz` : questions à choix tirées des exercices du cours (`＿＿` pour le trou). `scene` : dessin fourni par `src/ui/scene.ts` (positions, これ/それ/あれ). `numbers` : maximum pour l'exercice de nombres.
+- Verbes : `jp` à la forme neutre avec `group`. `polite: true` tant que le cours n'enseigne que ます : le site affiche alors いきます partout. L'onglet Verbes s'ouvre sur les formes déjà vues (`form` dans `grammar`).
 - Fin de leçon, partie kanji : lectures, sens, explication du cours dans `note`, mots dans `words`.
 - Pages manquantes ou note manuscrite illisible : ignorer, sans redemander.
 - Le dépôt est **public** : ne jamais y committer photos, cours transcrits ou sauvegardes. Les leçons privées vont dans `/private` (ignoré par git) et sont remises à l'utilisateur comme fichier à importer.

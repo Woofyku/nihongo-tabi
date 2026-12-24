@@ -1,5 +1,6 @@
 import type { AppStore } from '../storage/store';
-import { FORMS, FORM_IDS, type FormId } from '../domain/conjugation';
+import { FORMS, FORM_IDS, makesSense, type FormId } from '../domain/conjugation';
+import { seenForms, taught } from '../domain/library';
 import { favour, makeCourseQuiz, makeWordQuiz, shuffle, type Sentence } from '../domain/exercises';
 import { makeCounterQuiz } from '../domain/counters';
 import { makeNumberQuiz } from '../domain/numbers';
@@ -23,15 +24,17 @@ export function workshopScreen(store: AppStore): Screen {
   const el = h('main', { class: 'page' });
   // `#exercices/<lot>/<leçon>` : une série sur cette seule leçon.
   const scope = store.library.lesson(location.hash.slice(1).split('/').slice(1).join('/'));
-  const verbs = store.library.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group, fr: item.fr }] : []));
-  const seen = store.library.grammar.flatMap((g) => (g.item.form ? [g.item.form] : []));
+  const verbs = store.library.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group, fr: item.fr, shown: taught(item) }] : []));
+  const seen = seenForms(store.library);
   const chosen = new Set<FormId>(seen.length ? seen : ['masu', 'te']);
 
-  const pool = store.library.vocab.map((e) => e.item);
-  const words = store.library.vocab.filter((e) => e.item.card !== false && (!scope || e.lesson === scope)).map((e) => e.item);
+  // Un seul objet par mot, sous la forme apprise : le tirage des leçons récentes s'y repère.
+  const face = new Map<VocabItem, VocabItem>(store.library.vocab.map((e) => [e.item, { ...e.item, jp: taught(e.item) }]));
+  const pool = [...face.values()];
+  const words = store.library.vocab.filter((e) => e.item.card !== false && (!scope || e.lesson === scope)).map((e) => face.get(e.item)!);
   const counters = store.library.counters.filter((e) => !scope || e.lesson === scope).map((e) => e.item);
   // Les dernières leçons, plus difficiles, reviennent plus souvent.
-  const rank = new Map<object, number>(store.library.lessons.flatMap(({ lesson: l }, i) => [...l.vocab, ...l.sentences, ...(l.counters ?? []), ...(l.quiz ?? [])].map((x) => [x, i + 1] as const)));
+  const rank = new Map<object, number>(store.library.lessons.flatMap(({ lesson: l }, i) => [...l.vocab.map((v) => face.get(v)!), ...l.sentences, ...(l.counters ?? []), ...(l.quiz ?? [])].map((x) => [x, i + 1] as const)));
   const recent = <T extends object>(items: T[]): T[] => favour(items, (x) => rank.get(x) ?? 1, Math.random);
   const lessons = store.library.lessons.filter((l) => !scope || l === scope).map((l) => l.lesson);
   const quiz = lessons.flatMap((l) => l.quiz ?? []);
@@ -59,7 +62,7 @@ export function workshopScreen(store: AppStore): Screen {
   }
 
   function conjugations(): Exercise[] {
-    const all = verbs.flatMap((v) => [...chosen].map((form): Exercise => ({ type: 'conjugate', verb: { jp: v.jp, group: v.group }, fr: v.fr, form })));
+    const all = verbs.flatMap((v) => [...chosen].filter((form) => makesSense(v, form)).map((form): Exercise => ({ type: 'conjugate', verb: { jp: v.jp, group: v.group }, shown: form === 'masu' ? v.jp : v.shown, fr: v.fr, form })));
     return shuffle(all, Math.random).slice(0, ROUNDS);
   }
   function vocabulary(from: VocabItem[], count: number): Exercise[] {

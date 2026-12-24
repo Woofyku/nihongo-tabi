@@ -5,7 +5,7 @@ import { button, h, jp, label, mixed } from './dom';
 import { sceneView } from './scene';
 
 export type Exercise =
-  | { type: 'conjugate'; verb: Verb; fr: string; form: FormId }
+  | { type: 'conjugate'; verb: Verb; shown: string; fr: string; form: FormId }
   | { type: 'choice'; choice: Choice }
   | { type: 'order'; sentence: Sentence }
   | { type: 'particle'; sentence: Sentence };
@@ -53,7 +53,7 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
       };
       body.replaceChildren(
         h('p', { class: 'ask' }, `Construis : ${FORMS[ex.form].label}`),
-        h('p', { class: 'hint' }, jp(ex.verb.jp), ` ${ex.fr} → ${FORMS[ex.form].label}`),
+        h('p', { class: 'hint' }, jp(ex.shown), ` ${ex.fr} → ${FORMS[ex.form].label}`),
         h('div', { class: 'assembly' }, slotA, slotB),
         h('h3', {}, 'Base'), choices('Base', c.stems, (v) => { stem = v; update(); }, 'stem'),
         h('h3', {}, 'Terminaison'), choices('Terminaison', c.endings, (v) => { ending = v; update(); }, 'ending'),

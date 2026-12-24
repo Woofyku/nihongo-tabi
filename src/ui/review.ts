@@ -1,5 +1,5 @@
 import type { AppStore } from '../storage/store';
-import type { Entry } from '../domain/library';
+import { taught, type Entry } from '../domain/library';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import type { Rating } from '../domain/srs';
@@ -41,7 +41,7 @@ export function reviewScreen(store: AppStore): Screen {
 function question(e: Entry): Node {
   if (e.kind === 'grammar') return h('p', { class: 'title' }, mixed((e.item as GrammarItem).title.split(' : ')[0]!));
   if (e.kind === 'counter') return h('div', {}, jp((e.item as CounterItem).jp, 'huge'), h('p', { class: 'hint' }, 'On compte quoi ? Et de 1 à 10 ?'));
-  return jp(e.kind === 'kanji' ? (e.item as KanjiItem).char : (e.item as VocabItem).jp, 'huge');
+  return jp(e.kind === 'kanji' ? (e.item as KanjiItem).char : taught(e.item as VocabItem), 'huge');
 }
 function answer(e: Entry): Node[] {
   if (e.kind === 'grammar') {
@@ -51,5 +51,5 @@ function answer(e: Entry): Node[] {
   if (e.kind === 'counter') { const c = e.item as CounterItem; return [h('p', { class: 'fr' }, c.fr), h('p', { class: 'readings' }, jp(c.forms.map((f) => toKana(f.jp)).join('、')))]; }
   if (e.kind === 'kanji') { const k = e.item as KanjiItem; return [h('p', { class: 'fr' }, k.fr), h('p', {}, jp([...k.on, ...k.kun].join('、')))]; }
   const v = e.item as VocabItem;
-  return [h('p', { class: 'fr' }, v.fr), ...(v.scene ? [sceneView(v.scene)] : [])];
+  return [h('p', { class: 'fr' }, v.fr), ...(v.polite ? [h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp))] : []), ...(v.scene ? [sceneView(v.scene)] : [])];
 }

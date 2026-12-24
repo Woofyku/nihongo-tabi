@@ -108,7 +108,7 @@ export const PARTICLES: Record<string, string> = {
 };
 /** Particules parfois justes à la place de l'autre : ne jamais les opposer dans un même exercice. */
 const AMBIGUOUS: Record<string, string> = {
-  に: 'へはもまで', へ: 'にはもまで', は: 'がもをに', が: 'はもを', を: 'はもが', で: 'はも', と: 'やもに', や: 'ともの', も: 'はがを', の: 'とや', から: 'はもを', まで: 'にへはも',
+  に: 'へはもまで', へ: 'にはもまで', は: 'がもをに', が: 'はもを', を: 'はもが', で: 'はもの', と: 'やもに', や: 'ともの', も: 'はがを', の: 'とや', から: 'はもを', まで: 'にへはも',
 };
 
 export function makeParticle(s: Sentence, rng: Rng): ParticleExercise {

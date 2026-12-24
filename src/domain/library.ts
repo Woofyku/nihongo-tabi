@@ -1,6 +1,6 @@
 import type { CounterItem, GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack';
 import type { Sentence } from './exercises';
-import { FORM_IDS, conjugate, type Verb } from './conjugation';
+import { FORM_IDS, conjugate, type FormId, type Verb } from './conjugation';
 import { toKana, toSurface } from './japanese';
 import { spoken, toRomaji } from './romaji';
 
@@ -14,6 +14,12 @@ export const normalize = (s: string): string =>
 /** Grand kanji affiché sur la tuile d'une leçon. */
 export const emblem = (l: LessonData): string =>
   l.emblem ?? l.kanji[0]?.char ?? ([...toSurface(l.vocab[0]?.jp ?? '')][0] || '本');
+
+/** Le mot tel que le cours l'enseigne : un verbe appris en ます s'affiche en ます. */
+export const taught = (v: VocabItem): string => (v.polite && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : v.jp);
+
+/** Formes verbales déjà vues en cours, de la plus ancienne à la plus récente. */
+export const seenForms = (lib: Library): FormId[] => [...new Set(lib.grammar.flatMap((g) => g.item.form ?? []))];
 
 export class Library {
   readonly lessons: LessonRef[];

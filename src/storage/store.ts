@@ -17,12 +17,17 @@ export class AppStore {
     this.library = new Library(packs);
   }
 
-  static async open(demo: Pack, now: () => Date = () => new Date()): Promise<AppStore> {
+  /** `refresh` : le lot fourni remplace la copie déjà enregistrée (version d'essai). */
+  static async open(demo: Pack, now: () => Date = () => new Date(), refresh = false): Promise<AppStore> {
     const db = await openDatabase();
     const [raw, rawPacks] = await Promise.all([get(db, 'state', 'save'), getAll(db, 'packs')]);
     const packs = rawPacks.flatMap((p) => { const r = PackSchema.safeParse(p); return r.success ? [r.data] : []; });
     const parsed = SaveSchema.safeParse(raw);
-    if (parsed.success) return new AppStore(db, parsed.data, packs, now);
+    if (parsed.success) {
+      const known = new AppStore(db, parsed.data, packs, now);
+      if (refresh) await known.importPack(demo);
+      return known;
+    }
     const store = new AppStore(db, newSave(now()), packs.length ? packs : [demo], now);
     store.recovered = raw !== undefined;
     await write(db, (s) => {

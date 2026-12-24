@@ -22,7 +22,7 @@ const TABS = [
 
 async function start(): Promise<void> {
   const app = document.getElementById('app')!;
-  const store = await AppStore.open(demo as Pack);
+  const store = await AppStore.open(demo as Pack, undefined, PREVIEW);
   const view = h('div', { id: 'view' });
   const nav = h('nav', { 'aria-label': 'Navigation' }, ...TABS.map(([id, name]) => h('a', { href: `#${id}`, 'data-tab': id }, icon(id), h('span', {}, name))));
   const top = h('div', { id: 'top' }, h('a', { href: '#cours', class: 'brand' }, 'Nihongo Tabi'), h('a', { href: '#reglages', class: 'round', 'data-tab': 'reglages', 'aria-label': 'Réglages' }, icon('reglages')));

@@ -60,7 +60,7 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
     } else if (ex.type === 'choice') {
       const c = ex.choice;
       let picked = '';
-      body.replaceChildren(h('p', { class: 'ask' }, c.ask), h('p', { class: 'prompt' }, mixed(c.prompt)),
+      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), h('p', { class: 'prompt' }, mixed(c.prompt)),
         choices('Réponses', c.options, (v) => { picked = v; ready(true); }, 'grid'));
       evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {

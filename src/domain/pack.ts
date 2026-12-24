@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FORM_IDS, assertVerb } from './conjugation';
+import { toKana } from './japanese';
 
 // Le mode « jit » de zod utilise new Function, interdit par notre politique de sécurité.
 z.config({ jitless: true });
@@ -22,14 +23,19 @@ const Vocab = z.strictObject({
   /** `false` : mot secondaire, consultable mais sans carte de révision. */
   card: z.boolean().optional(),
 });
-const Kanji = z.strictObject({ id: Id, char: text(4), on: list(Short, 12), kun: list(Short, 12), fr: Short, note: Long.optional() });
 const Example = z.strictObject({ jp: Short, fr: text(300) });
+const Kanji = z.strictObject({ id: Id, char: text(4), on: list(Short, 12), kun: list(Short, 12), fr: Short, note: Long.optional(), words: list(Example, 12).optional() });
 const Grammar = z.strictObject({
   id: Id, title: Short, summary: Long, form: z.enum(FORM_IDS).optional(), examples: list(Example, 20), note: Long.optional(),
 });
 const SentenceSchema = z.strictObject({
   id: Id, tokens: z.array(Short).min(2).max(16), fr: text(300), particle: z.int().min(0).optional(),
   distractors: list(Short, 6).optional(), alternatives: list(text(300), 8).optional(), note: Long.optional(),
+});
+/** Classificateur : un mot-outil pour compter, avec la lecture de chaque nombre. */
+const Counter = z.strictObject({
+  id: Id, jp: Short, fr: Short, note: Long.optional(), ask: Short.optional(), examples: list(Example, 8).optional(),
+  forms: z.array(z.strictObject({ n: text(8), jp: Short, also: list(Short, 4).optional() })).min(1).max(20),
 });
 const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300) });
 /** Petit tableau à lire en ligne : paires à ne pas confondre, pays et langues… */
@@ -45,13 +51,14 @@ const Lesson = z.strictObject({
   points: list(text(400), 12),
   /** Affiche un lien vers le tableau des kana. */
   kana: z.boolean().optional(),
+  counters: list(Counter, 30).optional(),
   dialogue: list(Line, 60).optional(), tables: list(Table, 12).optional(),
   vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),
 }).superRefine((lesson, ctx) => {
   const bad = (path: (string | number)[], message: string): void => { ctx.addIssue({ code: 'custom', path, message }); };
-  for (const key of ['vocab', 'kanji', 'grammar', 'sentences'] as const) {
+  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'counters'] as const) {
     const seen = new Set<string>();
-    lesson[key].forEach((item, i) => {
+    lesson[key]?.forEach((item, i) => {
       if (seen.has(item.id)) bad([key, i, 'id'], `identifiant en double : ${item.id}`);
       seen.add(item.id);
     });
@@ -79,3 +86,17 @@ export type LessonData = Pack['lessons'][number];
 export type VocabItem = LessonData['vocab'][number];
 export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
+export type CounterItem = NonNullable<LessonData['counters']>[number];
+
+/** Textes où un kanji apparaît sans sa lecture. Le grand signe et son explication font exception. */
+export function withoutFurigana(pack: Pack): string[] {
+  const found: string[] = [];
+  const walk = (value: unknown, path: string[]): void => {
+    if (typeof value === 'string') { if (/[々\u3400-\u9fff]/.test(toKana(value))) found.push(`${path.join(' › ')} : ${value}`); return; }
+    if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) {
+      if (k !== 'emblem' && !(path[1] === 'kanji' && (k === 'char' || k === 'note'))) walk(v, [...path, k]);
+    }
+  };
+  for (const l of pack.lessons) walk(l, [l.id]);
+  return found;
+}

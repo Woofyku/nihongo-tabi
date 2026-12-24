@@ -3,6 +3,7 @@ import demo from '../content/demo.tabi.json';
 import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
+import { countersScreen } from './ui/counters';
 import { coursesScreen } from './ui/courses';
 import { PREVIEW, button, h, icon, toast, type Screen } from './ui/dom';
 import { kanaScreen } from './ui/kana';
@@ -14,6 +15,7 @@ import { workshopScreen } from './ui/workshop';
 const TABS = [
   ['cours', 'Cours', coursesScreen],
   ['verbes', 'Verbes', verbsScreen],
+  ['compter', 'Compter', countersScreen],
   ['exercices', 'Exercices', workshopScreen],
   ['cartes', 'Cartes', reviewScreen],
 ] as const;

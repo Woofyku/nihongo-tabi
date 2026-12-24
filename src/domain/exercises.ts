@@ -23,6 +23,10 @@ export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   return out;
 }
 
+/** Mélange où un élément de poids 10 sort dix fois plus souvent en tête qu'un élément de poids 1. */
+export const favour = <T>(items: readonly T[], weight: (item: T) => number, rng: Rng): T[] =>
+  items.map((item) => ({ item, key: -Math.log(1 - rng()) / weight(item) })).sort((a, b) => a.key - b.key).map((x) => x.item);
+
 const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
 
 // ---------- Conjugaison ----------

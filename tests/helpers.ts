@@ -8,7 +8,13 @@ export const demoPack = (): Pack => demoRaw() as Pack;
 export const richRaw = (): any => {
   const p = demoRaw(); p.id = 'riche'; p.title = 'Lot riche';
   const l = p.lessons[0];
+  const hon = ['いっぽん', 'にほん', 'さんぼん', 'よんほん', 'ごほん', 'ろっぽん', 'ななほん', 'はっぽん', 'きゅうほん', 'じゅっぽん'];
   Object.assign(l, {
+    counters: [{
+      id: 'hon', jp: '〜本[ほん]', fr: 'objets longs et fins', ask: '何本[なんぼん]',
+      forms: hon.map((k, i) => ({ n: String(i + 1), jp: `${'一二三四五六七八九十'[i]}本[${k}]`, ...(i === 7 ? { also: ['はちほん'] } : {}) })),
+      examples: [{ jp: 'ペンが 三本[さんぼん] あります。', fr: 'Il y a trois stylos.' }],
+    }],
     id: 'un', order: 1, title: 'Au marché', emblem: '市', kana: true,
     dialogue: [
       { who: 'みせ', jp: 'こんにちは。', fr: 'Bonjour.' }, { who: 'アナ', jp: 'これは りんごですか。', fr: 'C’est une pomme ?' },

@@ -1,12 +1,12 @@
-import type { GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack';
+import type { CounterItem, GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack';
 import type { Sentence } from './exercises';
 import { FORM_IDS, conjugate, type Verb } from './conjugation';
 import { toKana, toSurface } from './japanese';
 import { spoken, toRomaji } from './romaji';
 
 export interface LessonRef { key: string; pack: Pack; lesson: LessonData }
-export type Kind = 'vocab' | 'kanji' | 'grammar';
-export interface Entry<T = VocabItem | KanjiItem | GrammarItem> { key: string; kind: Kind; lesson: LessonRef; item: T }
+export type Kind = 'vocab' | 'kanji' | 'grammar' | 'counter';
+export interface Entry<T = VocabItem | KanjiItem | GrammarItem | CounterItem> { key: string; kind: Kind; lesson: LessonRef; item: T }
 
 export const normalize = (s: string): string =>
   s.toLowerCase().replace(/[’']/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').trim();
@@ -20,6 +20,7 @@ export class Library {
   readonly vocab: Entry<VocabItem>[];
   readonly kanji: Entry<KanjiItem>[];
   readonly grammar: Entry<GrammarItem>[];
+  readonly counters: Entry<CounterItem>[];
   private readonly byKey: Map<string, Entry>;
   private index: { entry: Entry; text: string }[] | null = null;
 
@@ -32,14 +33,16 @@ export class Library {
     this.vocab = collect('vocab', (l) => l.vocab);
     this.kanji = collect('kanji', (l) => l.kanji);
     this.grammar = collect('grammar', (l) => l.grammar);
+    this.counters = collect('counter', (l) => l.counters ?? []);
     this.byKey = new Map(this.entries().map((e) => [e.key, e]));
   }
 
-  entries(): Entry[] { return [...this.grammar, ...this.vocab, ...this.kanji]; }
+  entries(): Entry[] { return [...this.grammar, ...this.counters, ...this.vocab, ...this.kanji]; }
   lesson(key: string): LessonRef | undefined { return this.lessons.find((l) => l.key === key); }
   get(key: string): Entry | undefined { return this.byKey.get(key); }
+  /** Ordre d'apprentissage : la dernière leçon d'abord, car c'est la plus difficile. */
   cardIds(): string[] {
-    return this.lessons.flatMap((l) => this.entries().filter((e) => e.lesson === l && (e.item as Partial<VocabItem>).card !== false).map((e) => e.key));
+    return [...this.lessons].reverse().flatMap((l) => this.entries().filter((e) => e.lesson === l && (e.item as Partial<VocabItem>).card !== false).map((e) => e.key));
   }
   verbs(): Verb[] {
     return this.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group }] : []));
@@ -68,7 +71,11 @@ function searchable({ kind, item }: Entry): string {
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;
-    return [k.char, k.fr, k.note ?? '', ...[...k.on, ...k.kun].map((r) => jp(r.replace('.', '')))].join('\n');
+    return [k.char, k.fr, jp(k.note ?? ''), ...(k.words ?? []).flatMap((w) => [jp(w.jp), w.fr]), ...[...k.on, ...k.kun].map((r) => jp(r.replace('.', '')))].join('\n');
+  }
+  if (kind === 'counter') {
+    const c = item as CounterItem;
+    return [c.fr, jp(c.note ?? ''), jp(c.jp), jp(c.ask ?? ''), ...c.forms.map((f) => jp(f.jp)), ...(c.examples ?? []).flatMap((e) => [jp(e.jp), e.fr])].join('\n');
   }
   const g = item as GrammarItem;
   return [g.title, g.summary, g.note ?? '', ...g.examples.flatMap((e) => [jp(e.jp), e.fr])].join('\n');

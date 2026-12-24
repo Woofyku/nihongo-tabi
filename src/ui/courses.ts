@@ -1,7 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { emblem, type Entry, type LessonRef } from '../domain/library';
 import { FORMS, conjugate } from '../domain/conjugation';
-import type { GrammarItem, KanjiItem, LessonData, VocabItem } from '../domain/pack';
+import type { CounterItem, GrammarItem, KanjiItem, LessonData, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import { spoken, toRomaji } from '../domain/romaji';
 import { assembled, button, h, icon, jp, mixed, svg, type Child, type Screen } from './dom';
@@ -64,6 +64,7 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const section = (title: string, ...content: Node[]): HTMLElement | null => (content.length ? h('section', { class: 'section' }, h('h2', {}, title), ...content) : null);
   const words = wordList(mine(store.library.vocab), romaji);
   const kanji = mine(store.library.kanji).map((e) => entryView(e, romaji));
+  const counters = mine(store.library.counters).map((e) => entryView(e, romaji));
   const verb = store.library.vocab.find((v) => v.lesson === ref && v.item.group)?.item;
   const example = (g: GrammarItem): HTMLElement | null => {
     if (!g.form || !verb?.group) return null;
@@ -75,6 +76,7 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
     section('Grammaire', ...l.grammar.map((g) => h('article', { class: 'card' }, h('h3', {}, mixed(g.title)), example(g), ...grammarBody(g)))),
     section('Dialogue', ...(l.dialogue?.length ? [dialogueView(l.dialogue, romaji)] : [])),
     section('À comparer', ...(l.tables ?? []).map(tableView)),
+    section('Classificateurs', ...(counters.length ? [h('div', { class: 'card results' }, ...counters)] : [])),
     section('Vocabulaire', ...words),
     section('Kanji', ...(kanji.length ? [h('div', { class: 'card results' }, ...kanji)] : [])),
     // Avec un dialogue, les phrases feraient doublon : elles servent aux exercices.
@@ -131,7 +133,12 @@ function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
   if (e.kind === 'kanji') {
     const k = e.item as KanjiItem;
     const reads = (title: string, r: string[]): HTMLElement | null => (r.length ? h('p', {}, `${title} : `, jp(r.join('、'))) : null);
-    return box('kanji', jp(k.char, 'big'), k.fr, reads('Lecture on', k.on), reads('Lecture kun', k.kun), k.note ? h('p', { class: 'note' }, mixed(k.note)) : null);
+    return box('kanji', h('span', { class: 'sign' }, jp(k.char, 'big'), h('small', {}, jp([...k.kun, ...k.on].join('、')))), k.fr, reads('Lecture on', k.on), reads('Lecture kun', k.kun), k.note ? h('p', { class: 'note' }, mixed(k.note)) : null,
+      ...(k.words ?? []).map((w) => h('p', { class: 'example' }, jp(w.jp), h('span', {}, w.fr))));
+  }
+  if (e.kind === 'counter') {
+    const c = e.item as CounterItem;
+    return box('counter', jp(c.jp), c.fr, h('p', {}, jp(c.forms.map((f) => f.jp).slice(0, 3).join('、')), '…'), h('p', {}, h('a', { class: 'link', href: `#compter/${e.key.slice('counter:'.length)}` }, 'Voir le tableau')));
   }
   const v = e.item as VocabItem;
   const reading = toKana(v.jp);

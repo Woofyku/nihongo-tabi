@@ -133,7 +133,7 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await start(page, '#reglages');
   await upload(page, JSON.stringify(richRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
-  for (const hash of ['#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  for (const hash of ['#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName))).toEqual([]);
   }
@@ -170,4 +170,24 @@ test('kana : tableaux, puis dix questions', async ({ page }) => {
     await page.getByRole('button', { name: 'Continuer' }).click();
   }
   await expect(page.locator('.score')).toContainText('/ 10');
+});
+
+test('classificateurs : onglet, tableau, recherche et exercice', async ({ page }) => {
+  await start(page, '#compter');
+  await expect(page.getByText('apparaîtront ici')).toBeVisible();
+  await tab(page, 'Cours');
+  await page.getByRole('link', { name: 'Réglages' }).click();
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await tab(page, 'Compter');
+  await expect(page.locator('.tally > div')).toHaveCount(10);
+  await expect(page.locator('.tally .odd')).toHaveCount(5);
+  await tab(page, 'Cours');
+  await page.getByRole('searchbox').fill('sanbon');
+  await page.locator('.entry.counter summary').click();
+  await page.getByRole('link', { name: 'Voir le tableau' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Classificateurs' })).toBeVisible();
+  await tab(page, 'Exercices');
+  await page.getByRole('button', { name: 'Compter' }).click();
+  await expect(page.locator('.choices .tile')).toHaveCount(4);
 });

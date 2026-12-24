@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
-import { demoRaw } from '../helpers';
+import { demoRaw, traitsRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 // Le démarrage ne charge ni les dessins ni la 3D : ces modules arrivent quand on ouvre leur écran.
@@ -44,4 +44,17 @@ test('cours avec 3 000 mots, processeur ralenti 4 fois : ouverture et recherche 
   const found = Date.now() - find;
   console.log(`ouverture ${opened} ms, première recherche ${found} ms`);
   expect(opened).toBeLessThan(1000); expect(found).toBeLessThan(1500);
+});
+
+test('corps en 3D, processeur ralenti 4 fois : le personnage apparaît en moins de 4 s', async ({ page, context }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(traitsRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const t0 = Date.now();
+  await page.evaluate(() => { location.hash = '#corps'; });
+  await page.locator('.figure.ready').waitFor();
+  const ms = Date.now() - t0;
+  console.log(`personnage en ${ms} ms`);
+  expect(ms).toBeLessThan(4000);
 });

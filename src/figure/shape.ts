@@ -103,8 +103,10 @@ const PARTS_SOLID: Solid[] = [
 // ---------- Du volume au maillage (« surface nets ») ----------
 export interface Mesh { position: Float32Array; normal: Float32Array; color: Float32Array; index: Uint16Array; solids: { name: string; from: number; to: number }[] }
 
-function gradient(f: Field, p: V3, e: number): V3 {
-  return unit([f([p[0] + e, p[1], p[2]]) - f([p[0] - e, p[1], p[2]]), f([p[0], p[1] + e, p[2]]) - f([p[0], p[1] - e, p[2]]), f([p[0], p[1], p[2] + e]) - f([p[0], p[1], p[2] - e])]);
+/** Direction de la surface, avec quatre mesures en tétraèdre au lieu de six. */
+function gradient(f: Field, [x, y, z]: V3, e: number): V3 {
+  const a = f([x + e, y - e, z - e]), b = f([x - e, y - e, z + e]), c = f([x - e, y + e, z - e]), d = f([x + e, y + e, z + e]);
+  return unit([a - b - c + d, -a - b + c + d, -a + b - c + d]);
 }
 
 /** Construit le maillage volume par volume, en rendant la main entre deux pour ne pas figer le téléphone. */
@@ -138,7 +140,7 @@ export function* meshSteps(): Generator<number, Mesh> {
       }
       let p: V3 = [min[0] + (i + x / n) * cell, min[1] + (j + y / n) * cell, min[2] + (k + z / n) * cell];
       // Colle le point à la vraie surface : le résultat est lisse malgré une grille grossière.
-      for (let s = 0; s < 2; s++) p = add(p, gradient(field, p, cell * 0.15), -Math.max(-cell / 2, Math.min(cell / 2, field(p))));
+      p = add(p, gradient(field, p, cell * 0.15), -Math.max(-cell / 2, Math.min(cell / 2, field(p))));
       vertex[at(i, j, k)] = position.length / 3;
       position.push(...p); normal.push(...gradient(field, p, cell * 0.35)); color.push(...tint);
     }

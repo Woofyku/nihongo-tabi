@@ -2,15 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { PARTS } from '../../src/domain/body';
 import { ZONES, buildMesh, facing, highlight, project } from '../../src/figure/shape';
 
-const start = performance.now();
 const mesh = buildMesh();
-const ms = performance.now() - start;
 
 describe('personnage en 3D', () => {
-  it('se construit vite, avec un maillage propre', () => {
+  it('a un maillage propre et assez léger', () => {
     const n = mesh.position.length / 3;
-    console.log(`${n} points, ${mesh.index.length / 3} triangles, ${ms.toFixed(0)} ms`);
-    expect(n).toBeGreaterThan(5000); expect(n).toBeLessThan(65_536); expect(ms).toBeLessThan(1500);
+    expect(n).toBeGreaterThan(5000); expect(n).toBeLessThan(65_536);
     expect(mesh.position.every(Number.isFinite) && mesh.normal.every(Number.isFinite)).toBe(true);
     expect(mesh.index.reduce((a, b) => Math.max(a, b), 0)).toBeLessThan(n); expect(mesh.index.length % 3).toBe(0);
   });

@@ -191,3 +191,21 @@ test('classificateurs : onglet, tableau, recherche et exercice', async ({ page }
   await page.getByRole('button', { name: 'Compter' }).click();
   await expect(page.locator('.choices .tile')).toHaveCount(4);
 });
+
+test('questions de cours, dessins et nombres', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/riche/un');
+  await expect(page.locator('.gallery .scene svg')).toBeVisible();
+  await expect(page.locator('.lesson-head')).toContainText('Leçon 1');
+  await tab(page, 'Exercices');
+  await page.getByRole('button', { name: 'Répondre' }).click();
+  await expect(page.locator('.exercise .scene')).toBeVisible();
+  await page.locator('.tile[data-value="うえ"]').click();
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.locator('.verdict.good')).toBeVisible();
+  await tab(page, 'Cours'); await tab(page, 'Exercices');
+  await page.getByRole('button', { name: 'Lire les nombres' }).click();
+  await expect(page.locator('.choices .tile')).toHaveCount(4);
+});

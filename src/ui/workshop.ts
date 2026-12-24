@@ -1,9 +1,10 @@
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS, type FormId } from '../domain/conjugation';
-import { favour, makeWordQuiz, shuffle, type Sentence } from '../domain/exercises';
+import { favour, makeCourseQuiz, makeWordQuiz, shuffle, type Sentence } from '../domain/exercises';
 import { makeCounterQuiz } from '../domain/counters';
+import { makeNumberQuiz } from '../domain/numbers';
 import { kanaPool, makeKanaQuiz, type KanaSet } from '../domain/kana';
-import type { CounterItem, VocabItem } from '../domain/pack';
+import type { CounterItem, QuizItem, VocabItem } from '../domain/pack';
 import { button, h, heading, svg, type Screen } from './dom';
 import { exerciseView, type Exercise } from './exercise';
 
@@ -30,8 +31,11 @@ export function workshopScreen(store: AppStore): Screen {
   const words = store.library.vocab.filter((e) => e.item.card !== false && (!scope || e.lesson === scope)).map((e) => e.item);
   const counters = store.library.counters.filter((e) => !scope || e.lesson === scope).map((e) => e.item);
   // Les dernières leçons, plus difficiles, reviennent plus souvent.
-  const rank = new Map<object, number>(store.library.lessons.flatMap(({ lesson: l }, i) => [...l.vocab, ...l.sentences, ...(l.counters ?? [])].map((x) => [x, i + 1] as const)));
+  const rank = new Map<object, number>(store.library.lessons.flatMap(({ lesson: l }, i) => [...l.vocab, ...l.sentences, ...(l.counters ?? []), ...(l.quiz ?? [])].map((x) => [x, i + 1] as const)));
   const recent = <T extends object>(items: T[]): T[] => favour(items, (x) => rank.get(x) ?? 1, Math.random);
+  const lessons = store.library.lessons.filter((l) => !scope || l === scope).map((l) => l.lesson);
+  const quiz = lessons.flatMap((l) => l.quiz ?? []);
+  const highest = Math.max(0, ...lessons.map((l) => l.numbers ?? 0));
   const leave = (): void => { if (scope) location.hash = `#cours/${scope.key}`; else home(); };
 
   function home(): void {
@@ -46,6 +50,8 @@ export function workshopScreen(store: AppStore): Screen {
     el.replaceChildren(...[heading('Exercices'),
       ...(words.length > 3 ? [h('section', { class: 'card' }, h('h2', {}, 'Vocabulaire'), h('p', {}, 'Retrouve le sens d’un mot, ou le mot japonais.'), button('btn primary', () => run(vocabulary(words, ROUNDS)), 'Réviser les mots'))] : []),
       ...(counters.length ? [h('section', { class: 'card' }, h('h2', {}, 'Classificateurs'), h('p', {}, 'Choisis la bonne prononciation pour chaque nombre.'), button('btn primary', () => run(counting(ROUNDS)), 'Compter'))] : []),
+      ...(quiz.length ? [h('section', { class: 'card' }, h('h2', {}, 'Questions de cours'), h('p', {}, 'Choisis le bon mot ou la bonne réponse, comme dans tes exercices.'), button('btn primary', () => run(course(quiz, ROUNDS)), 'Répondre'))] : []),
+      ...(highest ? [h('section', { class: 'card' }, h('h2', {}, 'Nombres'), h('p', {}, `Lis les nombres jusqu’à ${highest.toLocaleString('fr-FR')}.`), button('btn primary', () => run(numbers(ROUNDS)), 'Lire les nombres'))] : []),
       h('section', { class: 'card' }, h('h2', {}, 'Kana'), h('p', {}, 'Reconnais les signes, surtout ceux qui se ressemblent.'),
         h('div', { class: 'pair-buttons' }, button('btn', () => run(kana('hiragana')), 'Hiragana'), button('btn', () => run(kana('katakana')), 'Katakana'))),
       verbs.length > 0 && h('section', { class: 'card' }, h('h2', {}, 'Une base, mille phrases'), h('p', {}, 'Choisis les formes à travailler, puis assemble la bonne base et la bonne terminaison.'), chips, start),
@@ -62,6 +68,14 @@ export function workshopScreen(store: AppStore): Screen {
   function counting(count: number): Exercise[] {
     const all = counters.flatMap((c: CounterItem) => c.forms.map((f) => ({ c, f })));
     return favour(all, (x) => rank.get(x.c) ?? 1, Math.random).slice(0, count).map(({ c, f }) => ({ type: 'choice', choice: makeCounterQuiz(c, f, Math.random) }));
+  }
+  function course(from: QuizItem[], count: number): Exercise[] {
+    return recent(from).slice(0, count).map((q) => ({ type: 'choice', choice: makeCourseQuiz(q, Math.random) }));
+  }
+  function numbers(count: number): Exercise[] {
+    const picked = new Set<number>();
+    while (picked.size < count) picked.add(1 + Math.floor(Math.random() * highest));
+    return [...picked].map((n) => ({ type: 'choice', choice: makeNumberQuiz(n, highest, Math.random) }));
   }
   function kana(set: KanaSet): Exercise[] {
     return shuffle(kanaPool(set), Math.random).slice(0, ROUNDS).map((k) => ({ type: 'choice', choice: makeKanaQuiz(k, set, Math.random) }));
@@ -89,9 +103,10 @@ export function workshopScreen(store: AppStore): Screen {
     show();
   }
   if (scope) {
-    const counts = counting(2);
-    const phrases = sentences(scope.lesson.sentences).slice(0, words.length > 3 ? ROUNDS / 2 : ROUNDS - counts.length);
-    run(shuffle([...counts, ...phrases, ...(words.length > 3 ? vocabulary(words, ROUNDS - phrases.length - counts.length) : [])], Math.random));
+    // Un peu de tout, complété par les réserves si une rubrique manque.
+    const kinds = [course(quiz, ROUNDS), sentences(scope.lesson.sentences), words.length > 3 ? vocabulary(words, ROUNDS) : [], [...counting(2), ...(highest ? numbers(1) : [])]];
+    const mix = [...kinds.flatMap((k, i) => k.slice(0, i < 2 ? 3 : 2)), ...shuffle(kinds.slice(0, 3).flatMap((k, i) => k.slice(i < 2 ? 3 : 2)), Math.random)];
+    run(shuffle(mix.slice(0, ROUNDS), Math.random));
   } else home();
   return { el };
 }

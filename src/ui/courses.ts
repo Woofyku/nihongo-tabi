@@ -5,6 +5,7 @@ import type { CounterItem, GrammarItem, KanjiItem, LessonData, VocabItem } from 
 import { toKana } from '../domain/japanese';
 import { spoken, toRomaji } from '../domain/romaji';
 import { assembled, button, h, icon, jp, mixed, svg, type Child, type Screen } from './dom';
+import { sceneView } from './scene';
 
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
@@ -33,7 +34,8 @@ function home(store: AppStore): HTMLElement {
       return;
     }
     const due = store.due().length;
-    const lessons = lib.lessons.map((l, i) => tile(`#cours/${l.key}`, i, emblem(l.lesson), mixed(l.lesson.title), `${l.lesson.vocab.length} mots`));
+    // Les plus récentes d'abord : ce sont celles qu'on révise le plus.
+    const lessons = lib.lessons.map((l, i) => tile(`#cours/${l.key}`, i, emblem(l.lesson), mixed(l.lesson.title), `${numbered(l.lesson)}${l.lesson.vocab.length} mots`)).reverse();
     lessons.push(tile('#kana', lessons.length, 'あ', 'Les kana', 'hiragana et katakana'));
     if (lib.verbs().length) lessons.push(tile('#verbes', lessons.length, '動', 'Mes verbes', '17 formes'));
     body.replaceChildren(
@@ -44,6 +46,8 @@ function home(store: AppStore): HTMLElement {
   draw();
   return h('main', { class: 'page' }, h('h1', { class: 'hello' }, 'Que veux-tu revoir ?'), h('label', { class: 'search' }, icon('search'), input), body);
 }
+
+const numbered = (l: LessonData): string => (l.order ? `Leçon ${l.order} · ` : '');
 
 const tile = (href: string, i: number, sign: string, title: Child, detail: string): HTMLElement =>
   h('a', { href, class: `square tint-${i % 4}` }, jp(sign, 'emblem'), h('span', {}, h('strong', {}, title), h('small', {}, detail)));
@@ -65,6 +69,7 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const words = wordList(mine(store.library.vocab), romaji);
   const kanji = mine(store.library.kanji).map((e) => entryView(e, romaji));
   const counters = mine(store.library.counters).map((e) => entryView(e, romaji));
+  const drawn = l.vocab.filter((v) => v.scene);
   const verb = store.library.vocab.find((v) => v.lesson === ref && v.item.group)?.item;
   const example = (g: GrammarItem): HTMLElement | null => {
     if (!g.form || !verb?.group) return null;
@@ -76,6 +81,7 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
     section('Grammaire', ...l.grammar.map((g) => h('article', { class: 'card' }, h('h3', {}, mixed(g.title)), example(g), ...grammarBody(g)))),
     section('Dialogue', ...(l.dialogue?.length ? [dialogueView(l.dialogue, romaji)] : [])),
     section('À comparer', ...(l.tables ?? []).map(tableView)),
+    section('En images', ...(drawn.length ? [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', { class: 'card' }, sceneView(v.scene!), h('figcaption', {}, jp(v.jp), h('small', {}, v.fr)))))] : [])),
     section('Classificateurs', ...(counters.length ? [h('div', { class: 'card results' }, ...counters)] : [])),
     section('Vocabulaire', ...words),
     section('Kanji', ...(kanji.length ? [h('div', { class: 'card results' }, ...kanji)] : [])),
@@ -87,7 +93,7 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const summary = h('div', { class: 'chips', role: 'group', 'aria-label': 'Aller à' }, ...shown.map((p) => button('chip', () => p.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), p.querySelector('h2')!.textContent)));
   const index = store.library.lessons.indexOf(ref);
   return h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#cours' }, icon('back'), 'Mes cours'),
-    h('header', { class: 'lesson-head' }, jp(emblem(l), `emblem tint-${index % 4}`), h('div', {}, h('h1', {}, mixed(l.title)), h('p', { class: 'hint' }, `${l.vocab.length} mots · ${l.kanji.length} kanji · ${l.grammar.length} règles`))),
+    h('header', { class: 'lesson-head' }, jp(emblem(l), `emblem tint-${index % 4}`), h('div', {}, h('h1', {}, mixed(l.title)), h('p', { class: 'hint' }, `${numbered(l)}${l.vocab.length} mots · ${l.grammar.length} règles${l.kanji.length ? ` · ${l.kanji.length} kanji` : ''}`))),
     h('p', {}, mixed(l.summary)),
     l.vocab.length > 3 || l.sentences.length ? h('a', { class: 'btn primary', href: `#exercices/${ref.key}` }, 'S’exercer sur cette leçon') : null,
     l.kana ? h('a', { class: 'btn', href: '#kana' }, 'Voir les tableaux de kana') : null, summary, ...shown);
@@ -143,6 +149,6 @@ function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
   const v = e.item as VocabItem;
   const reading = toKana(v.jp);
   const head = h('span', {}, jp(v.jp), romaji && h('small', {}, toRomaji(spoken(reading))));
-  return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
+  return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.scene ? sceneView(v.scene) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
     v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir toutes ses formes')) : null);
 }

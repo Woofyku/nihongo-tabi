@@ -55,7 +55,7 @@ const ICONS = {
 } as const;
 export type IconName = keyof typeof ICONS;
 
-type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string>];
+export type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string>];
 export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElement {
   const make = (tag: string, attrs: Record<string, string>): SVGElement => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);

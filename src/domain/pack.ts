@@ -16,10 +16,15 @@ const Short = text(120);
 const Long = text(2000);
 const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(max);
 
+/** Petits dessins fournis par le site, pour les positions et les démonstratifs. */
+export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are'] as const;
+export type Scene = (typeof SCENES)[number];
+
 const Vocab = z.strictObject({
   id: Id, jp: Short, fr: Short, group: z.enum(['godan', 'ichidan', 'suru', 'kuru']).optional(), note: Long.optional(),
   /** Titre sous lequel ranger le mot dans la fiche. */
   theme: Short.optional(),
+  scene: z.enum(SCENES).optional(),
   /** `false` : mot secondaire, consultable mais sans carte de révision. */
   card: z.boolean().optional(),
 });
@@ -37,6 +42,10 @@ const Counter = z.strictObject({
   id: Id, jp: Short, fr: Short, note: Long.optional(), ask: Short.optional(), examples: list(Example, 8).optional(),
   forms: z.array(z.strictObject({ n: text(8), jp: Short, also: list(Short, 4).optional() })).min(1).max(20),
 });
+/** Question à choix, tirée d'un exercice du cours. `＿＿` marque le trou. */
+const Quiz = z.strictObject({
+  id: Id, ask: Short, prompt: text(300), answer: Short, wrong: z.array(Short).min(1).max(5), explain: text(400), scene: z.enum(SCENES).optional(),
+}).refine((q) => new Set([q.answer, ...q.wrong]).size === q.wrong.length + 1, 'réponses en double');
 const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300) });
 /** Petit tableau à lire en ligne : paires à ne pas confondre, pays et langues… */
 const Table = z.strictObject({
@@ -51,12 +60,15 @@ const Lesson = z.strictObject({
   points: list(text(400), 12),
   /** Affiche un lien vers le tableau des kana. */
   kana: z.boolean().optional(),
+  quiz: list(Quiz, 80).optional(),
+  /** Exercice de lecture des nombres, jusqu'à ce maximum. */
+  numbers: z.int().min(10).max(9_999_999).optional(),
   counters: list(Counter, 30).optional(),
   dialogue: list(Line, 60).optional(), tables: list(Table, 12).optional(),
   vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),
 }).superRefine((lesson, ctx) => {
   const bad = (path: (string | number)[], message: string): void => { ctx.addIssue({ code: 'custom', path, message }); };
-  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'counters'] as const) {
+  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'counters', 'quiz'] as const) {
     const seen = new Set<string>();
     lesson[key]?.forEach((item, i) => {
       if (seen.has(item.id)) bad([key, i, 'id'], `identifiant en double : ${item.id}`);
@@ -86,6 +98,7 @@ export type LessonData = Pack['lessons'][number];
 export type VocabItem = LessonData['vocab'][number];
 export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
+export type QuizItem = NonNullable<LessonData['quiz']>[number];
 export type CounterItem = NonNullable<LessonData['counters']>[number];
 
 /** Textes où un kanji apparaît sans sa lecture. Le grand signe et son explication font exception. */
@@ -94,7 +107,7 @@ export function withoutFurigana(pack: Pack): string[] {
   const walk = (value: unknown, path: string[]): void => {
     if (typeof value === 'string') { if (/[々\u3400-\u9fff]/.test(toKana(value))) found.push(`${path.join(' › ')} : ${value}`); return; }
     if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) {
-      if (k !== 'emblem' && !(path[1] === 'kanji' && (k === 'char' || k === 'note'))) walk(v, [...path, k]);
+      if (k !== 'emblem' && k !== 'scene' && !(path[1] === 'kanji' && (k === 'char' || k === 'note'))) walk(v, [...path, k]);
     }
   };
   for (const l of pack.lessons) walk(l, [l.id]);

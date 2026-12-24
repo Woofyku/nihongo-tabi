@@ -106,6 +106,10 @@ td { padding: 10px 8px 10px 0; border-top: 1px solid var(--line); vertical-align
 .form { text-align: left; padding: 14px 16px; border: 2px solid transparent; border-radius: 22px; background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; cursor: pointer; min-width: 0; }
 .form[aria-pressed=true] { border-color: var(--accent); } .form .word { font-size: 1.2rem; font-weight: 500; line-height: 1.7; }
 
+/* Dessins */
+.scene { display: grid; place-items: center; padding: 8px; border-radius: 20px; background: #f5f5fa; } .scene svg { width: 100%; max-width: 200px; height: auto; } .scene small { text-align: center; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; } .gallery figure { margin: 0; padding: 10px 10px 16px; gap: 8px; align-content: start; } .gallery figcaption { text-align: center; } .gallery .jp { font-size: 1.3rem; font-weight: 500; line-height: 1.7; } .gallery small { display: block; line-height: 1.35; } .gallery .scene small { display: none; }
+
 /* Classificateurs */
 .tally { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; } .tally > div { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; border-radius: 18px; background: #f5f5fa; text-align: left; } .tally .odd { background: var(--peach); } .tally strong { font-weight: 600; color: var(--muted); min-width: 1.2em; } .tally .odd strong { color: var(--ink); } .tally .jp { font-size: 1.25rem; font-weight: 500; line-height: 1.7; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 5px; background: var(--peach); vertical-align: -2px; margin-right: 6px; } .sign { display: flex; align-items: center; gap: 14px; } .readings { line-height: 1.9; }
@@ -118,7 +122,7 @@ td { padding: 10px 8px 10px 0; border-top: 1px solid var(--line); vertical-align
 .choices { display: flex; flex-wrap: wrap; gap: 8px; min-height: 54px; align-content: start; }
 .tile { min-height: 54px; min-width: 54px; padding: 4px 16px; background: #f5f5fa; border: 2px solid transparent; border-radius: 18px; font-size: 1.2rem; cursor: pointer; }
 .tile[aria-pressed=true] { border-color: var(--accent); background: var(--blue); } .choices.ending .tile[aria-pressed=true] { border-color: var(--ending); background: var(--lilac); }
-.prompt { text-align: center; font-size: 1.9rem; font-weight: 500; line-height: 1.6; padding: 12px 0; overflow-wrap: anywhere; } .choices.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .choices.grid .tile { font-size: 1.05rem; padding: 8px 10px; overflow-wrap: anywhere; }
+.prompt { text-align: center; font-size: 1.9rem; font-weight: 500; line-height: 1.6; padding: 12px 0; overflow-wrap: anywhere; } .prompt.long { font-size: 1.3rem; line-height: 2; padding: 4px 0; } .choices.stack { display: grid; } .choices.stack .tile { font-size: 1.05rem; text-align: left; padding: 10px 16px; overflow-wrap: anywhere; } .choices.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .choices.grid .tile { font-size: 1.05rem; padding: 8px 10px; overflow-wrap: anywhere; }
 .pair-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .assembly { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 1.7rem; font-weight: 500; }
 .slot { min-width: 72px; min-height: 68px; display: inline-grid; place-items: center; line-height: 1.7; }

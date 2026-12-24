@@ -1,14 +1,14 @@
 import type { CounterItem } from './pack';
 import { shuffle, type Choice, type Rng } from './exercises';
 import { toKana } from './japanese';
+import { numberKana } from './numbers';
 
 type Form = CounterItem['forms'][number];
-const NUMBERS: Record<string, string> = { 1: 'いち', 2: 'に', 3: 'さん', 4: 'よん', 5: 'ご', 6: 'ろく', 7: 'なな', 8: 'はち', 9: 'きゅう', 10: 'じゅう' };
 /** Sons qui se remplacent dans les classificateurs : ほん, ぼん, ぽん. */
 const ROWS = 'かが きぎ くぐ けげ こご さざ しじ すず せぜ そぞ ただ ちぢ つづ てで とど はばぱ ひびぴ ふぶぷ へべぺ ほぼぽ'.split(' ');
 
 const base = (c: CounterItem): string => toKana(c.jp).replace(/^[〜～]/, '');
-const regular = (c: CounterItem, f: Form): string | null => (NUMBERS[f.n] ? NUMBERS[f.n] + base(c) : null);
+const regular = (c: CounterItem, f: Form): string | null => (/^[1-9]\d{0,4}$/.test(f.n) ? numberKana(Number(f.n)) + base(c) : null);
 
 /** Vrai si la lecture n'est pas simplement « nombre + classificateur ». */
 export const changesSound = (c: CounterItem, f: Form): boolean => regular(c, f) !== toKana(f.jp);

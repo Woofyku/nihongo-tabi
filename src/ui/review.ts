@@ -4,6 +4,7 @@ import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/p
 import { toKana } from '../domain/japanese';
 import type { Rating } from '../domain/srs';
 import { button, h, jp, mixed, heading, toast, type Screen } from './dom';
+import { sceneView } from './scene';
 
 const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
 
@@ -49,5 +50,6 @@ function answer(e: Entry): Node[] {
   }
   if (e.kind === 'counter') { const c = e.item as CounterItem; return [h('p', { class: 'fr' }, c.fr), h('p', { class: 'readings' }, jp(c.forms.map((f) => toKana(f.jp)).join('、')))]; }
   if (e.kind === 'kanji') { const k = e.item as KanjiItem; return [h('p', { class: 'fr' }, k.fr), h('p', {}, jp([...k.on, ...k.kun].join('、')))]; }
-  return [h('p', { class: 'fr' }, (e.item as VocabItem).fr)];
+  const v = e.item as VocabItem;
+  return [h('p', { class: 'fr' }, v.fr), ...(v.scene ? [sceneView(v.scene)] : [])];
 }

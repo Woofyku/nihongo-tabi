@@ -1,5 +1,6 @@
 import { FORMS, FORM_IDS, conjugate, decoyStems, identifyForm, type FormId, type Verb } from './conjugation';
 import { toSurface } from './japanese';
+import type { QuizItem, Scene } from './pack';
 
 export type Rng = () => number;
 export interface Result { ok: boolean; explain: string }
@@ -54,8 +55,11 @@ export function checkConjugation(ex: ConjugationExercise, stem: string, ending: 
 }
 
 // ---------- Choix multiple ----------
-export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string }
+export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string; scene?: Scene | undefined }
 export const checkChoice = (c: Choice, picked: string): Result => ({ ok: picked === c.answer, explain: c.explain });
+
+export const makeCourseQuiz = (q: QuizItem, rng: Rng): Choice =>
+  ({ ask: q.ask, prompt: q.prompt, options: shuffle([q.answer, ...shuffle(q.wrong, rng).slice(0, 3)], rng), answer: q.answer, explain: q.explain, scene: q.scene });
 
 interface Word { jp: string; fr: string; theme?: string | undefined }
 /** Sens d'un mot, sans les précisions entre parenthèses. */

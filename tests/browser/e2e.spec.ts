@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { demoRaw, richRaw, traitsRaw } from '../helpers';
+import { demoRaw, gestesRaw, richRaw, traitsRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 test('lire une fiche complète, puis voir toutes les formes d’un verbe', async ({ page }) => {
@@ -11,11 +11,11 @@ test('lire une fiche complète, puis voir toutes les formes d’un verbe', async
   await page.locator('[data-key="vocab:demo/gare/nomu"]').getByText('Voir ses formes').click();
   await expect(page.locator('.form')).toHaveCount(4); // d’abord celles vues en cours
   await page.getByRole('button', { name: 'Tout', exact: true }).click();
-  await expect(page.locator('.form')).toHaveCount(17);
+  await expect(page.locator('.form')).toHaveCount(19);
   const te = page.locator('[data-form=te]');
   await expect(te).toContainText('んで');
   await te.click();
-  await expect(page.locator('.hero .rule')).toContainText('む devient ん');
+  await expect(page.locator('.hero .rule')).toContainText('み devient ん');
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'À retenir' })).toBeVisible();
 });
@@ -120,15 +120,16 @@ test('atelier : une série complète, les erreurs reviennent', async ({ page }) 
   expect(turns).toBe(10 + (10 - right));
 });
 
-test('réglages : masquer les furigana, afficher les rōmaji', async ({ page }) => {
+test('réglages : masquer les furigana ; les rōmaji ne servent qu’à chercher', async ({ page }) => {
   await start(page, '#reglages');
+  await expect(page.getByText(/r[oō]maji/i)).toHaveCount(0);
   await page.getByLabel('Afficher les furigana').uncheck();
-  await page.getByLabel('Afficher les rōmaji').check();
   await page.waitForTimeout(200); // le temps d'écrire sur le disque
   await page.reload();
   await tab(page, 'Cours');
-  await page.getByRole('searchbox').fill('boire');
-  await expect(page.locator('.entry.vocab small').first()).toHaveText('nomu');
+  await page.getByRole('searchbox').fill('nomu');
+  await expect(page.locator('.entry.vocab').first()).toContainText('boire');
+  await expect(page.locator('.entry.vocab').first()).not.toContainText('nomu');
   await expect(page.locator('.entry.vocab rt').first()).toBeHidden();
 });
 
@@ -139,7 +140,9 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await expect(page.locator('.packs li')).toHaveCount(2);
   await upload(page, JSON.stringify(traitsRaw()));
   await expect(page.locator('.packs li')).toHaveCount(3);
-  for (const hash of ['#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  await upload(page, JSON.stringify(gestesRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(4);
+  for (const hash of ['#heure', '#verbes/forme-te', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName))).toEqual([]);
   }
@@ -231,6 +234,67 @@ test('verbe appris en ます : affiché ainsi dans la fiche, les verbes et les c
   await expect(page.locator('.flash .front')).toContainText('きます');
   await page.getByRole('button', { name: 'Voir la réponse' }).click();
   await expect(page.locator('.flash .back')).toContainText('Dans le dictionnaire');
+});
+
+async function gestes(page: Page, hash: string): Promise<void> {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(gestesRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, hash);
+}
+
+test('forme en て : le tableau par son, les réponses à cacher', async ({ page }) => {
+  await gestes(page, '#cours');
+  await page.getByRole('link', { name: 'Forme en て le tableau' }).click();
+  await expect(page.locator('.views [aria-current]')).toHaveText('Forme en て');
+  const line = (id: string) => page.locator(`[data-key="vocab:gestes/un/${id}"]`);
+  await expect(line('oyogu').locator('.to')).toContainText('いで');
+  await expect(line('iku')).toHaveClass(/odd/);
+  await expect(page.getByText('Exception :')).toBeVisible();
+  await page.getByRole('button', { name: 'Cacher les réponses' }).click();
+  await expect(line('oyogu').locator('.to')).toHaveText('？');
+  await line('oyogu').click();
+  await expect(line('oyogu').locator('.to')).toContainText('いで');
+  await line('oyogu').click(); // une fois la réponse vue, la ligne mène au verbe
+  await expect(page.locator('.hero')).toContainText('nager');
+  await expect(page.locator('.hero .scene svg path').first()).toBeAttached();
+});
+
+test('groupes : les exceptions, leur suite et les paires à ne pas confondre', async ({ page }) => {
+  await gestes(page, '#cours');
+  await page.getByRole('link', { name: /Exceptions/ }).click();
+  await expect(page.locator('.exceptions .gallery a')).toHaveCount(3); // 見る, 起きる, 借りる
+  await expect(page.locator('.exceptions tbody tr')).toHaveCount(3);
+  await expect(page.locator('.exceptions')).toContainText('plus tard');
+  await expect(page.locator('.versus')).toHaveCount(1);
+  await expect(page.locator('.versus')).toContainText('poser');
+  await page.locator('.exceptions .gallery a', { hasText: 'emprunter' }).click();
+  await expect(page.locator('.hero')).toContainText('emprunter');
+  await expect(page.getByRole('link', { name: 'voir les autres' })).toBeVisible();
+});
+
+test('horloge : la lecture suit les réglages', async ({ page }) => {
+  await gestes(page, '#cours/gestes/un');
+  await page.getByRole('link', { name: 'Ouvrir l’horloge' }).click();
+  await page.getByLabel('Heures', { exact: true }).fill('8');
+  await page.getByLabel('Minutes', { exact: true }).fill('55');
+  await expect(page.locator('.clock strong')).toHaveText('8:55');
+  await expect(page.locator('main')).toContainText('くじ ごふんまえ');
+  await page.getByRole('button', { name: 'Heures : plus un' }).click();
+  await expect(page.locator('.pair .stem')).toHaveText('くじ');
+});
+
+test('verbes et heure : une série de chaque', async ({ page }) => {
+  await gestes(page, '#exercices');
+  for (const name of ['Forme en て', 'Trouver le groupe', 'Verbes en images', 'Lire l’heure']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    if (name === 'Verbes en images') await expect(page.locator('.exercise .scene svg path').first()).toBeAttached();
+    if (name === 'Lire l’heure') await expect(page.locator('.exercise .clock svg')).toBeVisible();
+    await page.locator('.choices .tile').first().click();
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(page.locator('.verdict')).toBeVisible();
+    await page.getByRole('button', { name: 'Quitter' }).click();
+  }
 });
 
 async function traits(page: Page, hash: string): Promise<void> {

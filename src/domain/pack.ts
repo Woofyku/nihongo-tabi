@@ -25,10 +25,18 @@ export const ADJ_SCENES = [
   'hayai2', 'osoi2', 'isogashii', 'hima', 'tanoshii', 'akarui', 'kurai', 'futoi', 'hosoi', 'amai', 'karai', 'ureshii', 'kanashii', 'atatakai', 'suzushii',
   'akai', 'aoi', 'kiiroi', 'shiroi', 'kuroi', 'omoi', 'karui', 'ooi', 'sukunai', 'katai', 'yawarakai', 'usui', 'atsui3', 'shizuka', 'nigiyaka', 'kantan',
   'fukuzatsu', 'kirei', 'kitanai', 'benri', 'fuben', 'jouzu', 'heta', 'suki', 'kirai', 'raku', 'taihen', 'taisetsu', 'muda', 'muri', 'hitsuyou', 'majime',
-  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii',
+  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii',
 ] as const;
-/** Petits dessins fournis par le site : positions, démonstratifs, adjectifs. */
-export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES] as const;
+/** Un dessin par verbe. Un chiffre distingue les homonymes : toru (une photo), toru2 (prendre) ; kiru (s'habiller), kiru2 (couper). */
+export const ACTION_SCENES = [
+  'aru', 'iru', 'iku', 'kuru', 'kaeru', 'taberu', 'nomu', 'miru', 'kiku', 'yomu', 'kaku', 'kau', 'toru', 'suu', 'au', 'benkyou', 'ageru', 'morau',
+  'kasu', 'kariru', 'oshieru', 'narau', 'kakeru', 'okuru', 'yobu', 'hanasu', 'harau', 'arau', 'akeru', 'shimeru', 'tsukeru', 'kesu', 'oku', 'toru2',
+  'ireru', 'dasu', 'noru', 'oriru', 'aruku', 'hashiru', 'tenisu', 'toranpu', 'shigoto', 'sanpo', 'sentaku', 'souji', 'unten', 'shuuri', 'kekkon',
+  'okiru', 'neru', 'tsukuru', 'utau', 'hataraku', 'asobu', 'oyogu', 'matsu', 'motsu', 'owaru', 'yasumu', 'shinu', 'isogu', 'abiru', 'kiru', 'kiru2',
+  'dekiru', 'wakaru', 'tetsudau', 'tsukareru', 'deru', 'tomeru', 'miseru', 'shokuji', 'kopii',
+] as const;
+/** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
+export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES] as const;
 export type Scene = (typeof SCENES)[number];
 
 const Vocab = z.strictObject({
@@ -36,6 +44,8 @@ const Vocab = z.strictObject({
   /** Titre sous lequel ranger le mot dans la fiche. */
   theme: Short.optional(),
   scene: z.enum(SCENES).optional(),
+  /** Le mot dans son expression, avec la bonne particule : 電車に 乗ります. */
+  phrase: Short.optional(),
   /** Adjectif : en い, ou en な (écrit sans son な). */
   adj: z.enum(['i', 'na']).optional(),
   /** Identifiant de l'adjectif contraire, dans n'importe quelle leçon du lot. */
@@ -89,6 +99,8 @@ const Lesson = z.strictObject({
   quiz: list(Quiz, 80).optional(),
   /** Exercice de lecture des nombres, jusqu'à ce maximum. */
   numbers: z.int().min(10).max(9_999_999).optional(),
+  /** Ouvre l'horloge et l'exercice de lecture de l'heure. */
+  clock: z.boolean().optional(),
   scales: list(Scale, 12).optional(),
   counters: list(Counter, 30).optional(),
   dialogue: list(Line, 60).optional(), tables: list(Table, 12).optional(),

@@ -5,6 +5,7 @@ import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { adjectivesScreen } from './ui/adjectives';
 import { bodyScreen } from './ui/body';
+import { clockScreen } from './ui/clock';
 import { countersScreen } from './ui/counters';
 import { coursesScreen } from './ui/courses';
 import { PREVIEW, button, h, icon, toast, type Screen } from './ui/dom';
@@ -28,6 +29,7 @@ const EXTRA = {
   reglages: ['Réglages', (store: AppStore, sync: () => void) => settingsScreen(store, sync)],
   kana: ['Kana', () => kanaScreen()],
   corps: ['Le corps', (store: AppStore) => bodyScreen(store)],
+  heure: ['L’heure', () => clockScreen()],
   nuances: ['Nuances', (store: AppStore) => nuancesScreen(store)],
 } as const;
 

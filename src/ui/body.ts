@@ -2,9 +2,7 @@ import type { AppStore } from '../storage/store';
 import type { Part } from '../domain/body';
 import { taught, type Entry } from '../domain/library';
 import { shuffle } from '../domain/exercises';
-import { toKana } from '../domain/japanese';
 import type { VocabItem } from '../domain/pack';
-import { spoken, toRomaji } from '../domain/romaji';
 import type { Camera, View, Viewer } from '../figure/viewer';
 import { button, h, heading, icon, jp, mixed, svg, type Screen } from './dom';
 
@@ -18,17 +16,16 @@ export function bodyScreen(store: AppStore): Screen {
   if (!words.size) return { el: h('main', { class: 'page' }, back, heading('Le corps'), h('p', { class: 'hint' }, 'Le personnage apparaîtra ici dès qu’une leçon contiendra les parties du corps.')) };
   const box = h('div', { class: 'section' }, heading('Le corps'), h('p', { class: 'hint', role: 'status' }, 'Le personnage arrive…'));
   // La 3D est un module à part, chargé seulement ici.
-  import('../figure/viewer').then((lib) => stage(store, words, lib, box), () => box.replaceChildren(heading('Le corps'), h('p', { class: 'hint' }, 'La 3D n’a pas pu se charger. Vérifie ta connexion, puis rouvre cette page.')));
+  import('../figure/viewer').then((lib) => stage(words, lib, box), () => box.replaceChildren(heading('Le corps'), h('p', { class: 'hint' }, 'La 3D n’a pas pu se charger. Vérifie ta connexion, puis rouvre cette page.')));
   return { el: h('main', { class: 'page' }, back, box) };
 }
 
-function stage(store: AppStore, words: Map<Part, Entry<VocabItem>>, lib: typeof import('../figure/viewer'), box: HTMLElement): void {
+function stage(words: Map<Part, Entry<VocabItem>>, lib: typeof import('../figure/viewer'), box: HTMLElement): void {
   const { ZONES, facing, project } = lib;
   const usable = VIEWS.filter(([v]) => [...words.keys()].some((p) => ZONES[p].view === v));
   let view = usable[0]![0], picked: Part | null = null, viewer: Viewer | null = null;
   /** En test : la partie à trouver, puis le verdict. */
   let quiz: { part: Part; touched?: Part } | null = null;
-  const romaji = store.save.settings.romaji;
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Personnage en 3D. Glisse pour le faire tourner.' });
   const lines = svg('leads', '0 0 1 1', []);
   const left = h('div', { class: 'names' }), right = h('div', { class: 'names right' });
@@ -68,7 +65,7 @@ function stage(store: AppStore, words: Map<Part, Entry<VocabItem>>, lib: typeof 
     });
     const about = (p: Part): Node[] => {
       const v = words.get(p)!.item;
-      return [h('p', { class: 'say' }, jp(word(p), 'big')), ...(romaji ? [h('small', {}, toRomaji(spoken(toKana(v.jp))))] : []), h('p', {}, h('strong', {}, v.fr)), ...(v.note ? [h('p', { class: 'note' }, mixed(v.note))] : [])];
+      return [h('p', { class: 'say' }, jp(word(p), 'big')), h('p', {}, h('strong', {}, v.fr)), ...(v.note ? [h('p', { class: 'note' }, mixed(v.note))] : [])];
     };
     if (quiz && !quiz.touched) info.replaceChildren(h('p', { class: 'hint' }, 'Touche le bon repère.'), h('p', { class: 'say' }, jp(word(quiz.part), 'big')));
     else if (quiz) {

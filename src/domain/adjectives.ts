@@ -62,6 +62,10 @@ const ALIKE: Scene[][] = [
   ['muzukashii', 'fukuzatsu', 'taihen', 'muri', 'isogashii', 'fuben'], ['jouzu', 'tokui', 'ii'], ['katai', 'joubu', 'tsuyoi'], ['samui', 'suzushii', 'tsumetai'], ['atsui', 'atsui2', 'atatakai', 'akarui'],
   ['omoi', 'taihen', 'tsuyoi', 'yowai'], ['futoi', 'atsui3', 'ookii'], ['hosoi', 'usui', 'chiisai'], ['kitanai', 'furui', 'warui', 'heta', 'mazui'], ['kurai', 'shizuka', 'osoi2', 'kuroi'],
   ['taisetsu', 'hitsuyou', 'suki', 'shiawase'], ['kiken', 'hen', 'muri'], ['shinsetsu', 'teinei', 'suki', 'taisetsu'], ['nigiyaka', 'ooi', 'tanoshii', 'yuumei'], ['mazui', 'kirai', 'kanashii', 'warui'], ['majime', 'jouzu', 'tokui'], ['takai2', 'ookii', 'nagai'], ['hikui', 'chiisai', 'mijikai'],
+  // Verbes
+  ['iku', 'aruku', 'sanpo', 'kaeru', 'kuru', 'deru'], ['hashiru', 'isogu', 'owaru', 'aruku'], ['ageru', 'morau', 'miseru', 'kasu', 'kariru', 'okuru', 'tetsudau'], ['au', 'iru', 'kuru', 'yobu', 'hanasu', 'asobu'],
+  ['hanasu', 'kakeru', 'yobu'], ['oshieru', 'narau', 'benkyou'], ['shigoto', 'hataraku', 'benkyou'], ['yomu', 'benkyou'], ['kau', 'harau'], ['taberu', 'shokuji', 'tsukuru'], ['neru', 'yasumu', 'tsukareru', 'okiru'],
+  ['oku', 'toru2', 'ireru', 'dasu', 'aru'], ['deru', 'dasu', 'oriru'], ['miru', 'tsukeru', 'kesu'], ['hataraku', 'motsu', 'tsukuru'], ['matsu', 'tomeru', 'isogu'], ['unten', 'tomeru'], ['dekiru', 'wakaru', 'owaru'], ['kaku', 'benkyou'], ['toru', 'miseru', 'kopii'], ['kiku', 'utau'],
 ];
 const alike = (a?: Scene, b?: Scene): boolean => !!a && !!b && ALIKE.some((g) => g.includes(a) && g.includes(b));
 
@@ -75,8 +79,8 @@ const decoys = (word: AdjWord, pool: readonly AdjWord[], rng: Rng, avoid: AdjWor
   return kept.slice(0, 3).map((w) => w.jp);
 };
 
-export function makeSceneQuiz(word: AdjWord & { scene?: Scene | undefined }, pool: readonly AdjWord[], rng: Rng): Choice {
-  return { ask: 'Quel adjectif va avec ce dessin ?', prompt: '', options: shuffle([word.jp, ...decoys(word, pool, rng)], rng), answer: word.jp, explain: `${word.jp} : ${word.fr}.`, scene: word.scene };
+export function makeSceneQuiz(word: AdjWord & { scene?: Scene | undefined }, pool: readonly AdjWord[], rng: Rng, ask = 'Quel adjectif va avec ce dessin ?'): Choice {
+  return { ask, prompt: '', options: shuffle([word.jp, ...decoys(word, pool, rng)], rng), answer: word.jp, explain: `${word.jp} : ${word.fr}.`, scene: word.scene };
 }
 export function makeOpposite(word: AdjWord, opposite: AdjWord, pool: readonly AdjWord[], rng: Rng): Choice {
   return { ask: 'Quel est le contraire ?', prompt: word.about ? `${word.jp} (${word.about})` : word.jp, options: shuffle([opposite.jp, ...decoys(opposite, pool, rng, [word])], rng), answer: opposite.jp, explain: `${word.jp} : ${word.fr}. ${opposite.jp} : ${opposite.fr}.` };

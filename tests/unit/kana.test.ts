@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASIC, COMBINED, EXTENDED, VOICED, kanaPool, kanaRomaji, lookalikes, makeKanaQuiz, toKatakana } from '../../src/domain/kana';
+import { BASIC, COMBINED, EXTENDED, VOICED, kanaPool, lookalikes, makeKanaQuiz, otherScript, toHiragana, toKatakana } from '../../src/domain/kana';
 import { seededRng } from '../../src/domain/exercises';
 import { spoken, toRomaji } from '../../src/domain/romaji';
 
@@ -11,8 +11,9 @@ describe('tableau des kana', () => {
     const all = [BASIC, VOICED, COMBINED].flatMap(flat);
     expect(new Set(all).size).toBe(104);
   });
-  it('donne la lecture attendue', () => {
-    expect(['し', 'ち', 'つ', 'ふ', 'を', 'ん', 'じ', 'ぢ', 'づ', 'きゃ', 'しゅ', 'ちょ', 'じゃ', 'りょ'].map(kanaRomaji)).toEqual(['shi', 'chi', 'tsu', 'fu', 'wo', 'n', 'ji', 'ji', 'zu', 'kya', 'shu', 'cho', 'ja', 'ryo']);
+  it('donne le même son dans l’autre écriture', () => {
+    expect(['し', 'きゃ', 'を', 'シ', 'ジュ', 'ン'].map(otherScript)).toEqual(['シ', 'キャ', 'ヲ', 'し', 'じゅ', 'ん']);
+    for (const k of [BASIC, VOICED, COMBINED].flatMap(flat)) expect(toHiragana(toKatakana(k))).toBe(k);
   });
   it('passe en katakana', () => { expect(['あ', 'きゃ', 'ん'].map(toKatakana)).toEqual(['ア', 'キャ', 'ン']); });
   it('lit les katakana des mots étrangers', () => {
@@ -26,13 +27,14 @@ describe('exercice de kana', () => {
       const q = makeKanaQuiz(k, set, seededRng(k.charCodeAt(0)));
       expect(new Set(q.options).size).toBe(4);
       expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
-      expect(q.answer).toBe(toRomaji(k));
+      expect(q.answer).toBe(otherScript(k));
+      expect([q.ask, q.explain, ...q.options].join(' ')).not.toMatch(/\b(shi|chi|tsu|ka|ki)\b/);
     }
   });
   it('oppose les signes qui se ressemblent et le rappelle', () => {
     expect(lookalikes('シ')).toContain('ツ');
     const q = makeKanaQuiz('シ', 'katakana', seededRng(1));
-    expect(q.options).toContain('tsu');
+    expect(q.options).toContain('つ');
     expect(q.explain).toContain('ツ');
   });
 });

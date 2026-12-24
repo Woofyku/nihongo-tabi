@@ -5,7 +5,7 @@ export interface Verb { jp: string; group: VerbGroup }
 
 export const FORM_IDS = [
   'dictionary', 'masu', 'masen', 'mashita', 'masendeshita', 'mashou', 'nai', 'ta', 'nakatta',
-  'te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai',
+  'te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 
@@ -23,22 +23,25 @@ export const FORMS: Record<FormId, FormInfo> = {
   nai: { label: 'négation neutre', use: 'ne pas faire (familier)', base: 'a', tail: 'ない' },
   ta: { label: 'passé neutre', use: 'j’ai fait (familier)', base: 'ta', tail: '' },
   nakatta: { label: 'passé négatif neutre', use: 'je n’ai pas fait (familier)', base: 'a', tail: 'なかった' },
-  te: { label: 'forme en TE', use: 'relier, demander, continuer', base: 'te', tail: '' },
+  te: { label: 'forme en て', use: 'faire ceci, puis cela', base: 'te', tail: '' },
   tekudasai: { label: 'demande polie', use: 'faites, s’il vous plaît', base: 'te', tail: 'ください' },
   teimasu: { label: 'action en cours', use: 'je suis en train de faire', base: 'te', tail: 'います' },
   temoii: { label: 'permission', use: 'on peut faire', base: 'te', tail: 'もいいです' },
   tewaikemasen: { label: 'interdiction', use: 'il ne faut pas faire', base: 'te', tail: 'はいけません' },
   naidekudasai: { label: 'demande négative', use: 'ne faites pas, s’il vous plaît', base: 'a', tail: 'ないでください' },
-  tai: { label: 'envie', use: 'je veux faire', base: 'i', tail: 'たい' },
-  takunai: { label: 'absence d’envie', use: 'je ne veux pas faire', base: 'i', tail: 'たくない' },
+  tai: { label: 'envie', use: 'j’aimerais faire', base: 'i', tail: 'たいです' },
+  takunai: { label: 'absence d’envie', use: 'je n’ai pas envie de faire', base: 'i', tail: 'たくないです' },
+  nagara: { label: 'en même temps', use: 'tout en faisant', base: 'i', tail: 'ながら' },
+  niiku: { label: 'aller faire', use: 'je vais faire (je me déplace pour)', base: 'i', tail: 'に 行[い]きます' },
 };
 
 /** Regroupement par intention, pour les résumés. */
 export const FAMILIES: { name: string; forms: FormId[] }[] = [
   { name: 'Politesse', forms: ['masu', 'masen', 'mashita', 'masendeshita', 'mashou'] },
   { name: 'Neutre', forms: ['dictionary', 'nai', 'ta', 'nakatta'] },
-  { name: 'Forme en TE', forms: ['te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai'] },
+  { name: 'Forme en て', forms: ['te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai'] },
   { name: 'Envie', forms: ['tai', 'takunai'] },
+  { name: 'Relier', forms: ['nagara', 'niiku'] },
 ];
 
 const A: Record<string, string> = { う: 'わ', く: 'か', ぐ: 'が', す: 'さ', つ: 'た', ぬ: 'な', ぶ: 'ば', む: 'ま', る: 'ら' };
@@ -66,7 +69,8 @@ export function assertVerb(verb: Verb): void {
   if (!ok) throw new Error(`« ${toSurface(verb.jp)} » ne correspond pas au groupe ${verb.group}`);
 }
 
-const FAMILY: Record<Base, string> = { dict: 'forme neutre', i: 'base en « i »', a: 'base en « a »', te: 'forme en TE', ta: 'passé neutre' };
+/** Verbes du groupe 2 dont la base finit par le son い : ils ressemblent au groupe 1. À apprendre par cœur. */
+export const isException = (verb: Verb): boolean => verb.group === 'ichidan' && /[いきぎしじちにひびぴみり]る$/.test(toKana(verb.jp));
 
 export function conjugate(verb: Verb, form: FormId): Conjugated {
   assertVerb(verb);
@@ -75,57 +79,58 @@ export function conjugate(verb: Verb, form: FormId): Conjugated {
     const ending = start + tail;
     return { jp: stem + ending, stem, ending, rule };
   };
-  const suffix = tail ? ` puis on ajoute ${tail}` : '';
+  // Les règles partent de ます, la forme que le cours enseigne en premier.
+  const added = (start: string): string => toSurface(start + tail);
 
   if (verb.group === 'ichidan') {
     const stem = verb.jp.slice(0, -1);
     const start = { dict: 'る', i: '', a: '', te: 'て', ta: 'た' }[base];
-    return make(stem, start, base === 'dict'
-      ? 'Groupe 2 : la forme neutre se termine toujours par る.'
-      : `Groupe 2 : on enlève る et on ajoute directement ${start + tail}.`);
+    const rule = form === 'masu' ? 'on remplace る par ます.' : `la base ne change pas, on remplace ます par ${added(start)}.`;
+    return make(stem, start, isException(verb) ? `Exception à retenir : on dirait le groupe 1, mais ce verbe suit le groupe 2. Donc ${rule}` : `Groupe 2 : ${rule}`);
   }
   if (verb.group === 'suru') {
     const head = verb.jp.slice(0, -2);
-    if (base === 'dict') return make(`${head}す`, 'る', 'する est irrégulier : la forme neutre est する.');
+    if (base === 'dict') return make(`${head}す`, 'る', 'Groupe 3, irrégulier : la forme neutre de します est する.');
     const start = { i: '', a: '', te: 'て', ta: 'た' }[base];
-    return make(`${head}し`, start, `する est irrégulier : la base devient し, puis on ajoute ${start + tail}.`);
+    return make(`${head}し`, start, `Groupe 3, irrégulier : la base est し, puis on ajoute ${added(start)}.`);
   }
   if (verb.group === 'kuru') {
     const withKanji = verb.jp.endsWith('来[く]る');
     const head = verb.jp.slice(0, withKanji ? -5 : -2);
     const read = (k: string): string => head + (withKanji ? `来[${k}]` : k);
-    if (base === 'dict') return make(read('く'), 'る', '来る est irrégulier : la forme neutre se lit くる.');
+    if (base === 'dict') return make(read('く'), 'る', 'Groupe 3, irrégulier : la forme neutre de 来[き]ます est 来[く]る.');
     const sound = base === 'a' ? 'こ' : 'き';
     const start = { i: '', a: '', te: 'て', ta: 'た' }[base];
-    return make(read(sound), start, `来る est irrégulier : ici 来 se lit ${sound}, puis on ajoute ${start + tail}.`);
+    return make(read(sound), start, `Groupe 3, irrégulier : ici on lit 来[${sound}], puis on ajoute ${added(start)}.`);
   }
 
   // Groupe 1
   const root = verb.jp.slice(0, -1);
   const last = verb.jp.at(-1)!;
   const kana = toKana(verb.jp);
-  if (base === 'dict') return make(root, last, `Groupe 1 : la forme neutre garde la finale en « u », ici ${last}.`);
+  const polite = POLITE_I.test(kana) ? 'い' : I[last]!;
+  if (base === 'dict') return make(root, last, `Groupe 1 : devant ます on dit ${polite}, la forme neutre finit par ${last}.`);
   if (base === 'a') {
-    if (kana === 'ある') return make('', '', `Exception : la négation de ある est simplement ない, donc ici ${tail}.`);
-    return make(root + A[last]!, '', `Groupe 1, ${FAMILY.a} : ${last} devient ${A[last]}${suffix}.${last === 'う' ? ' Attention : う donne わ, pas あ.' : ''}`);
+    if (kana === 'ある') return make('', '', `Exception : la négation de あります est simplement ない, donc ici ${tail}.`);
+    return make(root + A[last]!, '', `Groupe 1 : ${polite} devient ${A[last]}, puis on ajoute ${tail}.${last === 'う' ? ' Attention : わ, et pas あ.' : ''}`);
   }
-  if (base === 'i') {
-    if (POLITE_I.test(kana)) return make(`${root}い`, '', `Verbe de politesse : る devient い${suffix}.`);
-    return make(root + I[last]!, '', `Groupe 1, ${FAMILY.i} : ${last} devient ${I[last]}${suffix}.`);
-  }
+  if (base === 'i') return make(root + polite, '', form === 'masu' ? `Groupe 1 : ${last} devient ${polite} devant ます.` : `Groupe 1 : on garde la base de ます, en ${polite}, puis on ajoute ${added('')}.`);
   const iku = verb.jp.endsWith('行[い]く') || kana === 'いく';
   const [sound, te] = iku ? (['っ', 'て'] as const) : ONBIN[last]!;
   const start = base === 'te' ? te : past(te);
-  const why = iku ? `Exception : 行く fait 行っ${start}, pas 行い${start}` : `Groupe 1, ${FAMILY[base]} : ${last} devient ${sound} + ${start}`;
-  return make(root + sound, start, `${why}${suffix}.`);
+  const why = iku ? `Exception : いきます donne いっ${start}, pas いい${start}` : `Groupe 1 : on enlève ます, ${sound === polite ? `${polite} reste` : `${polite} devient ${sound}`} et on ajoute ${start}`;
+  return make(root + sound, start, `${why}${tail ? `, puis ${tail}` : ''}.`);
 }
 
-const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai'];
-/** ある décrit un état : ni proposition, ni envie, ni demande. いる ne se met pas en ています. */
+const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku'];
+/** États ou événements que l'on ne décide pas. */
+const NO_WILL = ['ある', 'できる', 'わかる', 'つかれる', 'しぬ'];
+/** Écarte les phrases absurdes : ni proposition, ni envie, ni demande pour ある ; pas de ています pour いる ; pas d'« aller aller ». */
 export function makesSense(verb: Verb, form: FormId): boolean {
   const kana = toKana(verb.jp);
-  if (verb.group === 'godan' && kana === 'ある') return !NEEDS_WILL.includes(form);
-  return !(verb.group === 'ichidan' && kana === 'いる' && form === 'teimasu');
+  if (NO_WILL.includes(kana)) return !NEEDS_WILL.includes(form);
+  if (kana === 'いる') return !['teimasu', 'nagara', 'niiku'].includes(form);
+  return !(form === 'niiku' && ['いく', 'くる', 'かえる'].includes(kana));
 }
 
 /** Cherche quelle forme l'élève a réellement construite. Accepte la notation avec ou sans furigana. */

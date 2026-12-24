@@ -12,8 +12,8 @@
    "summary": "Une même base, plusieurs terminaisons : dire son envie, demander, comprendre une interdiction, raconter.",
    "points": [
     "Un verbe = une base + une terminaison. On change la terminaison pour changer le sens.",
-    "La base en « i » sert à la politesse et à l’envie : 飲[の]みます, 飲[の]みたい.",
-    "La forme en TE sert à demander, permettre et interdire : 飲[の]んでください, 飲[の]んでもいいです, 飲[の]んではいけません.",
+    "La base en い sert à la politesse et à l’envie : 飲[の]みます, 飲[の]みたい.",
+    "La forme en て sert à demander, permettre et interdire : 飲[の]んでください, 飲[の]んでもいいです, 飲[の]んではいけません.",
     "Dans une phrase polie, le verbe se place à la fin."
    ],
    "vocab": [
@@ -153,7 +153,7 @@
      "id": "tai",
      "form": "tai",
      "title": "〜たい : dire son envie",
-     "summary": "Prends la base en « i » (celle de ます) et ajoute たい. Avec です, la phrase devient polie.",
+     "summary": "Prends la base en い (celle de ます) et ajoute たい. Avec です, la phrase devient polie.",
      "examples": [
       {
        "jp": "水[みず]を飲[の]みたいです。",
@@ -165,7 +165,7 @@
      "id": "tekudasai",
      "form": "tekudasai",
      "title": "〜てください : demander",
-     "summary": "Mets le verbe à la forme en TE et ajoute ください.",
+     "summary": "Mets le verbe à la forme en て et ajoute ください.",
      "examples": [
       {
        "jp": "ここで待[ま]ってください。",
@@ -177,7 +177,7 @@
      "id": "tewaikemasen",
      "form": "tewaikemasen",
      "title": "〜てはいけません : interdire",
-     "summary": "Forme en TE + はいけません. Le は se prononce « wa ». Son contraire est 〜てもいいです : c’est permis.",
+     "summary": "Forme en て + はいけません. Le は se prononce « わ ». Son contraire est 〜てもいいです : c’est permis.",
      "examples": [
       {
        "jp": "ここで写真[しゃしん]を撮[と]ってはいけません。",

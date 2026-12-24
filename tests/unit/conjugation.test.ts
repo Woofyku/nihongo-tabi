@@ -37,7 +37,7 @@ describe('exceptions', () => {
   it('する et ses composés', () => {
     expect(kana(v('する', 'suru'), 'masu')).toBe('します');
     expect(kana(v('勉強[べんきょう]する', 'suru'), 'te')).toBe('べんきょうして');
-    expect(toSurface(conjugate(v('勉強[べんきょう]する', 'suru'), 'tai').jp)).toBe('勉強したい');
+    expect(toSurface(conjugate(v('勉強[べんきょう]する', 'suru'), 'tai').jp)).toBe('勉強したいです');
   });
   it('来る change de lecture', () => {
     const kuru = v('来[く]る', 'kuru');
@@ -73,10 +73,11 @@ describe('toutes les formes', () => {
     const nomu = v('飲[の]む', 'godan');
     const table = Object.fromEntries(FORM_IDS.map((f) => [f, kana(nomu, f)]));
     expect(table).toEqual({
+      nagara: 'のみながら', niiku: 'のみに いきます',
       dictionary: 'のむ', masu: 'のみます', masen: 'のみません', mashita: 'のみました',
       masendeshita: 'のみませんでした', mashou: 'のみましょう', nai: 'のまない', ta: 'のんだ', nakatta: 'のまなかった',
       te: 'のんで', tekudasai: 'のんでください', teimasu: 'のんでいます', temoii: 'のんでもいいです',
-      tewaikemasen: 'のんではいけません', naidekudasai: 'のまないでください', tai: 'のみたい', takunai: 'のみたくない',
+      tewaikemasen: 'のんではいけません', naidekudasai: 'のまないでください', tai: 'のみたいです', takunai: 'のみたくないです',
     });
   });
   it('base + terminaison redonne toujours la forme, avec une règle expliquée', () => {

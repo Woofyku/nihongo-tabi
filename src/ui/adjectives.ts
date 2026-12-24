@@ -1,9 +1,7 @@
 import type { AppStore } from '../storage/store';
 import { ADJ_FORMS, ADJ_FORM_IDS, adjective, type AdjForm } from '../domain/adjectives';
 import { taught, type Entry } from '../domain/library';
-import { toKana } from '../domain/japanese';
 import type { VocabItem } from '../domain/pack';
-import { spoken, toRomaji } from '../domain/romaji';
 import { assembled, button, h, heading, icon, jp, mixed, type Child, type Screen } from './dom';
 import { sceneView } from './scene';
 
@@ -52,14 +50,13 @@ function gallery(store: AppStore, path: string): HTMLElement {
 }
 
 function sheet(store: AppStore, e: Adj): HTMLElement {
-  const v = e.item, romaji = store.save.settings.romaji, other = store.library.opposite(e);
+  const v = e.item, other = store.library.opposite(e);
   let form: AdjForm = 'desu';
-  const sound = (text: string): string => toRomaji(spoken(toKana(text.replace(' 〜', ''))));
   const result = h('div', { class: 'section center', 'aria-live': 'polite' });
   const grid = h('div', { class: 'forms' });
   function draw(): void {
     const c = adjective(v.jp, v.adj!, form);
-    result.replaceChildren(assembled(c.stem, c.ending, 'large'), romaji ? h('p', { class: 'hint' }, sound(c.jp)) : '', h('p', { class: 'rule' }, mixed(c.rule)));
+    result.replaceChildren(assembled(c.stem, c.ending, 'large'), h('p', { class: 'rule' }, mixed(c.rule)));
     grid.replaceChildren(...ADJ_FORM_IDS.map((f) => {
       const x = adjective(v.jp, v.adj!, f);
       const b = button('form', () => { form = f; draw(); }, h('span', { class: 'word' }, jp(x.stem, 'stem'), jp(x.ending, 'ending')), h('small', {}, ADJ_FORMS[f].label));
@@ -70,7 +67,7 @@ function sheet(store: AppStore, e: Adj): HTMLElement {
   draw();
   return h('main', { class: 'page' }, h('a', { class: 'back-link', href: '#adjectifs' }, icon('back'), 'Adjectifs'),
     h('section', { class: 'card hero' }, v.scene ? sceneView(v.scene) : null, h('h1', {}, jp(taught(v))), h('p', { class: 'meaning' }, h('strong', {}, v.fr), h('br'), h('span', { class: 'hint' }, mixed(`adjectif en ${v.adj === 'i' ? 'い' : 'な'}`))),
-      romaji ? h('p', { class: 'hint' }, sound(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null),
+      v.note ? h('p', { class: 'note' }, mixed(v.note)) : null),
     h('section', { class: 'card' }, h('h2', {}, 'Ses formes'), result, grid),
     other ? h('section', { class: 'section' }, h('h2', {}, 'Le contraire'), h('a', { class: 'card opposite', href: link(other) }, other.item.scene ? sceneView(other.item.scene) : null, h('span', {}, jp(taught(other.item)), french(other.item)))) : null,
     h('a', { class: 'link', href: `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));

@@ -1,111 +1,9 @@
 import type { ADJ_SCENES } from '../domain/pack';
 import type { Shape } from './dom';
+import { INK, HAIR, SKIN, WHITE, GREY, PALE, LIGHT, BLUE, DEEP, NAVY, LILAC, MAUVE, PEACH, RED, YELLOW, SAGE, GREEN, BROWN, DARK, f, l, c, e, t, box, back, ghost, star, heart, drop, snow, tune, cross, tick, sun, moon, across, upright, ground, face, person, hands, dog, car, front, pencil, shirt, tag, coins, tower, tv, house, paper, clock, tree, apple, books, bulb, weight, easel, cake, flower, stains, type S } from './brush';
 
 /** Un dessin original par adjectif. Cadre de 160 × 104, sol vers y = 92. Les contraires partagent la même mise en scène. */
 type Id = (typeof ADJ_SCENES)[number];
-type S = Shape[];
-
-const INK = '#23273a', HAIR = '#4a4058', SKIN = '#f7d5c0', WHITE = '#fff', GREY = '#c9ccda', PALE = '#e4e6f0', LIGHT = '#dde7ff', BLUE = '#c3d2fa', DEEP = '#9db1f0', NAVY = '#7484d8';
-const LILAC = '#bfa6e2', MAUVE = '#dccbf2', PEACH = '#f2a07e', RED = '#e0685f', YELLOW = '#f6cf6b', SAGE = '#bcd6b0', GREEN = '#8fb27c', BROWN = '#c4966f', DARK = '#3b4068';
-
-const f = (d: string, fill: string): Shape => ['path', { d, fill }];
-const l = (d: string, stroke: string, w = 3): Shape => ['path', { d, fill: 'none', stroke, 'stroke-width': String(w), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
-const c = (x: number, y: number, r: number, fill: string): Shape => ['circle', { cx: String(x), cy: String(y), r: String(r), fill }];
-const e = (x: number, y: number, rx: number, ry: number, fill: string): Shape => ['ellipse', { cx: String(x), cy: String(y), rx: String(rx), ry: String(ry), fill }];
-const t = (x: number, y: number, size: number, text: string, fill = INK): Shape => ['text', { x: String(x), y: String(y), 'font-size': String(size), 'font-weight': '600', 'text-anchor': 'middle', fill }, text];
-const box = (x: number, y: number, w: number, hgt: number, fill: string, r = 4): Shape =>
-  f(`M${x + r} ${y}h${w - 2 * r}q${r} 0 ${r} ${r}v${hgt - 2 * r}q0 ${r}-${r} ${r}h-${w - 2 * r}q-${r} 0-${r}-${r}v-${hgt - 2 * r}q0-${r} ${r}-${r}z`, fill);
-const back = (fill: string): Shape => f('M0 0h160v104H0z', fill);
-/** Élément de comparaison, estompé. */
-const ghost = (s: S): S => s.map(([tag, a, text]): Shape => {
-  const faded = { ...a, ...(a['stroke'] ? { stroke: '#d5d8e6' } : { fill: a['fill'] === WHITE ? '#f0f1f7' : '#e0e2ed' }) };
-  return text ? [tag, faded, text] : [tag, faded];
-});
-
-const star = (x: number, y: number, s = 7, fill = YELLOW): Shape => f(`M${x} ${y - s}q${s * 0.2} ${s * 0.8} ${s} ${s}q-${s * 0.8} ${s * 0.2}-${s} ${s}q-${s * 0.2}-${s * 0.8}-${s}-${s}q${s * 0.8}-${s * 0.2} ${s}-${s}z`, fill);
-const heart = (x: number, y: number, s = 6, fill = RED): Shape => f(`M${x} ${y + s}q-${s * 1.5}-${s}-${s * 1.3}-${s * 1.7}q${s * 0.5}-${s * 0.9} ${s * 1.3} 0q${s * 0.8}-${s * 0.9} ${s * 1.3} 0q${s * 0.2} ${s * 0.7}-${s * 1.3} ${s * 1.7}z`, fill);
-const drop = (x: number, y: number, s = 4, fill = '#7fb4e6'): Shape => f(`M${x} ${y - s * 1.4}q${s * 1.5} ${s * 1.8} 0 ${s * 2.4}q-${s * 1.5}-${s * 0.6} 0-${s * 2.4}z`, fill);
-const snow = (x: number, y: number, s = 5): Shape => l(`M${x - s} ${y}h${2 * s}M${x - s / 2} ${y - s * 0.87}l${s} ${s * 1.74}M${x + s / 2} ${y - s * 0.87}l-${s} ${s * 1.74}`, DEEP, 1.8);
-const tune = (x: number, y: number, fill = NAVY): S => [e(x, y, 3.6, 2.8, fill), l(`M${x + 3} ${y}v-12l6 3`, fill, 2)];
-const cross = (x: number, y: number, s: number, color = RED, w = 5): Shape => l(`M${x - s} ${y - s}l${2 * s} ${2 * s}M${x + s} ${y - s}l-${2 * s} ${2 * s}`, color, w);
-const tick = (x: number, y: number, s: number, color = GREEN, w = 5): Shape => l(`M${x - s} ${y}l${s * 0.75} ${s * 0.8} ${s * 1.3}-${s * 1.7}`, color, w);
-const sun = (x: number, y: number, r: number): S => [
-  l([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i * Math.PI) / 4, p = (k: number): string => `${(x + Math.cos(a) * r * k).toFixed(1)} ${(y + Math.sin(a) * r * k).toFixed(1)}`; return `M${p(1.4)}L${p(1.75)}`; }).join(''), YELLOW), c(x, y, r, YELLOW),
-];
-const moon = (x: number, y: number, r: number): Shape => f(`M${x} ${y - r}a${r} ${r} 0 1 0 ${r} ${r * 1.2}a${r * 0.85} ${r * 0.85} 0 0 1-${r}-${r * 1.2}z`, YELLOW);
-const across = (x1: number, x2: number, y: number, color = PEACH): Shape => l(`M${x1} ${y}H${x2}M${x1 + 6} ${y - 5}l-6 5 6 5M${x2 - 6} ${y - 5}l6 5-6 5`, color, 2.5);
-const upright = (x: number, y1: number, y2: number, color = PEACH): Shape => l(`M${x} ${y1}V${y2}M${x - 5} ${y1 + 6}l5-6 5 6M${x - 5} ${y2 - 6}l5 6 5-6`, color, 2.5);
-const ground = (color = SAGE): Shape => l('M8 94H152', color, 4);
-
-type Mood = 'smile' | 'laugh' | 'sad' | 'flat' | 'yuck' | 'sleep' | 'worry' | 'love' | 'cool' | 'wise';
-function face(x: number, y: number, r: number, mood: Mood, hair = true, skin = SKIN): S {
-  const w = Math.max(1.5, r * 0.13), ex = r * 0.38, ey = y + r * 0.02;
-  const dots: S = [c(x - ex, ey, r * 0.12, INK), c(x + ex, ey, r * 0.12, INK)];
-  const arcs = (k: number): Shape => l(`M${x - ex - r * 0.18} ${ey}q${r * 0.18}-${r * k} ${r * 0.36} 0M${x + ex - r * 0.18} ${ey}q${r * 0.18}-${r * k} ${r * 0.36} 0`.replaceAll('--', ' '), INK, w);
-  const mouth = (bend: number, wide = 0.36, my = 0.42): Shape => l(`M${x - r * wide} ${y + r * my}q${r * wide} ${r * bend} ${r * wide * 2} 0`, INK, w);
-  const brows = l(`M${x - ex - r * 0.2} ${ey - r * 0.22}l${r * 0.34}-${r * 0.14}M${x + ex + r * 0.2} ${ey - r * 0.22}l-${r * 0.34}-${r * 0.14}`, INK, w * 0.8);
-  const grin = f(`M${x - r * 0.4} ${y + r * 0.3}h${r * 0.8}q-${r * 0.05} ${r * 0.48}-${r * 0.4} ${r * 0.48}t-${r * 0.4}-${r * 0.48}z`, '#8d3b46');
-  const parts: Record<Mood, S> = {
-    smile: [...dots, mouth(0.38)], laugh: [arcs(0.34), grin], sad: [...dots, brows, mouth(-0.34, 0.3, 0.56)], flat: [...dots, mouth(0, 0.25, 0.46)],
-    yuck: [l(`M${x - ex - r * 0.16} ${ey - r * 0.14}l${r * 0.3} ${r * 0.14}-${r * 0.3} ${r * 0.14}M${x + ex + r * 0.16} ${ey - r * 0.14}l-${r * 0.3} ${r * 0.14} ${r * 0.3} ${r * 0.14}`, INK, w), mouth(-0.34, 0.32, 0.56)],
-    sleep: [arcs(-0.24), mouth(0.12, 0.14, 0.46)], worry: [...dots, brows, l(`M${x - r * 0.34} ${y + r * 0.5}q${r * 0.17}-${r * 0.24} ${r * 0.34} 0t${r * 0.34} 0`, INK, w)],
-    love: [heart(x - ex, ey, r * 0.2), heart(x + ex, ey, r * 0.2), grin], cool: [f(`M${x - r * 0.78} ${ey - r * 0.2}h${r * 1.56}l-${r * 0.12} ${r * 0.4}h-${r * 0.5}l-${r * 0.16}-${r * 0.28}-${r * 0.16} ${r * 0.28}h-${r * 0.5}z`, INK), mouth(0.3, 0.3, 0.46)],
-    wise: [...dots, ['circle', { cx: String(x - ex), cy: String(ey), r: String(r * 0.28), fill: 'none', stroke: INK, 'stroke-width': String(w * 0.8) }], ['circle', { cx: String(x + ex), cy: String(ey), r: String(r * 0.28), fill: 'none', stroke: INK, 'stroke-width': String(w * 0.8) }], l(`M${x - r * 0.1} ${ey}h${r * 0.2}`, INK, w * 0.8), mouth(0.1, 0.24, 0.52)],
-  };
-  return [c(x, y, r, skin), ...(hair ? [f(`M${x - r} ${y}a${r} ${r} 0 0 1 ${2 * r} 0q-${r * 0.3}-${r * 0.5}-${r}-${r * 0.5}t-${r} ${r * 0.5}z`, HAIR)] : []), ...parts[mood]];
-}
-/** Personnage debout ; `y` est le centre de la tête, `arms` un tracé libre. */
-const person = (x: number, y: number, color: string, mood: Mood, arms = '', legs = false, skin = SKIN): S => [
-  ...(legs ? [l(`M${x - 6} ${y + 36}V${y + 50}M${x + 6} ${y + 36}V${y + 50}`, HAIR, 6)] : []),
-  f(`M${x - 14} ${y + 40}v-14a14 14 0 0 1 28 0v14z`, color), ...(arms ? [l(arms, color, 7)] : []), ...face(x, y, 12, mood, true, skin),
-];
-const hands = (...at: [number, number][]): S => at.map(([x, y]) => c(x, y, 4, SKIN));
-
-const dog = (x: number, y: number, k: number): S => [
-  l(`M${x + 14 * k} ${y - 10 * k}q${14 * k}-${2 * k} ${12 * k}-${14 * k}`, '#b98055', 6 * k), e(x, y - 19 * k, 17 * k, 19 * k, '#d9a679'), e(x - 9 * k, y - 4 * k, 8 * k, 4.5 * k, '#fbe9d8'), e(x + 9 * k, y - 4 * k, 8 * k, 4.5 * k, '#fbe9d8'),
-  c(x, y - 48 * k, 17 * k, '#d9a679'), e(x - 17 * k, y - 45 * k, 6 * k, 13 * k, '#b98055'), e(x + 17 * k, y - 45 * k, 6 * k, 13 * k, '#b98055'), e(x, y - 42 * k, 9 * k, 7 * k, '#fbe9d8'),
-  e(x, y - 45 * k, 3.2 * k, 2.4 * k, INK), c(x - 7 * k, y - 52 * k, 2 * k, INK), c(x + 7 * k, y - 52 * k, 2 * k, INK),
-];
-const car = (color: string): S => [
-  f('M24 78v-15q0-7 8-8l16-3 13-18q3-4 9-4h28q6 0 10 5l13 17 11 3q8 2 8 10v13z', color), f('M58 51l9-13q2-3 6-3h9v16zM88 35h9q4 0 6 3l10 13h-25z', LIGHT),
-  c(52, 79, 12, INK), c(52, 79, 5, GREY), c(114, 79, 12, INK), c(114, 79, 5, GREY),
-];
-const front = (x: number, y: number, k: number, color = PEACH): S => [
-  f(`M${x - 12 * k} ${y - 14 * k}l${4 * k}-${11 * k}h${16 * k}l${4 * k} ${11 * k}z`, LIGHT), box(x - 16 * k, y - 15 * k, 32 * k, 13 * k, color, 4 * k),
-  c(x - 10 * k, y - 9 * k, 2.5 * k, '#fff3c4'), c(x + 10 * k, y - 9 * k, 2.5 * k, '#fff3c4'), box(x - 14 * k, y - 3 * k, 7 * k, 5 * k, INK, 1.5 * k), box(x + 7 * k, y - 3 * k, 7 * k, 5 * k, INK, 1.5 * k),
-];
-const pencil = (x: number, y: number, w: number): S => [
-  box(x, y, 14, 18, PEACH, 3), f(`M${x + 8} ${y}h${w - 28}v18h-${w - 28}z`, YELLOW), f(`M${x + 8} ${y + 6}h${w - 28}v6h-${w - 28}z`, '#eabb4c'), f(`M${x + w - 20} ${y}l20 9-20 9z`, SKIN), f(`M${x + w - 7} ${y + 6}l7 3-7 3z`, INK),
-];
-const shirt = (x: number, y: number, color: string): S => [f(`M${x - 14} ${y}l-20 10 8 17 9-4v32h34v-32l9 4 8-17-20-10q-14 9-28 0z`, color), l(`M${x - 14} ${y}q14 9 28 0`, WHITE, 2.5)];
-const tag = (x: number, y: number, text: string, color: string): S => { const w = text.length * 8 + 14; return [box(x - w / 2, y, w, 22, WHITE, 6), c(x - w / 2 + 6, y + 11, 2, GREY), t(x + 3, y + 16, 13, text, color)]; };
-const coins = (x: number, y: number, n: number): S => Array.from({ length: n }, (_, i) => [e(x, y - i * 7, 13, 5, '#dcae45'), e(x, y - i * 7 - 3, 13, 5, YELLOW)]).flat();
-const tower = (x: number, hgt: number, color: string): S => [
-  box(x, 94 - hgt, 38, hgt, color, 3), ...Array.from({ length: Math.floor((hgt - 14) / 13) }, (_, i) => f(`M${x + 6} ${102 - hgt + i * 13}h7v7h-7zM${x + 16} ${102 - hgt + i * 13}h7v7h-7zM${x + 26} ${102 - hgt + i * 13}h7v7h-7z`, WHITE)), f(`M${x + 14} 84h10v10h-10z`, DARK),
-];
-const tv = (fun: boolean): S => [
-  l('M36 16l12 12 14-14', GREY, 3), box(12, 26, 76, 54, NAVY, 9), box(18, 32, 64, 42, fun ? '#fff3cf' : PALE, 6), l('M32 84h36', NAVY, 5),
-  ...(fun ? [...face(50, 54, 15, 'laugh', false, PEACH), c(50, 53, 3.5, RED), star(28, 42, 5, NAVY), star(73, 64, 5, NAVY)] : [l('M28 46h44M28 54h44M28 62h26', GREY, 3)]),
-];
-const house = (x: number, y: number, k: number): S => [f(`M${x - 24 * k} ${y}v-${34 * k}h${48 * k}v${34 * k}z`, BLUE), f(`M${x - 31 * k} ${y - 32 * k}l${31 * k}-${25 * k} ${31 * k} ${25 * k}z`, NAVY), f(`M${x - 7 * k} ${y}v-${19 * k}h${14 * k}v${19 * k}z`, WHITE)];
-const paper = (mark: string, color: string): S => [f('M46 8h68v88h-68z', WHITE), l('M46 8h68v88h-68z', GREY, 2), t(80, 34, 24, mark, color), l('M56 50h32M56 63h32M56 76h32', GREY, 3)];
-const clock = (x: number, y: number, r: number, hour: number): S => {
-  const a = ((hour * 30 - 90) * Math.PI) / 180;
-  return [c(x - r * 0.7, y - r * 0.85, r * 0.3, PEACH), c(x + r * 0.7, y - r * 0.85, r * 0.3, PEACH), l(`M${x - r * 0.6} ${y + r * 0.9}l-5 6M${x + r * 0.6} ${y + r * 0.9}l5 6`, PEACH, 4), c(x, y, r, PEACH), c(x, y, r * 0.82, WHITE),
-    l(`M${x} ${y}V${y - r * 0.6}`, INK, 3), l(`M${x} ${y}L${(x + Math.cos(a) * r * 0.42).toFixed(1)} ${(y + Math.sin(a) * r * 0.42).toFixed(1)}`, INK, 4), c(x, y, 2.5, INK)];
-};
-const tree = (x: number, w: number): S => [f(`M${x - w / 2} 94q${w * 0.2}-20 ${w * 0.08}-46h${w * 0.84}q-${w * 0.12} 26 ${w * 0.08} 46z`, BROWN), c(x - 16, 36, 17, GREEN), c(x + 16, 36, 17, GREEN), c(x, 26, 20, '#a3c491')];
-const apple = (x: number, y: number, k: number): S => [f(`M${x} ${y - 8 * k}q-${12 * k}-${7 * k}-${15 * k} ${5 * k}q0 ${17 * k} ${11 * k} ${18 * k}l${4 * k}-${2 * k} ${4 * k} ${2 * k}q${11 * k}-${1 * k} ${11 * k}-${18 * k}q-${3 * k}-${12 * k}-${15 * k}-${5 * k}z`, RED), l(`M${x} ${y - 8 * k}q0-${7 * k} ${4 * k}-${9 * k}`, BROWN, 2.5 * k)];
-const books = (x: number, y: number, thick: number, color: string): S => [box(x, y - thick, 58, thick, color, 3), f(`M${x + 6} ${y - thick + 3}h52v${thick - 6}h-52z`, WHITE), ...(thick > 14 ? [l(Array.from({ length: Math.floor((thick - 8) / 5) }, (_, i) => `M${x + 10} ${y - thick + 7 + i * 5}h44`).join(''), PALE, 1.5)] : [])];
-const bulb = (on: boolean): S => [...(on ? [l('M80 6V0M46 20l-7-7M114 20l7-7M34 50h-11M126 50h11M48 78l-7 6M112 78l7 6', YELLOW, 4)] : []), f('M80 16a30 30 0 0 0-17 55q3 3 3 9h28q0-6 3-9a30 30 0 0 0-17-55z', on ? '#ffe08a' : '#565c86'), box(67, 82, 26, 13, on ? GREY : '#6d739d', 4), l('M72 52l5 8 6-10 5 9', on ? '#d99a2b' : '#7c82ab', 2.5)];
-const weight = (x: number, y: number, k: number, text: string): S => [l(`M${x - 9 * k} ${y - 36 * k}q${9 * k}-${17 * k} ${18 * k} 0`, DARK, 6 * k), f(`M${x - 17 * k} ${y - 36 * k}h${34 * k}l${9 * k} ${36 * k}h-${52 * k}z`, DARK), t(x, y - 12 * k, 13 * k, text, WHITE)];
-const easel = (good: boolean): S => [l('M84 94l12-30M132 94l-12-30M108 12v12', BROWN, 4), box(82, 18, 52, 50, WHITE, 3), l('M82 18h52v50h-52z', BROWN, 2.5),
-  ...(good ? [l('M108 62V44', GREEN, 3), f('M108 56q10-1 11-9q-9 0-11 9z', GREEN), ...[0, 1, 2, 3, 4].map((i) => c(108 + 8 * Math.cos(i * 1.257 - 1.57), 35 + 8 * Math.sin(i * 1.257 - 1.57), 5.5, PEACH)), c(108, 35, 4.5, YELLOW), star(146, 18)] : [l('M90 58q4-34 12-14t9-8 4 18-14 2 20-22', NAVY, 2.5), l('M90 28h9M116 60l8-5', RED, 2.5)])];
-const cake = (x: number, y: number): S => [f(`M${x - 18} ${y}v-18h36v18z`, '#fbe3b5'), f(`M${x - 18} ${y - 12}h36v5h-36z`, PEACH), f(`M${x - 18} ${y - 18}q0-6 6-6h24q6 0 6 6z`, WHITE), c(x, y - 27, 5, RED), e(x, y + 2, 26, 3, GREY)];
-const flower = (x: number, y: number, color = PEACH): S => [l(`M${x} ${y}V${y + 26}`, GREEN, 3), f(`M${x} ${y + 20}q10-1 11-9q-10 0-11 9z`, GREEN), ...[0, 1, 2, 3, 4].map((i) => c(x + 6 * Math.cos(i * 1.257 - 1.57), y + 6 * Math.sin(i * 1.257 - 1.57), 4.2, color)), c(x, y, 3.5, YELLOW)];
-const flag = (x: number, y: number, text: string, color: string): S => [c(x, y, 13, color), t(x, y + 5, 14, text, WHITE)];
-const stains: S = [e(70, 52, 8, 6, BROWN), e(88, 66, 6, 7, '#a8794f'), e(78, 40, 4, 3, '#a8794f'), l('M44 22q-5-5 0-10t0-10M112 22q5-5 0-10t0-10', '#b9b06a', 2.5), ...[[126, 40], [34, 50], [122, 78]].flatMap(([x, y]): S => [e(x! - 4, y! - 4, 4, 2.5, GREY), e(x! + 4, y! - 4, 4, 2.5, GREY), c(x!, y!, 3, INK)])];
-
 const DRAWINGS: Record<Id, () => S> = {
   ookii: () => [ground(), ...ghost(dog(128, 93, 0.45)), ...dog(62, 93, 1.28)],
   chiisai: () => [ground(), ...ghost(dog(62, 93, 1.28)), ...dog(128, 93, 0.45)],
@@ -125,8 +23,8 @@ const DRAWINGS: Record<Id, () => S> = {
   yasui: () => [...shirt(54, 28, LILAC), ...tag(54, 4, '¥100', GREEN), ...coins(118, 92, 1)],
   takai2: () => [ground(), ...ghost(tower(104, 32, NAVY)), ...tower(40, 86, NAVY), upright(24, 9, 93)],
   hikui: () => [ground(), ...ghost(tower(40, 86, NAVY)), ...tower(104, 32, NAVY), upright(152, 63, 93)],
-  omoshiroi: () => [...tv(true), ...person(122, 54, SAGE, 'laugh', 'M112 84l-10-8'), t(140, 32, 13, 'ha', PEACH), t(106, 28, 11, 'ha', PEACH)],
-  tsumaranai: () => [...tv(false), ...person(122, 56, SAGE, 'sleep'), t(140, 40, 15, 'z', DEEP), t(149, 26, 12, 'z', DEEP)],
+  omoshiroi: () => [...tv(true), ...person(122, 54, SAGE, 'laugh', 'M112 84l-10-8'), t(140, 34, 12, 'はは', PEACH), t(108, 26, 10, 'は', PEACH)],
+  tsumaranai: () => [...tv(false), ...person(122, 56, SAGE, 'sleep'), t(134, 34, 12, 'ふあ…', DEEP)],
   oishii: () => [...face(80, 40, 29, 'laugh'), c(60, 50, 5, '#f4b7a4'), c(100, 50, 5, '#f4b7a4'), f('M44 76h72q-4 22-36 22t-36-22z', NAVY), e(80, 76, 36, 6, WHITE), heart(28, 30, 7), heart(132, 24, 9), heart(138, 56, 5)],
   mazui: () => [...face(80, 40, 29, 'yuck', true, '#d5dfae'), f('M44 76h72q-4 22-36 22t-36-22z', NAVY), e(80, 76, 36, 6, '#9a8fb0'), c(68, 74, 3, '#7b6f94'), c(90, 76, 4, '#7b6f94'), l('M26 60q-6-8 0-15t0-15M134 60q6-8 0-15t0-15', '#a9b26a', 3)],
   tooi: () => [f('M0 58h160v46H0z', '#e3efdc'), f('M28 104q50-22 92-46h8q-24 26-44 46z', PALE), ...house(126, 58, 0.36), ...person(34, 46, PEACH, 'smile'), l('M52 74L112 54', PEACH, 2.5), t(84, 48, 12, '10 km', INK)],
@@ -162,13 +60,13 @@ const DRAWINGS: Record<Id, () => S> = {
   ooi: () => [0, 1, 2].flatMap((r) => [0, 1, 2, 3, 4].flatMap((k) => apple(24 + k * 28, 20 + r * 31, 0.85))),
   sukunai: () => [0, 1, 2].flatMap((r) => [0, 1, 2, 3, 4].flatMap((k) => (r === 1 && k === 2 ? apple(80, 51, 0.85) : ghost(apple(24 + k * 28, 20 + r * 31, 0.85))))),
   katai: () => [ground(GREY), f('M22 92l6-26 22-16 28 4 20 18 4 20z', '#a9adbf'), f('M28 66l22-16 28 4-18 12z', '#c3c7d5'), l('M92 60l42-34', BROWN, 7), f('M74 40l18-14 16 22-18 13z', DARK), l('M70 32l-6-8M80 24l-2-10M62 42l-10-4', YELLOW, 3.5)],
-  yawarakai: () => [ground(GREY), f('M18 66q-4-10 8-8 14 2 26 12t28 10 28-10 26-12q12-2 8 8-4 14 0 22-54 10-124 0 4-8 0-22z', LILAC), c(80, 52, 24, PEACH), c(72, 48, 2, INK), c(88, 48, 2, INK), l('M74 57q6 5 12 0', INK, 2), l('M34 48v-14M28 40l6-6 6 6M126 48v-14M120 40l6-6 6 6', MAUVE, 3)],
+  yawarakai: () => [ground(GREY), f('M20 60q-8-12 10-12 22 0 34 14 16 10 32 0 12-14 34-14 18 0 10 12-6 16 0 28 4 6-8 6H28q-12 0-8-6 6-12 0-28z', MAUVE), f('M20 88q4 6 8 6h104q8 0 8-6-60 8-120 0z', LILAC), l('M112 14L86 50', SKIN, 12), c(86, 50, 6, SKIN), l('M126 0L112 14', NAVY, 16), l('M66 44q-8 2-12-4M104 50q8 2 12-4', PEACH, 3)],
   usui: () => [ground(GREY), ...books(14, 92, 9, PEACH), l('M43 54v18M37 66l6 7 6-7', PEACH, 3), ...ghost(books(92, 92, 56, NAVY))],
   atsui3: () => [ground(GREY), ...ghost(books(14, 92, 9, PEACH)), ...books(92, 92, 56, NAVY), upright(82, 37, 91)],
-  shizuka: () => [back('#4b5182'), moon(80, 24, 13), star(30, 20, 5), star(122, 16, 4), star(140, 40, 5), star(52, 36, 3), f('M0 90h160v14H0z', DARK), ...house(42, 90, 0.95), ...house(116, 90, 0.95), t(66, 46, 11, 'z', LIGHT), t(74, 56, 9, 'z', LIGHT)],
+  shizuka: () => [back('#4b5182'), moon(80, 24, 13), star(30, 20, 5), star(122, 16, 4), star(140, 40, 5), star(52, 36, 3), f('M0 90h160v14H0z', DARK), ...house(42, 90, 0.95), ...house(116, 90, 0.95), t(80, 50, 10, 'しーん', LIGHT)],
   nigiyaka: () => [back('#fbeadf'), l('M0 12q80 16 160 0', BROWN, 2), ...[20, 52, 84, 116, 146].flatMap((x, i): S => [e(x, 27, 9, 11, i % 2 ? YELLOW : RED), l(`M${x - 7} 24h14M${x - 7} 30h14`, WHITE, 1.2)]), ...[[22, 72, SKIN], [54, 66, '#eec3a4'], [86, 72, SKIN], [118, 66, '#eec3a4'], [144, 74, SKIN]].flatMap(([x, y, s], i) => [f(`M${Number(x) - 14} 104v-8a14 14 0 0 1 28 0v8z`, [NAVY, GREEN, LILAC, PEACH, NAVY][i]!), ...face(Number(x), Number(y), 13, 'laugh', true, String(s))]), ...tune(38, 50), ...tune(102, 52, RED), ...tune(68, 48, GREEN)],
-  kantan: () => [...flag(24, 52, 'A', NAVY), l('M44 52H112M104 44l9 8-9 8', PEACH, 5), ...flag(136, 52, 'B', GREEN), star(80, 28, 8)],
-  fukuzatsu: () => [...flag(18, 52, 'A', NAVY), l('M34 52C50 0 62 0 60 40S30 100 62 90 96 20 78 14 40 60 66 72 118 60 104 30 60 30 84 56 104 94 112 66', PEACH, 3.5), l('M104 70l9-6 4 10', PEACH, 3.5), ...flag(142, 52, 'B', GREEN), t(142, 88, 20, '?', INK)],
+  kantan: () => [ground(), ...person(26, 46, NAVY, 'smile', '', true), l('M50 70H104M95 61l10 9-10 9', PEACH, 5), ...house(134, 94, 0.75), star(78, 40, 8)],
+  fukuzatsu: () => [ground(), ...person(24, 46, NAVY, 'worry', '', true), l('M42 66C56 6 72 8 66 44S46 92 72 84 100 22 84 18 52 62 74 72 114 60 102 34 74 36 90 58 100 80 108 72', PEACH, 3.5), l('M99 74l10-3 2 9', PEACH, 3.5), ...house(136, 94, 0.62), t(134, 40, 20, '？', INK)],
   kirei: () => [l('M80 22v-6q0-6 7-5', GREY, 3), ...shirt(80, 26, '#a9d5e8'), star(34, 32, 11), star(130, 26, 12), star(128, 76, 8), star(40, 80, 7), l('M72 46v24', WHITE, 4)],
   kitanai: () => [l('M80 22v-6q0-6 7-5', GREY, 3), ...shirt(80, 26, '#cfd0c2'), ...stains],
   benri: () => [box(80, 24, 62, 70, WHITE, 8), l('M88 24h46q8 0 8 8v54q0 8-8 8H88q-8 0-8-8V32q0-8 8-8zM80 40h62', GREY, 2.5), c(92, 32, 3, GREEN), c(102, 32, 3, PEACH), c(111, 67, 20, DEEP), c(111, 67, 15, LIGHT), l('M100 70q6-7 11 0t11 0', '#6fa9dc', 3), ...person(38, 44, PEACH, 'laugh', 'M28 72l-10-12M48 72l14-8'), ...tune(18, 28), ...tune(62, 26), c(128, 14, 4, LIGHT), c(118, 10, 2.5, LIGHT)],
@@ -187,7 +85,7 @@ const DRAWINGS: Record<Id, () => S> = {
   hen: () => [ground(), l('M66 66v22h-8M88 66v22h-8', PEACH, 4), f('M22 50q30-34 78-10l24-18q-2 16-6 26 6 12 6 26l-24-14q-48 22-78-10z', NAVY), c(48, 42, 7, WHITE), c(47, 42, 3, INK), l('M30 56q8 4 14-1', INK, 2), f('M66 26l12-14 8 16z', DEEP), box(40, 12, 22, 14, DARK, 3), box(34, 24, 34, 4, DARK, 2), t(136, 34, 26, '?', PEACH)],
   shiawase: () => [...person(56, 56, NAVY, 'laugh', 'M68 82l12-4'), ...person(104, 56, PEACH, 'laugh', 'M92 82l-12-4'), heart(80, 26, 13), ...[[22, 32], [134, 26]].flatMap(([x, y]): S => [l(`M${x} ${y! + 4}q2 10 8 14`, GREEN, 2.5), c(x! - 5, y! - 4, 6, GREEN), c(x! + 5, y! - 4, 6, GREEN), c(x! - 5, y! + 5, 6, GREEN), c(x! + 5, y! + 5, 6, GREEN)])],
   joubu: () => [f('M0 104V58h160v46h-26q-4-32-32-32h-44q-28 0-32 32z', '#a9adbf'), l('M0 70h22M8 84h12M138 70h22M140 84h12M50 65h20M90 65h20', '#8d92a8', 2), f('M0 52h160v7H0z', '#8d92a8'), box(34, 20, 58, 26, NAVY, 3), f('M94 26h16l12 11v9H94z', PEACH), f('M98 29h10l6 7h-16z', LIGHT), c(50, 47, 6, INK), c(76, 47, 6, INK), c(108, 47, 6, INK), t(63, 38, 13, '10 t', WHITE)],
-  teinei: () => [ground(GREY), l('M100 58v32M110 58v32', HAIR, 7), f('M114 64H94q-4 0-7-5L64 48q-4-8 5-12 30-2 42 16 6 6 3 12z', NAVY), l('M76 50l12 24', NAVY, 7), ...hands([89, 77]), c(54, 46, 13, SKIN), f('M42 41q8-12 22-6 6 6 2 18-10-12-24-12z', HAIR), l('M47 51q3 2 5-1', INK, 2), l('M50 56l5 2', INK, 2), l('M30 66q-8-12 0-26M20 70q-11-18 0-36', DEEP, 2.5)],
+  teinei: () => [ground(GREY), l('M100 58v32M110 58v32', HAIR, 7), f('M114 64H94q-4 0-7-5L64 48q-4-8 5-12 30-2 42 16 6 6 3 12z', NAVY), l('M76 50l12 24', NAVY, 7), ...hands([89, 77]), c(52, 50, 13, SKIN), f('M46 38q14-6 20 6 3 10-2 16-4-2-5-8-12 0-19-10 2-3 6-4z', HAIR), l('M43 55q3 2 5-1M47 60l4 1', INK, 2), l('M30 66q-8-12 0-26M20 70q-11-18 0-36', DEEP, 2.5)],
   anzen: () => [f('M24 74q0-40 40-42t42 42z', YELLOW), f('M56 32q8-4 18 0v26H56z', '#e2b23f'), box(14, 72, 104, 10, '#e2b23f', 5), f('M128 20q12 0 20-7 6 34-20 48-26-14-20-48 8 7 20 7z', GREEN), tick(127, 34, 8, WHITE, 4)],
   kiken: () => [f('M80 8q5 0 8 5l42 72q4 9-6 9H36q-10 0-6-9l42-72q3-5 8-5z', YELLOW), l('M80 34v28', INK, 8), c(80, 78, 5, INK), l('M22 26l8 8M138 26l-8 8M14 52l10 3M146 52l-10 3', RED, 4)],
   hansamu: () => [f('M36 104q2-34 44-34t44 34z', DARK), f('M66 70h28l-14 30z', WHITE), f('M76 72h8l3 20-7 8-7-8z', RED), ...face(80, 42, 26, 'smile'), f('M54 38q-2-28 28-28 26 2 24 28-6-12-14-14-20 6-32 2-4 4-6 12z', HAIR), star(30, 30, 11), star(132, 28, 12), star(128, 66, 7)],
@@ -197,6 +95,8 @@ const DRAWINGS: Record<Id, () => S> = {
   suteki: () => [f('M66 14l4 14h20l4-14 8 4-6 26 24 46q-40 14-80 0l24-46-6-26z', LILAC), f('M64 40h32v7H64z', '#8f6cc4'), heart(80, 70, 8, WHITE), star(28, 26, 11), star(134, 34, 12), star(24, 74, 7), star(140, 78, 7)],
   tokui: () => [l('M62 8l18 32L98 8', RED, 10), l('M62 8l18 32L98 8', '#f0a39c', 3), c(80, 66, 28, YELLOW), c(80, 66, 21, '#fbe3a0'), t(80, 76, 28, '1', '#b07f1c'), star(28, 40, 9), star(132, 42, 10), star(34, 80, 6), star(128, 84, 6)],
   kakkoii: () => [f('M36 104q2-34 44-34t44 34z', '#2b2d3c'), f('M66 70h28l-14 34z', WHITE), l('M66 71l10 26M94 71L84 97', GREY, 3), ...face(80, 42, 26, 'cool'), f('M54 36Q46 8 82 10q34-4 24 28-4-14-12-14-12 6-26 0-8 2-14 12z', HAIR), star(28, 34, 8, DEEP), star(134, 30, 9, DEEP), l('M20 72h12M128 72h12', DEEP, 3)],
+  itai: () => [f('M44 104q2-30 36-30t36 30z', NAVY), ...face(80, 48, 26, 'yuck'), box(58, 26, 26, 11, '#f3e3c8', 4), l('M112 22l10-14 2 12 10-10M118 40h14M44 26L32 16M40 40H26', RED, 4)],
+  hoshii: () => [...person(36, 58, NAVY, 'love'), c(58, 40, 4, WHITE), c(66, 32, 6, WHITE), box(74, 8, 82, 58, WHITE, 24), f('M88 48v-7q0-5 5-5l8-2 7-10q2-2 5-2h16q4 0 6 3l7 10 6 2q5 1 5 6v5z', RED), c(102, 49, 6, INK), c(138, 49, 6, INK), heart(64, 84, 6), heart(82, 76, 4)],
 };
 function clockHint(x: number, y: number): Shape { return l(`M${x - 11} ${y}a11 11 0 1 0 22 0a11 11 0 1 0-22 0M${x} ${y - 6}v6l4 3`, DEEP, 2.5); }
 

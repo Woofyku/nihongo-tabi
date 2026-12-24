@@ -1,7 +1,5 @@
 import type { AppStore } from '../storage/store';
 import { changesSound } from '../domain/counters';
-import { spoken, toRomaji } from '../domain/romaji';
-import { toKana } from '../domain/japanese';
 import { button, h, heading, jp, mixed, type Screen } from './dom';
 
 /** Tous les classificateurs des leçons. `#compter/<lot>/<leçon>/<id>` en ouvre un. */
@@ -12,7 +10,6 @@ export function countersScreen(store: AppStore): Screen {
   if (!store.library.get(key)) key = all[0]!.key;
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Classificateur' });
   const body = h('div', { class: 'section', 'aria-live': 'polite' });
-  const romaji = store.save.settings.romaji;
 
   function draw(): void {
     chips.replaceChildren(...all.map((e) => {
@@ -24,7 +21,7 @@ export function countersScreen(store: AppStore): Screen {
     const odd = c.forms.some((f) => changesSound(c, f));
     body.replaceChildren(
       h('section', { class: 'card' }, h('h2', {}, jp(c.jp, 'big')), h('p', {}, h('strong', {}, c.fr)), c.note ? h('p', {}, mixed(c.note)) : null,
-        h('div', { class: 'tally' }, ...c.forms.map((f) => h('div', { class: changesSound(c, f) ? 'odd' : '' }, h('strong', {}, f.n), h('span', {}, jp(f.jp), romaji && h('small', {}, h('br'), toRomaji(spoken(toKana(f.jp)))))))),
+        h('div', { class: 'tally' }, ...c.forms.map((f) => h('div', { class: changesSound(c, f) ? 'odd' : '' }, h('strong', {}, f.n), h('span', {}, jp(f.jp))))),
         odd ? h('p', { class: 'hint' }, h('span', { class: 'swatch' }), 'La prononciation change.') : null,
         c.ask ? h('p', {}, 'Combien ? ', jp(c.ask)) : null,
         ...(c.examples ?? []).map((x) => h('p', { class: 'example' }, jp(x.jp), h('span', {}, x.fr)))),

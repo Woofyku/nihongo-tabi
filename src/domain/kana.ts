@@ -1,5 +1,4 @@
 import { shuffle, type Choice, type Rng } from './exercises';
-import { toRomaji } from './romaji';
 
 const rows = (s: string): string[][] => s.trim().split('\n').map((r) => r.trim().split(' ').map((k) => (k === '-' ? '' : k)));
 
@@ -25,8 +24,9 @@ export const EXTENDED = 'ウィ ウェ ウォ シェ チェ ジェ ツァ ツェ
 
 export type KanaSet = 'hiragana' | 'katakana';
 export const toKatakana = (s: string): string => s.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
-/** を s'écrit « wo » dans les tableaux, même s'il se prononce « o ». */
-export const kanaRomaji = (k: string): string => (k === 'を' || k === 'ヲ' ? 'wo' : toRomaji(k));
+export const toHiragana = (s: string): string => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/** Le même son dans l'autre écriture : c'est la seule aide à la lecture du site. */
+export const otherScript = (s: string): string => (/[\u30a1-\u30f6]/.test(s) ? toHiragana(s) : toKatakana(s));
 
 export function kanaPool(set: KanaSet): string[] {
   const all = [...BASIC, ...VOICED].flat().filter((k) => k && k !== 'を');
@@ -36,10 +36,14 @@ export function kanaPool(set: KanaSet): string[] {
 const GROUPS = 'さきち はほけ ぬめ ねれわ るろ うつ いりこ あお たな くへ シツ ソンリ クケタ ウワフ アマ コユロ チテ ナメ スヌ ルレ セヤ'.split(' ');
 export const lookalikes = (k: string): string[] => GROUPS.flatMap((g) => (g.includes(k) ? [...g].filter((x) => x !== k) : []));
 
+/** Lire un katakana, ou retrouver celui d'un hiragana. */
 export function makeKanaQuiz(kana: string, set: KanaSet, rng: Rng): Choice {
-  const answer = toRomaji(kana);
-  const alike = lookalikes(kana);
-  const options = [...new Set([answer, ...shuffle(alike, rng), ...shuffle(kanaPool(set), rng)].map((k) => toRomaji(k)))].slice(0, 4);
-  const warn = alike.length ? ` À ne pas confondre avec ${alike.map((k) => `${k} (${toRomaji(k)})`).join(', ')}.` : '';
-  return { ask: 'Comment se lit ce signe ?', prompt: kana, options: shuffle(options, rng), answer, explain: `${kana} se lit « ${answer} ».${warn}` };
+  const answer = otherScript(kana);
+  // Les pièges viennent du signe montré et du signe cherché.
+  const alike = [...new Set([...lookalikes(kana).map(otherScript), ...lookalikes(answer)])].filter((k) => k !== answer);
+  const pool = kanaPool(set).map(otherScript);
+  const options = [...new Set([answer, ...shuffle(alike.filter((k) => pool.includes(k)), rng), ...shuffle(pool, rng)])].slice(0, 4);
+  const near = lookalikes(set === 'katakana' ? kana : answer);
+  const warn = near.length ? ` À ne pas confondre avec ${near.map((k) => `${k} (${otherScript(k)})`).join(', ')}.` : '';
+  return { ask: set === 'katakana' ? 'Comment se lit ce katakana ?' : 'Quel est le katakana de ce signe ?', prompt: kana, options: shuffle(options, rng), answer, explain: `${kana} et ${answer} : le même son.${warn}` };
 }

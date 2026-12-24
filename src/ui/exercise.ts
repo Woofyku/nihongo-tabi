@@ -2,6 +2,7 @@ import { FORMS, type FormId, type Verb } from '../domain/conjugation';
 import { checkChoice, checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder, makeParticle, type Choice, type Result, type Rng, type Sentence } from '../domain/exercises';
 import { toSurface } from '../domain/japanese';
 import { button, h, jp, label, mixed } from './dom';
+import { clockView } from './clock';
 import { sceneView } from './scene';
 
 export type Exercise =
@@ -52,8 +53,8 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
         ready(stem !== null && ending !== null);
       };
       body.replaceChildren(
-        h('p', { class: 'ask' }, `Construis : ${FORMS[ex.form].label}`),
-        h('p', { class: 'hint' }, jp(ex.shown), ` ${ex.fr} → ${FORMS[ex.form].label}`),
+        h('p', { class: 'ask' }, mixed(`Construis : ${FORMS[ex.form].label}`)),
+        h('p', { class: 'hint' }, jp(ex.shown), mixed(` ${ex.fr} → ${FORMS[ex.form].label}`)),
         h('div', { class: 'assembly' }, slotA, slotB),
         h('h3', {}, 'Base'), choices('Base', c.stems, (v) => { stem = v; update(); }, 'stem'),
         h('h3', {}, 'Terminaison'), choices('Terminaison', c.endings, (v) => { ending = v; update(); }, 'ending'),
@@ -62,7 +63,7 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
     } else if (ex.type === 'choice') {
       const c = ex.choice;
       let picked = '';
-      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.scene ? sceneView(c.scene) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
+      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
         choices('Réponses', c.options, (v) => { picked = v; ready(true); }, c.options.some((o) => toSurface(o).length > 11) ? 'stack' : 'grid'));
       evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {

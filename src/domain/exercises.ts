@@ -1,4 +1,5 @@
 import { FORMS, FORM_IDS, conjugate, decoyStems, identifyForm, type FormId, type Verb } from './conjugation';
+import type { Time } from './clock';
 import { toKana, toSurface } from './japanese';
 import type { QuizItem, ScaleItem, Scene } from './pack';
 
@@ -55,7 +56,7 @@ export function checkConjugation(ex: ConjugationExercise, stem: string, ending: 
 }
 
 // ---------- Choix multiple ----------
-export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string; scene?: Scene | undefined }
+export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string; scene?: Scene | undefined; clock?: Time | undefined }
 export const checkChoice = (c: Choice, picked: string): Result => ({ ok: picked === c.answer, explain: c.explain });
 
 export const makeCourseQuiz = (q: QuizItem, rng: Rng): Choice =>

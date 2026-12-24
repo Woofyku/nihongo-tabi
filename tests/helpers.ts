@@ -51,3 +51,15 @@ export const richRaw = (): any => {
   });
   return p;
 };
+/** Leçon de test : forme en て, exceptions du groupe 2, dessins de verbes et horloge (contenu inventé). */
+export const gestesRaw = (): any => {
+  const p = demoRaw(); p.id = 'gestes'; p.title = 'Lot gestes';
+  const verbs = [['okiru', '起[お]きる', 'se lever', 'ichidan'], ['oku', '置[お]く', 'poser', 'godan'], ['kariru', '借[か]りる', 'emprunter', 'ichidan'], ['kasu', '貸[か]す', 'prêter', 'godan'], ['oyogu', '泳[およ]ぐ', 'nager', 'godan'],
+    ['asobu', '遊[あそ]ぶ', 's’amuser', 'godan'], ['neru', '寝[ね]る', 'se coucher', 'ichidan'], ['iku', '行[い]く', 'aller', 'godan'], ['souji', '掃除[そうじ]する', 'faire le ménage', 'suru']];
+  Object.assign(p.lessons[0], {
+    id: 'un', order: 3, title: 'Enchaîner en て', emblem: 'て', clock: true, kanji: [], sentences: [],
+    grammar: [{ id: 'te', title: '〜て : puis', summary: 'On enchaîne.', form: 'te', examples: [{ jp: '泳[およ]いで、寝[ね]ます。', fr: 'Je nage, puis je me couche.' }] }],
+    vocab: verbs.map(([id, jp, fr, group]) => ({ id, jp, fr, group, polite: true, scene: id, theme: 'Gestes', ...(id === 'oyogu' ? { phrase: 'プールで 泳[およ]ぎます' } : {}) })),
+  });
+  return p;
+};

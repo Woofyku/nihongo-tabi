@@ -2,13 +2,13 @@
 
 Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installable sur Android, utilisable hors ligne.
 
-- **Cours** : une fiche par leçon (à retenir, grammaire, vocabulaire, kanji, phrases) et une recherche en français, kanji, kana ou rōmaji, même à partir d'une forme conjuguée
-- **Verbes** : une base, 17 formes, avec la règle de chacune
+- **Cours** : une fiche par leçon (à retenir, grammaire, vocabulaire, kanji, phrases) et une recherche en français, kanji ou kana, même à partir d'une forme conjuguée
+- **Verbes** : une base, 19 formes avec leur règle, le tableau de la forme en て, les trois groupes et leurs exceptions, un dessin par verbe
 - **Adjectifs** : un dessin chacun, rangés par contraires, avec leurs quatre formes (en い et en な)
-- **Repères** : le corps en 3D à faire tourner, les nuances (très, un peu, pas du tout) et les kana
+- **Repères** : le corps en 3D à faire tourner, les nuances (très, un peu, pas du tout), une horloge à régler et les kana
 - **Exercices** : assembler base + terminaison, remettre une phrase en ordre, trouver la particule
 - **Cartes** : répétition espacée, 10 nouvelles cartes par jour
-- **Réglages** : export et restauration, import de leçons, furigana et rōmaji
+- **Réglages** : export et restauration, import de leçons, furigana
 
 ## Vie privée
 

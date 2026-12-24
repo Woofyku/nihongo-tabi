@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { FORM_IDS, assertVerb } from './conjugation';
+import { assertAdjective } from './adjectives';
+import { PARTS } from './body';
 import { toKana } from './japanese';
 
 // Le mode « jit » de zod utilise new Function, interdit par notre politique de sécurité.
@@ -16,8 +18,17 @@ const Short = text(120);
 const Long = text(2000);
 const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(max);
 
-/** Petits dessins fournis par le site, pour les positions et les démonstratifs. */
-export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are'] as const;
+/** Un dessin par adjectif courant. Un chiffre distingue les homonymes : takai (prix), takai2 (hauteur). */
+export const ADJ_SCENES = [
+  'ookii', 'chiisai', 'atarashii', 'furui', 'atsui', 'samui', 'atsui2', 'tsumetai', 'muzukashii', 'yasashii', 'tsuyoi', 'yowai', 'nagai', 'mijikai',
+  'takai', 'yasui', 'takai2', 'hikui', 'omoshiroi', 'tsumaranai', 'oishii', 'mazui', 'tooi', 'chikai', 'hiroi', 'semai', 'ii', 'warui', 'hayai', 'osoi',
+  'hayai2', 'osoi2', 'isogashii', 'hima', 'tanoshii', 'akarui', 'kurai', 'futoi', 'hosoi', 'amai', 'karai', 'ureshii', 'kanashii', 'atatakai', 'suzushii',
+  'akai', 'aoi', 'kiiroi', 'shiroi', 'kuroi', 'omoi', 'karui', 'ooi', 'sukunai', 'katai', 'yawarakai', 'usui', 'atsui3', 'shizuka', 'nigiyaka', 'kantan',
+  'fukuzatsu', 'kirei', 'kitanai', 'benri', 'fuben', 'jouzu', 'heta', 'suki', 'kirai', 'raku', 'taihen', 'taisetsu', 'muda', 'muri', 'hitsuyou', 'majime',
+  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii',
+] as const;
+/** Petits dessins fournis par le site : positions, démonstratifs, adjectifs. */
+export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES] as const;
 export type Scene = (typeof SCENES)[number];
 
 const Vocab = z.strictObject({
@@ -25,6 +36,14 @@ const Vocab = z.strictObject({
   /** Titre sous lequel ranger le mot dans la fiche. */
   theme: Short.optional(),
   scene: z.enum(SCENES).optional(),
+  /** Adjectif : en い, ou en な (écrit sans son な). */
+  adj: z.enum(['i', 'na']).optional(),
+  /** Identifiant de l'adjectif contraire, dans n'importe quelle leçon du lot. */
+  opposite: Id.optional(),
+  /** Précision affichée à côté d'un homonyme : 高い (prix), 高い (taille). */
+  about: text(30).optional(),
+  /** Partie du corps, reliée au personnage en 3D. */
+  part: z.enum(PARTS).optional(),
   /** Verbe appris en ます : `jp` reste la forme neutre, mais l'élève voit いきます. */
   polite: z.literal(true).optional(),
   /** `false` : mot secondaire, consultable mais sans carte de révision. */
@@ -43,6 +62,11 @@ const SentenceSchema = z.strictObject({
 const Counter = z.strictObject({
   id: Id, jp: Short, fr: Short, note: Long.optional(), ask: Short.optional(), examples: list(Example, 8).optional(),
   forms: z.array(z.strictObject({ n: text(8), jp: Short, also: list(Short, 4).optional() })).min(1).max(20),
+});
+/** Échelle de nuance, de la plus forte à la plus faible : とても, すこし, あまり, ぜんぜん… */
+const Scale = z.strictObject({
+  id: Id, title: Short, jp: Short.optional(), start: Short, note: Long.optional(),
+  rows: z.array(z.strictObject({ word: Short.optional(), end: Short, fr: Short })).min(2).max(8),
 });
 /** Question à choix, tirée d'un exercice du cours. `＿＿` marque le trou. */
 const Quiz = z.strictObject({
@@ -65,12 +89,13 @@ const Lesson = z.strictObject({
   quiz: list(Quiz, 80).optional(),
   /** Exercice de lecture des nombres, jusqu'à ce maximum. */
   numbers: z.int().min(10).max(9_999_999).optional(),
+  scales: list(Scale, 12).optional(),
   counters: list(Counter, 30).optional(),
   dialogue: list(Line, 60).optional(), tables: list(Table, 12).optional(),
   vocab: list(Vocab, 400), kanji: list(Kanji, 200), grammar: list(Grammar, 60), sentences: list(SentenceSchema, 200),
 }).superRefine((lesson, ctx) => {
   const bad = (path: (string | number)[], message: string): void => { ctx.addIssue({ code: 'custom', path, message }); };
-  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'counters', 'quiz'] as const) {
+  for (const key of ['vocab', 'kanji', 'grammar', 'sentences', 'counters', 'quiz', 'scales'] as const) {
     const seen = new Set<string>();
     lesson[key]?.forEach((item, i) => {
       if (seen.has(item.id)) bad([key, i, 'id'], `identifiant en double : ${item.id}`);
@@ -78,6 +103,10 @@ const Lesson = z.strictObject({
     });
   }
   lesson.vocab.forEach((v, i) => {
+    if (v.adj) {
+      if (v.group) bad(['vocab', i, 'adj'], 'un mot ne peut pas être verbe et adjectif');
+      try { assertAdjective(v.jp, v.adj); } catch (e) { bad(['vocab', i, 'adj'], (e as Error).message); }
+    }
     if (!v.group) { if (v.polite) bad(['vocab', i, 'polite'], 'réservé aux verbes'); return; }
     try { assertVerb({ jp: v.jp, group: v.group }); } catch (e) { bad(['vocab', i, 'group'], (e as Error).message); }
   });
@@ -93,6 +122,10 @@ export const PackSchema = z.strictObject({
   format: z.literal(PACK_FORMAT), version: z.literal(1), id: Id, title: Short, lessons: z.array(Lesson).min(1).max(100),
 }).superRefine((p, ctx) => {
   if (new Set(p.lessons.map((l) => l.id)).size !== p.lessons.length) ctx.addIssue({ code: 'custom', path: ['lessons'], message: 'leçon en double' });
+  const adjectives = new Set(p.lessons.flatMap((l) => l.vocab.flatMap((v) => (v.adj ? [v.id] : []))));
+  p.lessons.forEach((l, i) => l.vocab.forEach((v, j) => {
+    if (v.opposite && !adjectives.has(v.opposite)) ctx.addIssue({ code: 'custom', path: ['lessons', i, 'vocab', j, 'opposite'], message: `contraire introuvable : ${v.opposite}` });
+  }));
 });
 
 export type Pack = z.infer<typeof PackSchema>;
@@ -101,6 +134,7 @@ export type VocabItem = LessonData['vocab'][number];
 export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
 export type QuizItem = NonNullable<LessonData['quiz']>[number];
+export type ScaleItem = NonNullable<LessonData['scales']>[number];
 export type CounterItem = NonNullable<LessonData['counters']>[number];
 
 /** Textes où un kanji apparaît sans sa lecture. Le grand signe et son explication font exception. */

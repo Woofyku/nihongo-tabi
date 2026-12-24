@@ -1,4 +1,4 @@
-import type { Scene } from '../domain/pack';
+import { ADJ_SCENES, type Scene } from '../domain/pack';
 import { h, svg, type Shape } from './dom';
 
 const fill = (d: string, color: string): Shape => ['path', { d, fill: color }];
@@ -30,7 +30,8 @@ const book = (x: number, y: number): Shape[] => [fill(`M${x} ${y}h20v26h-20z`, P
 const bubble = (x: number, y: number): Shape[] => [fill(`M${x} ${y}h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-16l-7 7v-7h-3a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z`, '#fff'), ...[4, 13, 22].map((d) => circle(x + d, y + 9, 2, DEEP))];
 const talk = (y: number): Shape[] => [...person(36, y, '#7484d8', 1), ...person(124, y, LILAC, -1)];
 
-const DRAWINGS: Record<Scene, Shape[]> = {
+type Basic = Exclude<Scene, (typeof ADJ_SCENES)[number]>;
+const DRAWINGS: Record<Basic, Shape[]> = {
   ue: [...table(41, 57), ...ball(80, 38)],
   shita: [...table(41, 42), ...ball(74, 74)],
   naka: [...box(44, 30, 64, 62), fill('M51 37h50v48h-50z', '#7d93e2'), ...ball(76, 71)],
@@ -49,7 +50,13 @@ const TALK: readonly Scene[] = ['kore', 'sore', 'are'];
 
 /** Dessin d'une situation. La description ne donne pas la réponse. */
 export function sceneView(name: Scene): HTMLElement {
+  if (!(name in DRAWINGS)) {
+    // Les dessins des adjectifs se chargent à part, pour que le site démarre vite.
+    const box = h('div', { class: 'scene', role: 'img', 'aria-label': 'Dessin d’un adjectif' }, svg('', '0 0 160 104', []));
+    void import('./drawings').then((m) => { box.replaceChildren(svg('', '0 0 160 104', m.drawing(name as (typeof ADJ_SCENES)[number]))); }, () => undefined);
+    return box;
+  }
   const talk = TALK.includes(name);
   return h('div', { class: 'scene', role: 'img', 'aria-label': talk ? 'Deux personnes et un livre' : 'Une balle et son repère' },
-    svg('', '0 0 160 104', DRAWINGS[name]), talk ? h('small', {}, 'La bulle montre qui parle.') : null);
+    svg('', '0 0 160 104', DRAWINGS[name as Basic]), talk ? h('small', {}, 'La bulle montre qui parle.') : null);
 }

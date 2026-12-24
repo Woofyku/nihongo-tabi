@@ -6,6 +6,8 @@ import { toKana } from '../domain/japanese';
 import { spoken, toRomaji } from '../domain/romaji';
 import { assembled, button, h, icon, jp, mixed, svg, type Child, type Screen } from './dom';
 import { sceneView } from './scene';
+import { scaleView } from './scales';
+import { ADJ_FORM_IDS, adjective } from '../domain/adjectives';
 
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
@@ -36,11 +38,16 @@ function home(store: AppStore): HTMLElement {
     const due = store.due().length;
     // Les plus récentes d'abord : ce sont celles qu'on révise le plus.
     const lessons = lib.lessons.map((l, i) => tile(`#cours/${l.key}`, i, emblem(l.lesson), mixed(l.lesson.title), `${numbered(l.lesson)}${l.lesson.vocab.length} mots`)).reverse();
-    lessons.push(tile('#kana', lessons.length, 'あ', 'Les kana', 'hiragana et katakana'));
-    if (lib.verbs().length) lessons.push(tile('#verbes', lessons.length, '動', 'Mes verbes', `${lib.verbs().length} verbe${lib.verbs().length > 1 ? 's' : ''}`));
+    const tools = [
+      tile('#kana', 3, 'あ', 'Les kana', 'hiragana, katakana'),
+      ...(lib.vocab.some((e) => e.item.part) ? [tile('#corps', 1, '体', 'Le corps', 'en 3D')] : []),
+      ...(lib.lessons.some((l) => l.lesson.scales?.length) ? [tile('#nuances', 2, '少', 'Nuances', 'très, un peu, pas du tout')] : []),
+      ...(lib.verbs().length ? [tile('#verbes', 0, '動', 'Mes verbes', `${lib.verbs().length} verbe${lib.verbs().length > 1 ? 's' : ''}`)] : []),
+    ];
     body.replaceChildren(
       ...(shortcuts.length ? [h('div', { class: 'chips center' }, ...shortcuts)] : []),
       ...(due ? [h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, `${due} carte${due > 1 ? 's' : ''}`), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())] : []),
+      h('section', { class: 'section' }, h('h2', {}, 'Repères'), h('ul', { class: 'tools' }, ...tools.map((t) => h('li', {}, t)))),
       lib.lessons.length ? h('section', { class: 'section' }, h('h2', {}, 'Mes cours'), h('ul', { class: 'lessons' }, ...lessons.map((t) => h('li', {}, t)))) : h('p', { class: 'hint' }, 'Aucune leçon. Importe un fichier depuis les réglages, en haut à droite.'));
   }
   draw();
@@ -69,7 +76,9 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const words = wordList(mine(store.library.vocab), romaji);
   const kanji = mine(store.library.kanji).map((e) => entryView(e, romaji));
   const counters = mine(store.library.counters).map((e) => entryView(e, romaji));
-  const drawn = l.vocab.filter((v) => v.scene);
+  const drawn = l.vocab.filter((v) => v.scene && !v.adj);
+  const adjectives = mine(store.library.adjectives());
+  const scales = l.scales ?? [];
   const verb = store.library.vocab.find((v) => v.lesson === ref && v.item.group)?.item;
   const example = (g: GrammarItem): HTMLElement | null => {
     if (!g.form || !verb?.group) return null;
@@ -79,9 +88,13 @@ function lessonSheet(store: AppStore, ref: LessonRef): HTMLElement {
   const parts = [
     section('À retenir', ...(l.points.length ? [h('ul', { class: 'points card' }, ...l.points.map((p) => h('li', {}, mixed(p))))] : [])),
     section('Grammaire', ...l.grammar.map((g) => h('article', { class: 'card' }, h('h3', {}, mixed(g.title)), example(g), ...grammarBody(g)))),
+    section('Adjectifs', ...(adjectives.length ? [h('div', { class: 'card' }, h('div', { class: 'strip' }, ...adjectives.filter((e) => e.item.scene).slice(0, 4).map((e) => sceneView(e.item.scene!))),
+      h('p', {}, 'Chaque adjectif a son dessin, son contraire et ses quatre formes.'), h('a', { class: 'btn', href: `#adjectifs/${ref.key}` }, `Voir les ${adjectives.length} adjectifs`))] : [])),
+    section('Nuances', ...scales.map((s) => scaleView(s, romaji))),
     section('Dialogue', ...(l.dialogue?.length ? [dialogueView(l.dialogue, romaji)] : [])),
     section('À comparer', ...(l.tables ?? []).map(tableView)),
     section('En images', ...(drawn.length ? [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', { class: 'card' }, sceneView(v.scene!), h('figcaption', {}, jp(v.jp), h('small', {}, v.fr)))))] : [])),
+    section('Le corps', ...(l.vocab.some((v) => v.part) ? [h('div', { class: 'card' }, h('p', {}, 'Un personnage à faire tourner, avec le nom de chaque partie.'), h('a', { class: 'btn', href: '#corps' }, 'Ouvrir le corps en 3D'))] : [])),
     section('Classificateurs', ...(counters.length ? [h('div', { class: 'card results' }, ...counters)] : [])),
     section('Vocabulaire', ...words),
     section('Kanji', ...(kanji.length ? [h('div', { class: 'card results' }, ...kanji)] : [])),
@@ -150,6 +163,12 @@ function entryView(e: Entry, romaji: boolean, origin = false): HTMLElement {
   const shown = taught(v);
   const reading = toKana(shown);
   const head = h('span', {}, jp(shown), romaji && h('small', {}, toRomaji(spoken(reading))));
-  return box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.scene ? sceneView(v.scene) : null, v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
-    v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir ses formes')) : null);
+  // Le dessin n'est fabriqué qu'à l'ouverture : une leçon peut en compter une cinquantaine.
+  const picture = h('div');
+  const entry = box('vocab', head, v.fr, h('p', { class: 'hint' }, 'Lecture : ', jp(reading)), v.scene ? picture : null,
+    v.adj ? h('p', { class: 'example' }, jp(ADJ_FORM_IDS.slice(0, 3).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
+    v.group ? h('p', {}, h('a', { class: 'link', href: `#verbes/${e.key.slice('vocab:'.length)}` }, 'Voir ses formes')) : null,
+    v.adj ? h('p', {}, h('a', { class: 'link', href: `#adjectifs/${e.key.slice('vocab:'.length)}` }, 'Voir ses formes')) : null, v.part ? h('p', {}, h('a', { class: 'link', href: '#corps' }, 'Voir sur le corps')) : null);
+  if (v.scene) entry.addEventListener('toggle', () => picture.replaceChildren(sceneView(v.scene!)), { once: true });
+  return entry;
 }

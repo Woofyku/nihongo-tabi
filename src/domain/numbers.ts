@@ -13,10 +13,20 @@ export function numberKana(n: number): string {
     + (d ? `${d === 1 ? '' : DIGITS[d]}じゅう` : '') + DIGITS[u];
 }
 
+/** Lecture sans les changements de son : l'erreur à ne pas faire. */
+const naive = (n: number): string => numberKana(n).replace('さんびゃく', 'さんひゃく').replace('ろっぴゃく', 'ろくひゃく').replace('はっぴゃく', 'はちひゃく').replace('さんぜん', 'さんせん').replace('はっせん', 'はちせん');
+
+/** Tire d'abord le nombre de chiffres, pour voir aussi des petits nombres. */
+export function pickNumber(max: number, rng: Rng): number {
+  const digits = 1 + Math.floor(rng() * String(max).length);
+  const low = 10 ** (digits - 1), high = Math.min(max, 10 ** digits - 1);
+  return low + Math.floor(rng() * (high - low + 1));
+}
+
 export function makeNumberQuiz(n: number, max: number, rng: Rng): Choice {
   const swapped = Number([...String(n)].reverse().join(''));
   const near = shuffle([swapped, n + 1, n - 1, n + 10, n - 10, n + 2, n + 20, n - 2, n * 10], rng);
-  const wrong = [...new Set(near)].filter((x) => x !== n && x > 0 && x <= Math.max(max, 20)).slice(0, 3);
   const answer = numberKana(n);
-  return { ask: 'Comment se lit ce nombre ?', prompt: String(n), options: shuffle([answer, ...wrong.map(numberKana)], rng), answer, explain: `${n} : ${answer}.` };
+  const wrong = [...new Set([naive(n), ...near.filter((x) => x > 0 && x <= Math.max(max, 20)).map(numberKana)])].filter((x) => x !== answer).slice(0, 3);
+  return { ask: 'Comment se lit ce nombre ?', prompt: String(n), options: shuffle([answer, ...wrong], rng), answer, explain: `${n} : ${answer}.` };
 }

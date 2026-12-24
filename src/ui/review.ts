@@ -41,7 +41,10 @@ export function reviewScreen(store: AppStore): Screen {
 function question(e: Entry): Node {
   if (e.kind === 'grammar') return h('p', { class: 'title' }, mixed((e.item as GrammarItem).title.split(' : ')[0]!));
   if (e.kind === 'counter') return h('div', {}, jp((e.item as CounterItem).jp, 'huge'), h('p', { class: 'hint' }, 'On compte quoi ? Et de 1 à 10 ?'));
-  return jp(e.kind === 'kanji' ? (e.item as KanjiItem).char : taught(e.item as VocabItem), 'huge');
+  if (e.kind === 'kanji') return jp((e.item as KanjiItem).char, 'huge');
+  const v = e.item as VocabItem;
+  // Deux homonymes (高い) ont chacun leur carte : la précision dit lequel est demandé.
+  return v.about ? h('div', {}, jp(taught(v), 'huge'), h('p', { class: 'hint' }, v.about)) : jp(taught(v), 'huge');
 }
 function answer(e: Entry): Node[] {
   if (e.kind === 'grammar') {

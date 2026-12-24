@@ -46,6 +46,7 @@ export const button = (cls: string, onClick: () => void, ...children: Child[]): 
 const ICONS = {
   cours: 'M4 5.5c3-1 5.5-.6 8 1.2 2.5-1.8 5-2.2 8-1.2V18c-3-1-5.5-.6-8 1.2C9.5 17.4 7 17 4 18zM12 6.7v12.5',
   verbes: 'M3.5 10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM15 12h6M18 9v6',
+  adjectifs: 'M3.5 9.5a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14.5 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 19.500l3.500-1.500',
   compter: 'M6 5v14M10 5v14M14 5v14M18 5v14M3.5 15.5l17-7',
   exercices: 'M5 19l1-4L16.5 4.5l3 3L9 18z',
   cartes: 'M6.500 7h7A2.500 2.500 0 0 1 16 9.500v8a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 4 17.500v-8A2.500 2.500 0 0 1 6.500 7zM8 4h9.500A2.500 2.500 0 0 1 20 6.500V16',
@@ -55,7 +56,7 @@ const ICONS = {
 } as const;
 export type IconName = keyof typeof ICONS;
 
-export type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string>];
+export type Shape = [tag: 'path' | 'ellipse' | 'circle' | 'text', attrs: Record<string, string>, text?: string];
 export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElement {
   const make = (tag: string, attrs: Record<string, string>): SVGElement => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -63,7 +64,7 @@ export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElemen
     return el;
   };
   const root = make('svg', { class: cls, viewBox, 'aria-hidden': 'true' }) as SVGSVGElement;
-  root.append(...shapes.map(([tag, attrs]) => make(tag, attrs)));
+  root.append(...shapes.map(([tag, attrs, text]) => { const el = make(tag, attrs); if (text) el.textContent = text; return el; }));
   return root;
 }
 export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', [['path', { d: ICONS[name] }]]);

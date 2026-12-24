@@ -1,6 +1,6 @@
 import { FORMS, FORM_IDS, conjugate, decoyStems, identifyForm, type FormId, type Verb } from './conjugation';
-import { toSurface } from './japanese';
-import type { QuizItem, Scene } from './pack';
+import { toKana, toSurface } from './japanese';
+import type { QuizItem, ScaleItem, Scene } from './pack';
 
 export type Rng = () => number;
 export interface Result { ok: boolean; explain: string }
@@ -61,14 +61,21 @@ export const checkChoice = (c: Choice, picked: string): Result => ({ ok: picked 
 export const makeCourseQuiz = (q: QuizItem, rng: Rng): Choice =>
   ({ ask: q.ask, prompt: q.prompt, options: shuffle([q.answer, ...shuffle(q.wrong, rng).slice(0, 3)], rng), answer: q.answer, explain: q.explain, scene: q.scene });
 
+/** Retrouver le mot de nuance : le français donne l'intensité. */
+export function makeScaleQuiz(s: ScaleItem, row: number, rng: Rng): Choice {
+  const { word = '', end, fr } = s.rows[row]!;
+  const others = shuffle([...new Set([...s.rows.flatMap((r) => r.word ?? []), 'とても', 'すこし', 'あまり', 'ぜんぜん'])].filter((w) => w !== word), rng);
+  return { ask: `Dis : « ${fr} »`, prompt: `${s.start} ＿＿ ${end}`, options: shuffle([word, ...others.slice(0, 3)], rng), answer: word, explain: `${s.start} ${word} ${end}${s.note ? ` ${s.note}` : ''}` };
+}
+
 interface Word { jp: string; fr: string; theme?: string | undefined }
 /** Sens d'un mot, sans les précisions entre parenthèses. */
-const senses = (fr: string): string[] => fr.toLowerCase().replace(/\(.*?\)/g, '').split(/[,/]/).map((s) => s.trim()).filter(Boolean);
+export const senses = (fr: string): string[] => fr.toLowerCase().replace(/\(.*?\)/g, '').split(/[,/]/).map((s) => s.trim()).filter(Boolean);
 
 /** `jp` : trouver le sens d'un mot japonais. `fr` : trouver le mot japonais. */
 export function makeWordQuiz(word: Word, pool: readonly Word[], from: 'jp' | 'fr', rng: Rng): Choice {
   const mine = senses(word.fr);
-  const others = shuffle(pool.filter((w) => w.jp !== word.jp && !senses(w.fr).some((s) => mine.includes(s))), rng);
+  const others = shuffle(pool.filter((w) => toKana(w.jp) !== toKana(word.jp) && !senses(w.fr).some((s) => mine.includes(s))), rng);
   const near = [...others.filter((w) => w.theme === word.theme), ...others.filter((w) => w.theme !== word.theme)];
   const show = (w: Word): string => (from === 'jp' ? w.fr : w.jp);
   return {

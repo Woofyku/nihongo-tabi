@@ -4,11 +4,14 @@ import { expect, test } from '@playwright/test';
 import { demoRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
-test('poids du site : moins de 80 Ko compressés', () => {
+// Le démarrage ne charge ni les dessins ni la 3D : ces modules arrivent quand on ouvre leur écran.
+test('poids : moins de 90 Ko au démarrage, 110 Ko en tout, une fois compressés', () => {
   const dir = new URL('../../dist/assets/', import.meta.url);
-  const all = readdirSync(dir).reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0);
-  console.log(`total ${(all / 1024).toFixed(0)} Ko`);
-  expect(all).toBeLessThan(80 * 1024);
+  const weigh = (names: string[]): number => names.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0) / 1024;
+  const names = readdirSync(dir), later = names.filter((f) => /^(viewer|drawings)-/.test(f));
+  const first = weigh(names.filter((f) => !later.includes(f))), all = weigh(names);
+  console.log(`démarrage ${first.toFixed(0)} Ko, total ${all.toFixed(0)} Ko`);
+  expect(later).toHaveLength(2); expect(first).toBeLessThan(90); expect(all).toBeLessThan(110);
 });
 
 test('premier démarrage en 4G, processeur ralenti 4 fois : utilisable en moins de 2 s', async ({ page, context }) => {

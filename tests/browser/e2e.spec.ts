@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
-import { demoRaw, richRaw } from '../helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { demoRaw, richRaw, traitsRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 test('lire une fiche complète, puis voir toutes les formes d’un verbe', async ({ page }) => {
@@ -137,7 +137,9 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await start(page, '#reglages');
   await upload(page, JSON.stringify(richRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
-  for (const hash of ['#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  await upload(page, JSON.stringify(traitsRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(3);
+  for (const hash of ['#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName))).toEqual([]);
   }
@@ -229,4 +231,113 @@ test('verbe appris en ます : affiché ainsi dans la fiche, les verbes et les c
   await expect(page.locator('.flash .front')).toContainText('きます');
   await page.getByRole('button', { name: 'Voir la réponse' }).click();
   await expect(page.locator('.flash .back')).toContainText('Dans le dictionnaire');
+});
+
+async function traits(page: Page, hash: string): Promise<void> {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(traitsRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, hash);
+}
+
+test('adjectifs : galerie par contraires, filtre, puis les formes', async ({ page }) => {
+  await traits(page, '#cours/traits/un');
+  await page.getByRole('link', { name: 'Voir les 11 adjectifs' }).click();
+  await expect(page.locator('.duo')).toHaveCount(6);
+  await expect(page.locator('.duo.solo')).toHaveCount(1);
+  await expect(page.locator('.duo .scene svg path').first()).toBeAttached(); // les dessins arrivent d’un module à part
+  await page.getByRole('button', { name: 'en な' }).click();
+  await expect(page.locator('.duo')).toHaveCount(2);
+  await page.getByRole('link', { name: 'calme' }).click();
+  await expect(page.locator('.form')).toHaveCount(4);
+  await page.locator('[data-form=kunai]').click();
+  await expect(page.locator('.pair .ending')).toHaveText('じゃ ありません');
+  await expect(page.locator('.rule')).toContainText('な disparaît');
+  await page.locator('.opposite').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('にぎやか [な]');
+  await start(page, '#adjectifs/traits/un/ii');
+  await expect(page.locator('[data-form=kunai]')).toContainText('よくないです');
+});
+
+test('adjectifs et nuances : une série d’exercices de chaque', async ({ page }) => {
+  await traits(page, '#exercices');
+  for (const name of ['Réviser les adjectifs', 'Choisir la nuance']) {
+    await page.getByRole('button', { name }).click();
+    for (let i = 0; i < 4; i++) {
+      await page.locator('.choices .tile').first().click();
+      await page.getByRole('button', { name: 'Vérifier' }).click();
+      await expect(page.locator('.verdict')).toBeVisible();
+      await page.getByRole('button', { name: 'Continuer' }).click();
+    }
+    await page.getByRole('button', { name: 'Quitter' }).click();
+  }
+});
+
+test('nuances : toucher une marche montre la phrase entière', async ({ page }) => {
+  await traits(page, '#cours');
+  await page.getByRole('link', { name: /Nuances/ }).click();
+  await expect(page.locator('.spoken')).toContainText('C’est très grand.');
+  await page.getByRole('button', { name: 'ぜんぜん' }).click();
+  await expect(page.locator('.spoken .say')).toHaveText('これは ぜんぜん おおきくないです。');
+  await expect(page.locator('.spoken')).toContainText('Ce n’est pas grand du tout.');
+});
+
+test('corps en 3D : le personnage se dessine, tourne et montre les mots', async ({ page }) => {
+  await traits(page, '#cours');
+  await page.getByRole('link', { name: /Le corps/ }).click();
+  await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+  // Des pixels de la couleur du t-shirt, à l’écran : la 3D est bien là, et pas seulement ses étiquettes.
+  await expect.poll(async () => {
+    const shot = (await page.locator('.figure').screenshot()).toString('base64');
+    return page.evaluate(async (data) => {
+      const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i]! > px[i + 1]! + 20 && px[i + 2]! > px[i + 1]! + 30 && px[i]! > 150) n++;
+      return n / (px.length / 4);
+    }, shot);
+  }).toBeGreaterThan(0.03);
+  const back = page.locator('[data-part=senaka]');
+  await expect(back).toHaveClass(/away/);
+  await back.click();
+  await expect(back).not.toHaveClass(/away/); // le personnage s’est retourné
+  await expect(page.locator('.about')).toContainText('dos');
+  await page.getByRole('button', { name: 'Tête' }).click();
+  await expect(page.locator('.name')).toHaveCount(2);
+});
+
+test('corps en 3D : le test cache les mots, puis corrige', async ({ page }) => {
+  await traits(page, '#corps');
+  await page.getByRole('button', { name: 'Me tester' }).click({ timeout: 20_000 });
+  await expect(page.locator('.name').first()).toHaveText('?');
+  const asked = await page.locator('.about .say').innerText();
+  await page.locator('.name').first().click();
+  await expect(page.locator('.verdict')).toContainText(/Exact|Pas encore/);
+  // Juste ou faux, la partie demandée s’allume et montre son nom.
+  await expect(page.locator('.name[aria-pressed=true] .jp')).toHaveText(asked, { useInnerText: true });
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  expect(await page.locator('.about .say').innerText()).not.toBe(asked);
+  await page.getByRole('button', { name: 'Arrêter le test' }).click();
+  await expect(page.locator('.names')).toHaveText([/main/, /./]);
+});
+
+test('sans WebGL : les mots du corps restent lisibles', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await traits(page, '#corps');
+  await expect(page.locator('.figure.flat')).toBeVisible();
+  await page.locator('[data-part=te]').click();
+  await expect(page.locator('.about')).toContainText('main');
+});
+
+test('homonyme : la carte précise lequel est demandé', async ({ page }) => {
+  await traits(page, '#cartes');
+  const hint = page.locator('.flash[data-key="vocab:traits/un/takai"] .front .hint');
+  for (let i = 0; i < 10 && !(await hint.count()); i++) {
+    const count = await page.locator('.count').innerText();
+    await page.getByRole('button', { name: 'Voir la réponse' }).click();
+    await page.getByRole('button', { name: 'Bien' }).click();
+    await expect(page.locator('.count')).not.toHaveText(count);
+  }
+  await expect(hint).toHaveText('prix');
 });

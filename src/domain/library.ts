@@ -1,6 +1,7 @@
 import type { CounterItem, GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack';
 import type { Sentence } from './exercises';
 import { FORM_IDS, conjugate, type FormId, type Verb } from './conjugation';
+import { ADJ_FORM_IDS, adjective } from './adjectives';
 import { toKana, toSurface } from './japanese';
 import { spoken, toRomaji } from './romaji';
 
@@ -15,8 +16,8 @@ export const normalize = (s: string): string =>
 export const emblem = (l: LessonData): string =>
   l.emblem ?? l.kanji[0]?.char ?? ([...toSurface(l.vocab[0]?.jp ?? '')][0] || '本');
 
-/** Le mot tel que le cours l'enseigne : un verbe appris en ます s'affiche en ます. */
-export const taught = (v: VocabItem): string => (v.polite && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : v.jp);
+/** Le mot tel que le cours l'enseigne : いきます pour un verbe appris en ます, しずか [な] pour un adjectif en な. */
+export const taught = (v: VocabItem): string => (v.adj === 'na' ? `${v.jp} [な]` : v.polite && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : v.jp);
 
 /** Formes verbales déjà vues en cours, de la plus ancienne à la plus récente. */
 export const seenForms = (lib: Library): FormId[] => [...new Set(lib.grammar.flatMap((g) => g.item.form ?? []))];
@@ -53,6 +54,16 @@ export class Library {
   verbs(): Verb[] {
     return this.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group }] : []));
   }
+  private adjectiveList: Entry<VocabItem>[] | null = null;
+  adjectives(): Entry<VocabItem>[] { return (this.adjectiveList ??= this.vocab.filter((e) => e.item.adj)); }
+  /** Le contraire peut être déclaré d'un seul côté, ou dans une autre leçon. */
+  opposite(e: Entry<VocabItem>): Entry<VocabItem> | undefined {
+    const near = (id: string): Entry<VocabItem> | undefined => {
+      const same = this.adjectives().filter((x) => x.item.id === id && x.lesson.pack === e.lesson.pack);
+      return same.find((x) => x.lesson === e.lesson) ?? same[0];
+    };
+    return e.item.opposite ? near(e.item.opposite) : this.adjectives().find((x) => x.item.opposite === e.item.id && x.lesson.pack === e.lesson.pack);
+  }
   sentences(): Sentence[] { return this.lessons.flatMap((l) => l.lesson.sentences); }
 
   search(query: string): Entry[] {
@@ -73,7 +84,8 @@ function searchable({ kind, item }: Entry): string {
   if (kind === 'vocab') {
     const v = item as VocabItem;
     const forms = v.group ? FORM_IDS.map((f) => jp(conjugate({ jp: v.jp, group: v.group! }, f).jp)) : [];
-    return [v.fr, jp(v.note ?? ''), jp(v.jp), ...forms].join('\n');
+    const adj = v.adj ? ADJ_FORM_IDS.map((f) => jp(adjective(v.jp, v.adj!, f).jp)) : [];
+    return [v.fr, v.about ?? '', jp(v.note ?? ''), jp(v.jp), ...forms, ...adj].join('\n');
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;

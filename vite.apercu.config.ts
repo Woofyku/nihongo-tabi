@@ -27,8 +27,9 @@ const singleFile = (): Plugin => ({
     const html = bundle['index.html'];
     if (html?.type !== 'asset') throw new Error('index.html absent');
     let page = String(html.source).replace(/\s*<link rel="(?:manifest|icon|stylesheet)"[^>]*>/g, '').replace(/\s*<script type="module"[^>]*><\/script>/, '');
+    // Un seul script : les modules chargés à la demande (dessins, 3D) sont déjà dedans, rien à précharger.
     for (const [name, f] of Object.entries(bundle)) {
-      if (f.type === 'chunk') page = page.replace('</body>', () => `<script type="module">${f.code.replaceAll('</script', '<\\/script')}</script>\n</body>`);
+      if (f.type === 'chunk') page = page.replace('</body>', () => `<script type="module">${f.code.replaceAll('</script', '<\\/script').replace(/__VITE_PRELOAD__\w*/g, 'void 0')}</script>\n</body>`);
       else if (name.endsWith('.css')) page = page.replace('</head>', () => `<style>${String(f.source)}</style>\n</head>`);
       if (name !== 'index.html') delete bundle[name];
     }
@@ -54,5 +55,5 @@ ${code.replace('indexedDB.open(NAME, 1)', '(await factory()).open(NAME, 1)')}`;
 export default defineConfig({
   mode: 'apercu', base: './', publicDir: false,
   plugins: [{ name: 'lecon-privee', enforce: 'pre', load: (id) => (id.endsWith('/content/demo.tabi.json') ? checked() : null) }, memoryFallback(), singleFile()],
-  build: { target: 'es2022', outDir: 'private/apercu', emptyOutDir: true, assetsInlineLimit: 1e6, modulePreload: { polyfill: false } },
+  build: { target: 'es2022', outDir: 'private/apercu', emptyOutDir: true, assetsInlineLimit: 1e6, modulePreload: { polyfill: false }, rolldownOptions: { output: { codeSplitting: false } } },
 });

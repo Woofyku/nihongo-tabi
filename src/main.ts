@@ -3,10 +3,13 @@ import demo from '../content/demo.tabi.json';
 import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
+import { adjectivesScreen } from './ui/adjectives';
+import { bodyScreen } from './ui/body';
 import { countersScreen } from './ui/counters';
 import { coursesScreen } from './ui/courses';
 import { PREVIEW, button, h, icon, toast, type Screen } from './ui/dom';
 import { kanaScreen } from './ui/kana';
+import { nuancesScreen } from './ui/scales';
 import { reviewScreen } from './ui/review';
 import { settingsScreen } from './ui/settings';
 import { verbsScreen } from './ui/verbs';
@@ -15,10 +18,18 @@ import { workshopScreen } from './ui/workshop';
 const TABS = [
   ['cours', 'Cours', coursesScreen],
   ['verbes', 'Verbes', verbsScreen],
+  ['adjectifs', 'Adjectifs', adjectivesScreen],
   ['compter', 'Compter', countersScreen],
   ['exercices', 'Exercices', workshopScreen],
   ['cartes', 'Cartes', reviewScreen],
 ] as const;
+/** Écrans sans onglet : ils s'ouvrent depuis l'accueil ou une fiche. */
+const EXTRA = {
+  reglages: ['Réglages', (store: AppStore, sync: () => void) => settingsScreen(store, sync)],
+  kana: ['Kana', () => kanaScreen()],
+  corps: ['Le corps', (store: AppStore) => bodyScreen(store)],
+  nuances: ['Nuances', (store: AppStore) => nuancesScreen(store)],
+} as const;
 
 async function start(): Promise<void> {
   const app = document.getElementById('app')!;
@@ -38,10 +49,11 @@ async function start(): Promise<void> {
     const id = location.hash.slice(1).split('/')[0];
     const tab = TABS.find((t) => t[0] === id) ?? TABS[0];
     const settings = id === 'reglages';
-    const screen: Screen = settings ? settingsScreen(store, sync) : id === 'kana' ? kanaScreen() : tab[2](store);
+    const extra = Object.hasOwn(EXTRA, id!) ? EXTRA[id as keyof typeof EXTRA] : null;
+    const screen: Screen = extra ? extra[1](store, sync) : tab[2](store);
     view.replaceChildren(screen.el);
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (settings ? id : tab[0])) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.title = `${settings ? 'Réglages' : id === 'kana' ? 'Kana' : tab[1]} · Nihongo Tabi`;
+    document.title = `${extra ? extra[0] : tab[1]} · Nihongo Tabi`;
     sync();
   }
   addEventListener('hashchange', route);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeNumberQuiz, numberKana } from '../../src/domain/numbers';
+import { makeNumberQuiz, numberKana, pickNumber } from '../../src/domain/numbers';
 import { changesSound } from '../../src/domain/counters';
 import { makeCourseQuiz, seededRng } from '../../src/domain/exercises';
 import { parseFile } from '../../src/domain/files';
@@ -36,4 +36,18 @@ describe('questions de cours', () => {
     ['dessin inconnu', (l: any) => { l.quiz[0].scene = 'javascript'; }],
     ['nombre maximal absurde', (l: any) => { l.numbers = 1e9; }],
   ])('refuse : %s', (_n, breakIt) => { const p = richRaw(); breakIt(p.lessons[0]); expect(() => lesson(p)).toThrow(); });
+});
+
+describe('grands nombres', () => {
+  it('piège sur les sons qui changent : さんひゃく est proposé à côté de さんびゃく', () => {
+    const q = Array.from({ length: 20 }, (_, s) => makeNumberQuiz(303, 99_999, seededRng(s)));
+    expect(q.every((x) => x.options.includes('さんひゃくさん') && x.options.includes('さんびゃくさん') && new Set(x.options).size === 4)).toBe(true);
+    expect(makeNumberQuiz(8000, 99_999, seededRng(1)).options).toContain('はちせん');
+  });
+  it('tirage : autant de petits que de grands nombres, jamais hors limite', () => {
+    const rng = seededRng(4), got = Array.from({ length: 400 }, () => pickNumber(99_999, rng));
+    expect(Math.min(...got)).toBeGreaterThanOrEqual(1); expect(Math.max(...got)).toBeLessThanOrEqual(99_999);
+    for (const digits of [1, 2, 3, 4, 5]) expect(got.filter((n) => String(n).length === digits).length).toBeGreaterThan(30);
+    expect(Math.max(...Array.from({ length: 300 }, () => pickNumber(100, rng)))).toBeLessThanOrEqual(100);
+  });
 });

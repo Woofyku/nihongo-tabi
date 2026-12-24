@@ -13,6 +13,10 @@ Site PWA (TypeScript, Vite, sans framework) qui résume des cours de japonais N5
 - Classificateurs : rubrique `counters` d'une leçon, réunis dans l'onglet « Compter ». `also` liste les autres lectures correctes, pour ne pas les compter fausses.
 - `quiz` : questions à choix tirées des exercices du cours (`＿＿` pour le trou). `scene` : dessin fourni par `src/ui/scene.ts` (positions, これ/それ/あれ). `numbers` : maximum pour l'exercice de nombres.
 - Verbes : `jp` à la forme neutre avec `group`. `polite: true` tant que le cours n'enseigne que ます : le site affiche alors いきます partout. L'onglet Verbes s'ouvre sur les formes déjà vues (`form` dans `grammar`).
+- Adjectifs (demande forte de l'utilisateur) : `adj` `i` ou `na` (écrit sans な, le site affiche `しずか [な]`), `opposite` (id du contraire, un seul côté suffit), `about` (précision d'un homonyme : 高い prix / taille), `scene` (un dessin par adjectif dans `src/ui/drawings.ts` ; un nouvel adjectif demande un nouveau dessin et son id dans `ADJ_SCENES`). Onglet « Adjectifs ». Dessins ambigus : liste `ALIKE` de `src/domain/adjectives.ts`.
+- `part` relie un mot au personnage en 3D (`#corps`). Le personnage est calculé dans `src/figure/shape.ts` (volumes fondus, sans bibliothèque) et dessiné en WebGL dans `src/figure/viewer.ts` ; sans WebGL, liste de mots.
+- `scales` : échelles de nuance (degré, quantité, fréquence), de la plus forte à la plus faible, `word` absent pour la phrase sans adverbe. Page `#nuances`.
+- Dessins et 3D sont des modules chargés à la demande : ne pas les importer depuis le code de démarrage (budget vérifié par `perf.spec.ts`).
 - Fin de leçon, partie kanji : lectures, sens, explication du cours dans `note`, mots dans `words`.
 - Pages manquantes ou note manuscrite illisible : ignorer, sans redemander.
 - Le dépôt est **public** : ne jamais y committer photos, cours transcrits ou sauvegardes. Les leçons privées vont dans `/private` (ignoré par git) et sont remises à l'utilisateur comme fichier à importer.

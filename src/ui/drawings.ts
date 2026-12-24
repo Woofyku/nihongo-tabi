@@ -98,6 +98,7 @@ const DRAWINGS: Record<Id, () => S> = {
   tokui: () => [l('M62 8l18 32L98 8', RED, 10), l('M62 8l18 32L98 8', '#f0a39c', 3), c(80, 66, 28, YELLOW), c(80, 66, 21, '#fbe3a0'), t(80, 76, 28, '1', '#b07f1c'), star(28, 40, 9), star(132, 42, 10), star(34, 80, 6), star(128, 84, 6)],
   kakkoii: () => [f('M36 104q2-34 44-34t44 34z', '#2b2d3c'), f('M66 70h28l-14 34z', WHITE), l('M66 71l10 26M94 71L84 97', GREY, 3), ...face(80, 42, 26, 'cool'), f('M54 36Q46 8 82 10q34-4 24 28-4-14-12-14-12 6-26 0-8 2-14 12z', HAIR), star(28, 34, 8, DEEP), star(134, 30, 9, DEEP), l('M20 72h12M128 72h12', DEEP, 3)],
   itai: () => [f('M44 104q2-30 36-30t36 30z', NAVY), ...face(80, 48, 26, 'yuck'), box(58, 26, 26, 11, '#f3e3c8', 4), l('M112 22l10-14 2 12 10-10M118 40h14M44 26L32 16M40 40H26', RED, 4)],
+  nemui: () => [back('#e6e4f6'), moon(136, 20, 10), f('M36 104q2-26 38-26t38 26z', NAVY), ...face(74, 48, 28, 'sleep'), e(74, 63, 6, 7, '#8d3b46'), l('M96 100Q108 86 96 72', NAVY, 11), c(91, 68, 6, SKIN), drop(46, 58, 3), t(116, 44, 13, 'ふわ', NAVY), t(134, 58, 17, 'あ', NAVY), star(22, 26, 5), star(30, 78, 4)],
   hoshii: () => [...person(36, 58, NAVY, 'love'), c(58, 40, 4, WHITE), c(66, 32, 6, WHITE), box(74, 8, 82, 58, WHITE, 24), f('M88 48v-7q0-5 5-5l8-2 7-10q2-2 5-2h16q4 0 6 3l7 10 6 2q5 1 5 6v5z', RED), c(102, 49, 6, INK), c(138, 49, 6, INK), heart(64, 84, 6), heart(82, 76, 4)],
 };
 function clockHint(x: number, y: number): Shape { return l(`M${x - 11} ${y}a11 11 0 1 0 22 0a11 11 0 1 0-22 0M${x} ${y - 6}v6l4 3`, DEEP, 2.5); }

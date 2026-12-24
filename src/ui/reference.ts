@@ -1,6 +1,6 @@
 import type { AppStore } from '../storage/store';
 import { lessonName } from '../domain/library';
-import { fold, h, heading, jp, mixed, rows, svg, twoLines, type Child, type Screen } from './dom';
+import { fold, h, heading, jp, mixed, rows, svg, twoLines, type Child, type Screen, type Shape } from './dom';
 import { grammarBody } from './entry';
 import { sceneView } from './scene';
 
@@ -10,18 +10,26 @@ const head = (): Node => svg('', '0 0 52 52', [['path', { d: 'M8 56a18 13 0 0 1 
   ['path', { d: 'M12 26q-2-16 14-16t14 16q-3-8-9-8-9 1-13-1-4 2-6 9z', fill: '#4a4058' }], ['circle', { cx: '21', cy: '26', r: '1.7', fill: '#23273a' }], ['circle', { cx: '31', cy: '26', r: '1.7', fill: '#23273a' }],
   ['path', { d: 'M21 32q5 4 10 0', fill: 'none', stroke: '#23273a', 'stroke-width': '1.8', 'stroke-linecap': 'round' }]]);
 
+const calendar = (): Node => svg('', '0 0 52 52', [['path', { d: 'M17 13h18a6 6 0 0 1 6 6v16a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6z', fill: '#fff' }], ['path', { d: 'M11 22v-3a6 6 0 0 1 6-6h18a6 6 0 0 1 6 6v3z', fill: '#e0665c' }], ['path', { d: 'M19 10v6M33 10v6', stroke: '#7a4b36', 'stroke-width': '2.5', 'stroke-linecap': 'round' }],
+  ...[[18, 28], [26, 28], [34, 28], [18, 35], [34, 35]].map(([x, y]): Shape => ['circle', { cx: String(x), cy: String(y), r: '2.2', fill: '#c9cfe4' }]), ['circle', { cx: '26', cy: '35', r: '3.4', fill: '#5a6bc9' }]]);
+const shirt = (): Node => svg('', '0 0 52 52', [['path', { d: 'M19 11L8 17l4 10 5-2v17h18V25l5 2 4-10-11-6q-7 6-14 0z', fill: '#7484d9', 'stroke-linejoin': 'round' }], ['path', { d: 'M19 11q7 6 14 0', fill: 'none', stroke: '#5463b8', 'stroke-width': '2.5' }], ['path', { d: 'M17 29h18M17 34h18', stroke: '#fff', 'stroke-width': '2.5' }]]);
+const lantern = (): Node => svg('', '0 0 52 52', [['path', { d: 'M26 4v7', stroke: '#6b6f8c', 'stroke-width': '2' }], ['ellipse', { cx: '26', cy: '26', rx: '15', ry: '14', fill: '#e0665c' }], ['path', { d: 'M12 21h28M11 27h30M13 33h26', stroke: '#f3b3ab', 'stroke-width': '1.6' }], ['path', { d: 'M20 11h12v3H20zM20 38h12v3H20z', fill: '#3b3f63' }], ['path', { d: 'M26 41v6', stroke: '#e0a94f', 'stroke-width': '3', 'stroke-linecap': 'round' }]]);
+
 /** `#reperes` : tout ce qui ne dépend pas d'une leçon, rangé par usage. Chaque ligne montre un extrait de ce qu'elle contient. */
 export function referenceScreen(store: AppStore): Screen {
   const lib = store.library, some = lib.lessons.map((l) => l.lesson);
   const groups: [title: string, tint: string, rows: Row[]][] = [
     ['Construire la phrase', 'tint-0', [
-      ['grammaire', 'Grammaire', 'Toutes les règles, par leçon', () => jp('は'), lib.grammar.length], ['verbes', 'Verbes', 'Conjuguer, en て, en ない', () => jp('ます', 'ending'), lib.verbs().length],
+      ['grammaire', 'Grammaire', 'Toutes les règles, par leçon', () => jp('は'), lib.grammar.length], ['verbes', 'Verbes', 'Conjuguer, reconnaître le groupe', () => jp('ます', 'ending'), lib.verbs().length],
+      ['formes', 'Formes', 'て います, た, ない : leurs idées', () => jp('て', 'ending'), true],
       ['adjectifs', 'Adjectifs', 'En い et en な, dessinés', () => jp('い･な', 'small'), lib.adjectives().length], ['nuances', 'Nuances', 'Très, un peu, pas du tout', () => h('span', { class: 'degrees' }, h('i'), h('i'), h('i')), some.some((l) => l.scales?.length)]]],
     ['Lire et écrire', 'tint-3', [
-      ['kana', 'Kana', 'Hiragana et katakana', () => jp('あ'), true], ['kanji', 'Kanji', 'Sens, lectures et tracé', () => jp('字'), lib.kanji.length]]],
-    ['Compter et nommer', 'tint-1', [
+      ['kana', 'Kana', 'Hiragana et katakana', () => jp('あ'), true], ['kanji', 'Kanji', 'Sens, lectures et tracé', () => jp('字[じ]'), lib.kanji.length]]],
+    ['Compter et dater', 'tint-1', [
       ['compter', 'Classificateurs', 'Choses, personnes, âge', () => sceneView('c-hon'), lib.counters.length], ['heure', 'L’heure', 'Lire l’horloge', () => sceneView('c-ji'), some.some((l) => l.clock)],
-      ['corps', 'Le corps', 'Les mots, montrés en 3D', head, lib.vocab.some((e) => e.item.part)]]],
+      ['calendrier', 'Le calendrier', 'Jours, mois, années, durées', calendar, true]]],
+    ['Découvrir', 'tint-2', [
+      ['corps', 'Le corps', 'Les mots, montrés en 3D', head, lib.vocab.some((e) => e.item.part)], ['habits', 'Les habits', 'À essayer, en 3D', shirt, true], ['fetes', 'Fêtes et culture', 'Le Japon au fil de l’année', lantern, true]]],
   ];
   return { el: h('main', { class: 'page' }, heading('Repères'), ...groups.map(([title, tint, all]) => [title, tint, all.filter((r) => r[4])] as const).filter((g) => g[2].length).map(([title, tint, all]) =>
     h('section', { class: 'section' }, h('h2', {}, title), h('ul', { class: 'card rows refs' }, ...all.map(([id, name, about, bit]) =>

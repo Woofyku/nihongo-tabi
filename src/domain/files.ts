@@ -47,6 +47,6 @@ export function serializeBackup(save: Save, packs: Pack[], now: Date): string {
 }
 
 export function needsBackup(save: Save, now: Date): boolean {
-  if (!Object.keys(save.cards).length && !Object.keys(save.read).length) return false;
+  if (!Object.keys(save.cards).length && !Object.keys(save.read).length && !Object.keys(save.answers).length) return false;
   return now.getTime() - Date.parse(save.lastExport ?? save.createdAt) > BACKUP_DAYS * 864e5;
 }

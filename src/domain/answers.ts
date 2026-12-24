@@ -1,0 +1,15 @@
+import type { Save } from './progress';
+
+/** Les réponses gardées par notion : les anciennes erreurs s'effacent quand on réussit. */
+export const KEPT = 12, MISSED = 8;
+
+export function record(save: Save, key: string, ok: boolean, item: string | undefined, now: Date): void {
+  const old = save.answers[key], rest = (old?.missed ?? []).filter((m) => m !== item);
+  save.answers[key] = { log: ((old?.log ?? '') + (ok ? '1' : '0')).slice(-KEPT), missed: (ok || !item ? rest : [item, ...rest]).slice(0, MISSED), at: now.toISOString() };
+}
+
+/** La notion que fait travailler une carte de révision. */
+export function cardNotion(id: string): string {
+  const [kind, path] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
+  return kind === 'grammar' ? `regle/${path}` : kind === 'counter' ? `compter/${path}` : kind === 'kanji' ? 'kanji/lecture' : `mots/${path.split('/').slice(0, 2).join('/')}`;
+}

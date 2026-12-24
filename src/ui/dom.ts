@@ -29,6 +29,13 @@ export function jp(text: string, className = ''): HTMLElement {
   return el;
 }
 
+/** Phrase modèle, avec le mot important surligné. */
+export function marked(text: string, key?: string): HTMLElement {
+  const at = key ? text.indexOf(key) : -1, el = jp(at < 0 ? text : text.slice(0, at), 'model');
+  if (key && at >= 0) el.append(h('mark', {}, ...jp(key).childNodes), ...jp(text.slice(at + key.length)).childNodes);
+  return el;
+}
+
 const JAPANESE = /([〜\u3000-\u30ff\u3400-\u9fff\uff00-\uffef][〜[\]\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]*)/;
 /** Une terminaison citée, 〜つ, ne se coupe pas après son 〜. */
 const tight = (part: string): string => (part.startsWith('〜') && toSurface(part).length < 6 ? 'tight' : '');
@@ -70,7 +77,7 @@ export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElemen
 export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', [['path', { d: ICONS[name] }]]);
 
 /** Titre d'un écran, avec une information à droite si besoin. */
-export const heading = (title: string, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('h1', {}, title), side);
+export const heading = (title: Child, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('h1', {}, title), side);
 
 /** Rubriques ouvertes, pour les retrouver telles quelles en revenant d'une fiche. */
 const opened = new Set<string>();

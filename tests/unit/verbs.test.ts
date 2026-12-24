@@ -125,3 +125,43 @@ describe('verbes de la leçon 12', () => {
   });
   it('足ります suit le groupe 2 malgré son り', () => { expect(isException(enough)).toBe(true); expect(toKana(conjugate(enough, 'nai').jp)).toBe('たりない'); });
 });
+
+describe('forme du dictionnaire (leçon 13)', () => {
+  const dict = (x: Verb): string => toKana(conjugate(x, 'dictionary').jp);
+  it.each([
+    ['弾[ひ]く', 'き', 'ひく'], ['急[いそ]ぐ', 'ぎ', 'いそぐ'], ['返[かえ]す', 'し', 'かえす'], ['待[ま]つ', 'ち', 'まつ'], ['死[し]ぬ', 'に', 'しぬ'],
+    ['遊[あそ]ぶ', 'び', 'あそぶ'], ['休[やす]む', 'み', 'やすむ'], ['作[つく]る', 'り', 'つくる'], ['歌[うた]う', 'い', 'うたう'],
+  ])('%s', (jp, end, expected) => {
+    const x = v(jp, 'godan'), row = soundRow(x, 'dictionary')!;
+    expect(row.ends).toEqual([end]); expect(dict(x)).toBe(expected); expect(expected.endsWith(row.sound + row.tail)).toBe(true);
+  });
+  it('couvre les neuf sons, chacun sur sa ligne', () => { expect(SOUND_ROWS.dictionary.flatMap((r) => r.ends).sort()).toEqual([...'いちりみびにしきぎ'].sort()); });
+  it('quatre réponses, une seule juste, et l’erreur classique est proposée', () => {
+    const verbs = [...EIGHT, v('買[か]う', 'godan'), v('返[かえ]す', 'godan'), v('待[ま]つ', 'godan'), v('ある', 'godan'), v('なる', 'godan'), v('食[た]べる', 'ichidan'), v('寝[ね]る', 'ichidan'), v('換[か]える', 'ichidan'), v('する', 'suru'), v('料理[りょうり]する', 'suru'), v('来[く]る', 'kuru')];
+    for (const x of verbs) for (let i = 0; i < 8; i++) {
+      const q = makeSoundQuiz(x, 'dictionary', seededRng(i));
+      expect(q.ask).toContain('dictionnaire'); expect(q.prompt).toBe(conjugate(x, 'masu').jp); expect(q.answer).toBe(x.jp);
+      expect(new Set(q.options.map(toKana)).size, x.jp).toBe(4); expect(q.options).toContain(q.answer);
+    }
+    const all = (x: VerbWord) => makeSoundQuiz(x, 'dictionary', seededRng(5)).options.map(toKana);
+    expect(all(v('待[ま]つ', 'godan'))).toContain('まちる');
+    expect(all(v('浴[あ]びる', 'ichidan'))).toContain('あぶ');
+    expect(all(v('来[く]る', 'kuru'))).toContain('きる');
+  });
+  it('avant de, savoir faire, essayer, façon de : même verbe, autre suite', () => {
+    const nomu = v('飲[の]む', 'godan');
+    expect((['maeni', 'kotoga', 'temimasu', 'kata', 'takoto', 'tari'] as const).map((f) => toKana(conjugate(nomu, f).jp))).toEqual(['のむ まえに', 'のむ ことが できます', 'のんで みます', 'のみかた', 'のんだ ことが あります', 'のんだり']);
+    expect(conjugate(nomu, 'maeni').rule).toContain('まえに');
+    expect(makesSense(v('ある', 'godan'), 'kotoga')).toBe(false); expect(makesSense(v('死[し]ぬ', 'godan'), 'takoto')).toBe(false); expect(makesSense(v('できる', 'ichidan'), 'takoto')).toBe(true);
+  });
+});
+
+describe('forme en た', () => {
+  it('suit la forme en て, son par son', () => {
+    const pairs: [string, string][] = [['飲[の]む', 'のんだ'], ['書[か]く', 'かいた'], ['泳[およ]ぐ', 'およいだ'], ['待[ま]つ', 'まった'], ['話[はな]す', 'はなした'], ['行[い]く', 'いった']];
+    for (const [jp, expected] of pairs) { const x = v(jp, 'godan'), row = soundRow(x, 'ta')!; expect(toKana(conjugate(x, 'ta').jp)).toBe(expected); if (jp !== '行[い]く') expect(expected.endsWith(row.sound + row.tail)).toBe(true); }
+    for (const x of [v('行[い]く', 'godan'), v('飲[の]む', 'godan'), ...EIGHT, v('する', 'suru'), v('来[く]る', 'kuru')]) for (let i = 0; i < 6; i++) {
+      const q = makeSoundQuiz(x, 'ta', seededRng(i)); expect(new Set(q.options.map(toKana)).size, x.jp).toBe(4); expect(q.options).toContain(q.answer); expect(q.options.every((o) => /[ただ]$/.test(o)), q.options.join()).toBe(true);
+    }
+  });
+});

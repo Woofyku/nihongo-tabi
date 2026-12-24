@@ -25,8 +25,9 @@ export function toRomaji(kana: string): string {
     if (c === 'ー') { out = out.replace(/[aiueo]$/, (v) => LONG[v]!); continue; }
     if (c === '、' || c === '。') { out += c === '。' ? '.' : ', '; continue; }
     let r = T[c] ?? c;
-    const y = SMALL[s[i + 1] ?? ''];
-    if (y && r.endsWith('i')) { r = /^(sh|ch|j)/.test(r) ? r.slice(0, -1) + y : `${r.slice(0, -1)}y${y}`; i++; }
+    const next = s[i + 1] ?? '', small = next !== '' && 'ぁぃぅぇぉゃゅょ'.includes(next), y = small ? SMALL[next] : undefined;
+    if (!small) { /* le cas courant : aucun petit kana à fondre dans le son */ }
+    else if (y && r.endsWith('i')) { r = /^(sh|ch|j)/.test(r) ? r.slice(0, -1) + y : `${r.slice(0, -1)}y${y}`; i++; }
     else if (c === 'で' && s[i + 1] === 'ゅ') { r = 'dyu'; i++; }
     else if (r in FOREIGN && /[ぁぃぅぇぉ]/.test(s[i + 1] ?? '')) { r = FOREIGN[r]! + T[s[i + 1]!]!; i++; }
     else if (/[ぁぃぇぉ]/.test(s[i + 1] ?? '') && /^(fu|vu|shi|chi|ji|te|de)$/.test(r)) { r = r.replace(/[aiueo]$/, '') + T[s[i + 1]!]!; i++; }

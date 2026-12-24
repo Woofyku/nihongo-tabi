@@ -1,5 +1,5 @@
 import { taught, type Entry } from '../domain/library';
-import { isException } from '../domain/conjugation';
+import { FORMS, isException, type FormId } from '../domain/conjugation';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import { ADJ_FORM_IDS, adjective } from '../domain/adjectives';
@@ -8,8 +8,12 @@ import { sceneView } from './scene';
 
 export const example = (jpText: string, fr: string): HTMLElement => h('p', { class: 'example' }, jp(jpText), h('span', {}, fr));
 
+/** La page de Repères qui réunit les idées d'une forme : 〜て ください mène à て. */
+const SHEETS: Record<string, [id: string, sign: string]> = { te: ['te', 'て'], ta: ['ta', 'た'], a: ['nai', 'ない'], dict: ['dictionnaire', 'la forme du dictionnaire'], i: ['masu', 'la base de ます'] };
+const formLink = (f: FormId): Node => { const [id, sign] = f === 'teimasu' ? ['te-imasu', 'て います'] : SHEETS[FORMS[f].base]!; return h('p', {}, h('a', { class: 'link', href: `#formes/${id}` }, mixed(`Toutes les idées de ${sign}`))); };
+
 export const grammarBody = (g: GrammarItem): Node[] => [
-  h('p', {}, mixed(g.summary)), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []),
+  h('p', {}, mixed(g.summary)), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []),
 ];
 /** « た.べる » s'affiche た(べる), comme sur les feuilles du cours. */
 export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };

@@ -2,17 +2,18 @@ import type { AppStore } from '../storage/store';
 import { emblem, lessonName, type Entry, type LessonRef } from '../domain/library';
 import { verbInExamples } from '../domain/verbs';
 import { conjugate } from '../domain/conjugation';
-import type { GoalItem, GrammarItem, LessonData, VocabItem } from '../domain/pack';
+import type { GoalItem, GrammarItem, LessonData, PAGES, VocabItem } from '../domain/pack';
 import type { Section } from '../domain/progress';
 import { nextSection, readingOf, sectionsOf } from '../domain/reading';
 import { taught } from '../domain/library';
-import { assembled, button, dayName, fold, goTo, h, jp, mixed, rows, segments, twoLines, type Child, type Screen } from './dom';
+import { assembled, button, dayName, fold, goTo, h, jp, marked, mixed, rows, segments, twoLines, type Child, type Screen } from './dom';
 import { entryView, example, grammarBody } from './entry';
 import { kanjiGrid } from './kanji';
 import { sceneView } from './scene';
 import { scaleView } from './scales';
 import { stamp } from './stamp';
 
+const SEE: Record<(typeof PAGES)[number], string> = { formes: 'Les formes et leurs idées', calendrier: 'Le calendrier', fetes: 'Fêtes et culture', habits: 'Les habits en 3D' };
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
 
@@ -43,7 +44,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
     ...card([l.dialogue?.length ? fold('dialogue', h('strong', {}, 'Dialogue'), null, () => dialogueView(l.dialogue!)) : null,
       // Avec un dialogue, les phrases feraient doublon : elles servent aux exercices.
       l.sentences.length && !l.dialogue?.length ? fold('phrases', h('strong', {}, 'Phrases'), String(l.sentences.length), () => l.sentences.map((s) => example(s.tokens.join(''), s.fr))) : null,
-      ...(l.grammar.length ? [] : [...compare, ...scales])]),
+      ...(l.grammar.length ? [] : [...compare, ...scales]), ...(l.see ?? []).map((p) => goTo(`#${p}`, h('strong', {}, SEE[p])))]),
   ];
   const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g)], g.id === rule)), ...compare, ...scales]);
   const words = (): Child[] => {
@@ -101,13 +102,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
 
 /** Un but : ce que l'on sait dire, la phrase modèle avec le mot important surligné, sa traduction. */
 function goalView(g: GoalItem, key: string): HTMLElement {
-  const model = (): HTMLElement => {
-    const [before, after] = g.key ? [g.jp!.slice(0, g.jp!.indexOf(g.key)), g.jp!.slice(g.jp!.indexOf(g.key) + g.key.length)] : [g.jp!, ''];
-    const el = jp(before, 'model');
-    if (g.key) el.append(h('mark', {}, ...jp(g.key).childNodes), ...jp(after).childNodes);
-    return el;
-  };
-  const inside = [h('strong', {}, h('span', {}, mixed(g.say))), g.jp ? model() : null, g.fr ? h('span', { class: 'fr' }, g.fr) : null,
+  const inside = [h('strong', {}, h('span', {}, mixed(g.say))), g.jp ? marked(g.jp, g.key) : null, g.fr ? h('span', { class: 'fr' }, g.fr) : null,
     g.rows ? h('span', { class: 'compare' }, ...g.rows.flatMap((r) => [h('small', {}, mixed(r.label)),
       h('span', {}, jp(r.jp), r.stem ? h('i', { role: 'img', 'aria-label': 'devient' }, '→') : null, r.stem ? jp(r.stem, 'stem') : null, r.end ? jp(r.end, 'ending') : null)])) : null];
   return h('li', {}, g.rule ? h('a', { href: `#cours/${key}/grammaire/${g.rule}` }, ...inside) : h('div', {}, ...inside));

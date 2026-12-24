@@ -15,5 +15,6 @@ export function parseRuby(source: string): RubyPart[] {
   return parts;
 }
 
-export const toSurface = (s: string): string => parseRuby(s).map((p) => p.text).join('');
-export const toKana = (s: string): string => parseRuby(s).map((p) => p.ruby ?? p.text).join('');
+// Appelées des milliers de fois par la recherche : sans crochet, il n'y a rien à faire.
+export const toSurface = (s: string): string => (s.includes('[') ? s.replace(RUBY, '$1') : s);
+export const toKana = (s: string): string => (s.includes('[') ? s.replace(RUBY, '$2') : s);

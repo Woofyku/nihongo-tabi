@@ -41,7 +41,7 @@ it('le bloc d’une règle reprend un verbe entier de l’exemple, pas la fin d�
 
 it('ある n’exprime pas une volonté : ni ありましょう, ni ありたい, ni あってください', () => {
   const has = (jp: string, group: 'godan' | 'ichidan') => FORM_IDS.filter((f) => makesSense({ jp, group }, f));
-  expect(has('ある', 'godan')).toEqual(['dictionary', 'masu', 'masen', 'mashita', 'masendeshita', 'nai', 'ta', 'nakatta', 'te']);
+  expect(has('ある', 'godan')).toEqual(['dictionary', 'masu', 'masen', 'mashita', 'masendeshita', 'nai', 'ta', 'nakatta', 'te', 'takoto', 'tari']);
   expect(has('いる', 'ichidan')).toEqual([...FORM_IDS].filter((f) => !['nagara', 'niiku'].includes(f) && f !== 'teimasu'));
   expect(has('行[い]く', 'godan')).toEqual([...FORM_IDS].filter((f) => f !== 'niiku'));
 });

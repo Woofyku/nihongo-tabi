@@ -4,9 +4,9 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 
 Trois onglets, et le détail se déplie sur demande :
 
-- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis les autres leçons. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
-- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes (19 formes, formes en て et en ない, groupes et exceptions), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits), kana, classificateurs, heure, corps en 3D, nuances
-- **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, ou un seul thème
+- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis les autres leçons. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji. Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
+- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana, classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances.
+- **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, un seul thème, et les points à retravailler : le site retient ce qui est manqué, propose la leçon à relire et une série sur ce seul point.
 
 Les réglages, en haut à droite : export et restauration, import de leçons, furigana.
 

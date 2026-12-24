@@ -229,3 +229,36 @@ progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius:
 .center { justify-items: center; text-align: center; } .knob > div { display: flex; align-items: center; gap: 10px; } .knob input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); } .step-btn { flex: none; width: 48px; min-width: 48px; padding: 0; font-size: 1.3rem; }
 
 .choices .tile:nth-child(3):last-child { grid-column: 1 / -1; }
+
+/* Formes : une idée, sa place dans le temps, une phrase */
+.bit.long { width: auto; min-width: 84px; padding: 0 10px; } .bit.long .jp { font-size: 1.15rem; } .signed .soon { display: block; color: var(--accent); font-size: .85rem; }
+.idea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 0; } .idea-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .idea-head strong { display: flex; align-items: center; gap: 10px; line-height: 1.4; }
+.nth { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: var(--stem); font-style: normal; font-size: .85rem; font-weight: 600; }
+.ideas .model { font-size: 1.2rem; font-weight: 500; line-height: 1.95; } .ideas .fr { color: var(--muted); font-size: .95rem; line-height: 1.45; } .ideas mark { background: var(--lilac); color: var(--ending); border-radius: 8px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.moment { display: block; flex: none; width: 81px; height: 27px; fill: none; } .moment .axis { stroke: #cfd4e8; stroke-width: 2; stroke-linecap: round; } .moment .act { stroke: var(--ending); stroke-width: 9; stroke-linecap: round; } .moment .soft { stroke: #d5bfe8; } .moment circle { fill: var(--ending); } .moment .today { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.legend { display: flex; align-items: center; gap: 6px; } .legend .moment { width: 10px; }
+
+/* Calendrier */
+.month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: center; } .month-head h2 { font-size: 1.5rem; line-height: 1.5; } .month-head small { display: block; font-weight: 400; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .dow { text-align: center; color: var(--muted); font-size: .9rem; } .dow.rest { color: var(--bad); }
+.day { min-width: 0; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 14px; background: none; cursor: pointer; font-variant-numeric: tabular-nums; } .day.own { background: var(--blue); } .day.rest { color: var(--bad); font-weight: 600; } .day.now { border-color: #b9c3ec; } .day[aria-pressed=true] { background: var(--accent); color: #fff; }
+.day-info { display: grid; gap: 8px; text-align: center; min-height: 104px; align-content: start; } .day-info .say { font-size: 1.3rem; } .day-info .fr { color: var(--muted); } .keys .swatch { background: var(--blue); } .keys .swatch.red { margin-left: 14px; background: none; border: 2px solid var(--bad); border-radius: 50%; width: 10px; height: 10px; vertical-align: 0; }
+.words .odd .jp { color: var(--ending); }
+
+/* Fêtes et culture */
+.scene.feast { padding: 0; overflow: hidden; } .scene.feast svg { display: block; max-width: none; border-radius: 0; } .next-feast { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px; color: inherit; text-decoration: none; } .next-feast .jp { font-size: 1.35rem; line-height: 1.7; } .next-feast small, .next-feast strong { display: block; } .next-feast .hint { line-height: 1.4; display: block; }
+.feasts .feast { width: 100%; border-radius: 18px; } .feast-card { justify-items: center; text-align: center; } .feast-card .feast { width: 100%; border-radius: 20px; } .feast-card h1 { font-size: 2rem; line-height: 1.5; } .feast-card .words { width: 100%; } .story { text-align: left; } .feast-card .words li { text-align: left; }
+.holidays .two-lines .jp { line-height: 1.6; }
+
+/* Habits : le personnage et le vêtement choisi restent en vue, l'armoire défile dessous, rangée par verbe */
+.fitting { position: sticky; top: -12px; z-index: 1; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); gap: 14px; padding: 10px; align-items: stretch; } .dresser { position: relative; height: clamp(270px, 42dvh, 400px); border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #eef2ff, #f6f0fc); }
+.dresser canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .3s; } .dresser.ready canvas { opacity: 1; } .fitting:has(.flat) { position: static; grid-template-columns: minmax(0, 1fr); padding: 20px; } .dresser.flat { display: none; }
+.worn-info { display: grid; align-content: center; gap: 8px; } .worn-info > p { line-height: 1.45; } .worn-info small { display: block; font-size: .8rem; } .worn-info .jp { font-weight: 500; line-height: 1.75; } .garment .jp { display: block; font-size: 1.6rem; line-height: 1.5; } .garment strong { font-weight: 600; }
+.closet { gap: 0; padding: 4px 16px; } .closet > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 0; } .closet > div + div { border-top: 1px solid var(--line); } .closet p { line-height: 1.3; } .closet p .jp { display: block; color: var(--ending); font-weight: 600; line-height: 1.7; } .closet small { font-size: .78rem; }
+.closet .chips { gap: 6px; } .closet .chip { padding: 4px 12px; min-height: 48px; font-size: 1rem; border-color: #d9dbe8; } .outfit { gap: 4px; line-height: 2; font-weight: 500; } .outfit small { font-weight: 400; }
+
+/* Zone de dessin d'un kanji */
+.pad-box { display: grid; justify-items: center; gap: 12px; } .pad { width: min(100%, 320px); aspect-ratio: 1; border-radius: 26px; background: #f5f5fa; border: 2px solid var(--blue); touch-action: none; cursor: crosshair; user-select: none; } .pad-box .pair-buttons { width: 100%; } .pad-box .pair-buttons .btn:only-child { grid-column: 1 / -1; }
+.pad path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .pad .guide { stroke: #d5d8e6; stroke-width: 1; stroke-dasharray: 3 4; } .pad .ghost { stroke: #dfe2ef; } .pad .hint-stroke { stroke: #f0b9ab; } .pad .from { fill: #d2553c; } .pad .done { stroke: var(--ink); } .pad .live { stroke: var(--accent); } .pad .wrong { stroke: #d2553c; }
+.to-write { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px; } .to-write strong { font-size: 1.5rem; font-weight: 600; } .to-write .jp { color: var(--muted); }
+.pad-say { min-height: 1.6em; text-align: center; }

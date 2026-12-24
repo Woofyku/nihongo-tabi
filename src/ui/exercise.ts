@@ -1,20 +1,26 @@
 import { FORMS, type FormId, type Verb } from '../domain/conjugation';
 import { checkChoice, checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder, makeParticle, type Choice, type Result, type Rng, type Sentence } from '../domain/exercises';
 import { toSurface } from '../domain/japanese';
+import type { KanjiItem } from '../domain/pack';
 import { button, h, jp, label, mixed } from './dom';
 import { clockView } from './clock';
+import { padView } from './pad';
 import { sceneView } from './scene';
 
 export type Exercise =
   | { type: 'conjugate'; verb: Verb; shown: string; fr: string; form: FormId }
   | { type: 'choice'; choice: Choice }
   | { type: 'order'; sentence: Sentence }
-  | { type: 'particle'; sentence: Sentence };
+  | { type: 'particle'; sentence: Sentence }
+  | { type: 'write'; kanji: KanjiItem };
+/** Un exercice, avec la notion qu'il fait travailler et ce qui est en jeu : le mot, le verbe, la question. */
+export type Task = Exercise & { notion?: string; item?: string };
 
 const rng: Rng = Math.random;
 
 /** Affiche un exercice, puis appelle `next` avec le résultat. */
-export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLElement {
+/** `judged` : dès la correction, même si l'élève quitte la série ensuite. `next` : après « Continuer ». */
+export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: (ok: boolean) => void): HTMLElement {
   const body = h('div', { class: 'ex-body' });
   const foot = h('div', { class: 'ex-foot', 'aria-live': 'polite' });
   const root = h('section', { class: 'exercise', 'data-type': ex.type }, body, foot);
@@ -23,7 +29,7 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
   const ready = (on: boolean): void => { check.disabled = !on; };
 
   function finish(r: Result): void {
-    body.inert = true;
+    body.inert = true; judged(r.ok);
     foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain))),
       button('btn primary', () => { foot.inert = true; next(r.ok); }, 'Continuer'));
     foot.querySelector('button')!.focus({ preventScroll: true });
@@ -64,7 +70,7 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
       const c = ex.choice;
       let picked = '';
       body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
-        choices('Réponses', c.options, (v) => { picked = v; ready(true); }, c.options.some((o) => toSurface(o).length > 11) ? 'stack' : 'grid'));
+        choices('Réponses', c.options, (v) => { picked = v; ready(true); }, c.options.some((o) => toSurface(o).length > 11 || /^[ぁ-んー]{7,}$/.test(toSurface(o))) ? 'stack' : 'grid'));
       evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {
       const s = ex.sentence;
@@ -76,6 +82,11 @@ export function exerciseView(ex: Exercise, next: (ok: boolean) => void): HTMLEle
       });
       body.replaceChildren(h('p', { class: 'ask' }, `Dis : « ${s.fr} »`), h('p', { class: 'hint' }, 'Touche les mots dans l’ordre. Il peut y avoir un intrus.'), line, bank);
       evaluate = () => checkOrder(s, [...line.children].map((b) => (b as HTMLElement).dataset['value']!));
+    } else if (ex.type === 'write') {
+      const k = ex.kanji, reads = [...k.on, ...k.kun].slice(0, 3).map((r) => r.replace('.', ''));
+      foot.replaceChildren();
+      body.replaceChildren(h('p', { class: 'ask' }, 'Écris ce kanji de mémoire'), h('p', { class: 'to-write' }, h('strong', {}, k.fr), jp(reads.join('、'))),
+        padView(k.strokes!, { mode: 'memoire', done: ({ ok, faults }) => finish({ ok, explain: faults ? `${faults} hésitation${faults > 1 ? 's' : ''} pour ${k.strokes!.length} traits.` : `${k.strokes!.length} trait${k.strokes!.length > 1 ? 's' : ''}, sans hésiter.` }) }));
     } else {
       const s = ex.sentence;
       const p = makeParticle(s, rng);

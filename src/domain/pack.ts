@@ -25,7 +25,7 @@ export const ADJ_SCENES = [
   'hayai2', 'osoi2', 'isogashii', 'hima', 'tanoshii', 'akarui', 'kurai', 'futoi', 'hosoi', 'amai', 'karai', 'ureshii', 'kanashii', 'atatakai', 'suzushii',
   'akai', 'aoi', 'kiiroi', 'shiroi', 'kuroi', 'omoi', 'karui', 'ooi', 'sukunai', 'katai', 'yawarakai', 'usui', 'atsui3', 'shizuka', 'nigiyaka', 'kantan',
   'fukuzatsu', 'kirei', 'kitanai', 'benri', 'fuben', 'jouzu', 'heta', 'suki', 'kirai', 'raku', 'taihen', 'taisetsu', 'muda', 'muri', 'hitsuyou', 'majime',
-  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii', 'kawaii', 'daijoubu',
+  'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii', 'kawaii', 'daijoubu', 'nemui',
 ] as const;
 /** Un dessin par verbe. Un chiffre distingue les homonymes : toru (une photo), toru2 (prendre) ; kiru (s'habiller), kiru2 (couper). */
 export const ACTION_SCENES = [
@@ -36,9 +36,12 @@ export const ACTION_SCENES = [
   'dekiru', 'wakaru', 'tetsudau', 'tsukareru', 'deru', 'tomeru', 'miseru', 'shokuji', 'kopii',
   'tsukau', 'sumu', 'shiru', 'uru', 'odoru', 'suwaru', 'tamesu', 'narabu', 'hairu',
   'shinpai', 'wasureru', 'tariru', 'kowareru',
+  'naru', 'hiku', 'oboeru', 'suteru', 'kaesu', 'kaeru2', 'yoru', 'tatsu', 'nugu',
 ] as const;
 /** Un dessin par classificateur : ce qu'il sert à compter. */
 export const COUNTER_SCENES = ['c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
+/** Pages de Repères vers lesquelles une leçon peut renvoyer. */
+export const PAGES = ['formes', 'calendrier', 'fetes', 'habits'] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
 export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES, ...COUNTER_SCENES] as const;
 export type Scene = (typeof SCENES)[number];
@@ -106,6 +109,8 @@ const Scale = z.strictObject({
 /** Question à choix, tirée d'un exercice du cours. `＿＿` marque le trou. */
 const Quiz = z.strictObject({
   id: Id, ask: Short, prompt: text(300), answer: Short, wrong: z.array(Short).min(1).max(5), explain: text(400), scene: z.enum(SCENES).optional(),
+  /** Règle de la leçon mise en jeu : sert à repérer ce qui reste à travailler. */
+  rule: Id.optional(),
 }).refine((q) => new Set([q.answer, ...q.wrong]).size === q.wrong.length + 1, 'réponses en double');
 /** `title` ouvre un nouveau dialogue. */
 const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300), title: Short.optional() });
@@ -131,6 +136,8 @@ const Lesson = z.strictObject({
   quiz: list(Quiz, 80).optional(),
   /** Exercice de lecture des nombres, jusqu'à ce maximum. */
   numbers: z.int().min(10).max(9_999_999).optional(),
+  /** Pages de Repères qui complètent la leçon. */
+  see: list(z.enum(PAGES), PAGES.length).optional(),
   /** Ouvre l'horloge et l'exercice de lecture de l'heure. */
   clock: z.boolean().optional(),
   scales: list(Scale, 12).optional(),
@@ -155,6 +162,7 @@ const Lesson = z.strictObject({
     try { assertVerb({ jp: v.jp, group: v.group }); } catch (e) { bad(['vocab', i, 'group'], (e as Error).message); }
   });
   lesson.goals?.forEach((g, i) => { if (g.rule && !lesson.grammar.some((r) => r.id === g.rule)) bad(['goals', i, 'rule'], `règle introuvable : ${g.rule}`); });
+  lesson.quiz?.forEach((q, i) => { if (q.rule && !lesson.grammar.some((r) => r.id === q.rule)) bad(['quiz', i, 'rule'], `règle introuvable : ${q.rule}`); });
   lesson.tables?.forEach((t, i) => t.rows.forEach((r, j) => {
     if (r.length !== t.head.length) bad(['tables', i, 'rows', j], 'nombre de colonnes différent du titre');
   }));

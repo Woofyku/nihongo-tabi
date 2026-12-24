@@ -6,14 +6,18 @@ export interface VerbWord extends Verb { fr: string }
 
 /** Une ligne de tableau du groupe 1 : les sons devant ます, celui qui les remplace, la terminaison. */
 export interface SoundRow { ends: readonly string[]; sound: string; tail: string }
-export type SoundForm = 'te' | 'nai';
-/** Groupe 1 : le son devant ます décide de tout. En ない, chaque son en い passe en あ, et い devient わ. */
+export type SoundForm = 'te' | 'ta' | 'nai' | 'dictionary';
+const TE_ROWS: readonly SoundRow[] = [
+  { ends: ['い', 'ち', 'り'], sound: 'っ', tail: 'て' }, { ends: ['み', 'び', 'に'], sound: 'ん', tail: 'で' },
+  { ends: ['し'], sound: 'し', tail: 'て' }, { ends: ['き'], sound: 'い', tail: 'て' }, { ends: ['ぎ'], sound: 'い', tail: 'で' },
+];
+/** Le passé se construit comme la forme en て : て devient た, で devient だ. */
+const toPast = (s: string): string => s.replace(/て$/, 'た').replace(/で$/, 'だ');
+/** Groupe 1 : le son devant ます décide de tout. En ない, chaque son en い passe en あ, et い devient わ ; dans le dictionnaire, il passe en う. */
 export const SOUND_ROWS: Record<SoundForm, readonly SoundRow[]> = {
-  te: [
-    { ends: ['い', 'ち', 'り'], sound: 'っ', tail: 'て' }, { ends: ['み', 'び', 'に'], sound: 'ん', tail: 'で' },
-    { ends: ['し'], sound: 'し', tail: 'て' }, { ends: ['き'], sound: 'い', tail: 'て' }, { ends: ['ぎ'], sound: 'い', tail: 'で' },
-  ],
+  te: TE_ROWS, ta: TE_ROWS.map((r) => ({ ...r, tail: toPast(r.tail) })),
   nai: [...'きか ぎが しさ ちた にな びば みま りら いわ'.split(' ')].map(([end, sound]) => ({ ends: [end!], sound: sound!, tail: 'ない' })),
+  dictionary: [...'きく ぎぐ しす ちつ にぬ びぶ みむ りる いう'.split(' ')].map(([end, sound]) => ({ ends: [end!], sound: sound!, tail: '' })),
 };
 
 export const beforeMasu = (v: Verb): string => toKana(conjugate(v, 'masu').stem).at(-1) ?? '';
@@ -30,27 +34,31 @@ export const groupNumber = (v: Verb): 1 | 2 | 3 => (v.group === 'godan' ? 1 : v.
 
 export const isAru = (v: Verb): boolean => v.group === 'godan' && toKana(v.jp) === 'ある';
 /** Verbe du groupe 1 qui ne suit pas la ligne de son tableau. */
-export const breaksRow = (v: Verb, form: SoundForm): boolean => (form === 'te' ? isIku(v) : isAru(v));
+export const breaksRow = (v: Verb, form: SoundForm): boolean => (form === 'nai' ? isAru(v) : form !== 'dictionary' && isIku(v));
 
-/** De ます à て ou à ない, parmi les erreurs les plus fréquentes. */
+/** De ます à て, à ない ou à la forme du dictionnaire, parmi les erreurs les plus fréquentes. */
 export function makeSoundQuiz(v: VerbWord, form: SoundForm, rng: Rng): Choice {
   const { stem } = conjugate(v, 'masu');
   const { jp: answer, rule } = conjugate(v, form);
   // Ce que donnerait le groupe 1 : la base perd sa dernière syllabe, sauf si elle est dans la lecture du kanji.
   const cut = /[\]]$/.test(stem) || toKana(stem).length < 2 ? stem : stem.slice(0, -1);
   const end = beforeMasu(v), row = SOUND_ROWS[form].find((r) => r.ends.includes(end));
+  const same = (): string[] => (v.group === 'godan' ? [isIku(v) ? `${cut}いて` : `${stem}て`] : v.group === 'ichidan' && row ? [cut + row.sound + row.tail] : []).map((x) => (form === 'ta' ? toPast(x) : x));
   const classic = {
-    te: () => (v.group === 'godan' ? [isIku(v) ? `${cut}いて` : `${stem}て`] : v.group === 'ichidan' && row ? [cut + row.sound + row.tail] : []),
+    te: same, ta: same,
     nai: () => ({
       godan: isAru(v) ? ['あらない', 'ありない'] : end === 'い' ? [`${cut}あない`] : [`${stem}ない`],
       ichidan: row ? [cut + row.sound + row.tail] : [`${stem}らない`],
       suru: [`${v.jp.slice(0, -2)}さない`, `${v.jp}ない`], kuru: ['来[き]ない', '来[く]ない'],
     })[v.group],
+    dictionary: () => ({
+      godan: [`${stem}る`], ichidan: row ? [cut + row.sound, `${cut}る`] : [`${stem}う`, `${cut}う`], suru: [`${v.jp.slice(0, -2)}しる`, `${v.jp.slice(0, -2)}す`], kuru: ['来[き]る', '来[こ]る'],
+    })[v.group],
   }[form]();
-  const others = shuffle((form === 'te' ? ['って', 'んで', 'いて', 'いで', 'きて', 'して'] : ['かない', 'らない', 'まない', 'わない', 'さない', 'たない']).map((x) => cut + x), rng);
+  const others = shuffle({ te: ['って', 'んで', 'いて', 'いで', 'きて', 'して'], ta: ['った', 'んだ', 'いた', 'いだ', 'きた', 'した'], nai: ['かない', 'らない', 'まない', 'わない', 'さない', 'たない'], dictionary: ['む', 'す', 'く', 'う', 'ぶ', 'つ'] }[form].map((x) => cut + x), rng);
   const wrong: string[] = [];
   for (const w of [...classic, ...others]) if (toKana(w) !== toKana(answer) && !wrong.some((x) => toKana(x) === toKana(w))) wrong.push(w);
-  return { ask: `Mets ce verbe à la forme en ${form === 'te' ? 'て' : 'ない'}.`, prompt: conjugate(v, 'masu').jp, options: shuffle([answer, ...wrong.slice(0, 3)], rng), answer, explain: `${v.fr} : ${answer}. ${rule}` };
+  return { ask: `Mets ce verbe à la forme ${{ te: 'en て', ta: 'en た', nai: 'en ない', dictionary: 'du dictionnaire' }[form]}.`, prompt: conjugate(v, 'masu').jp, options: shuffle([answer, ...wrong.slice(0, 3)], rng), answer, explain: `${v.fr} : ${answer}. ${rule}` };
 }
 
 export function makeGroupQuiz(v: VerbWord): Choice {

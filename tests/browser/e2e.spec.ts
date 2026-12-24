@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { countRaw, demoRaw, gestesRaw, richRaw, signsRaw, traitsRaw } from '../helpers';
+import { FORM_IDS } from '../../src/domain/conjugation';
+import { serializeBackup } from '../../src/domain/files';
+import { newSave } from '../../src/domain/progress';
+import { pathPoints } from '../../src/domain/strokes';
 import { back, part, start, tab, unfold, upload } from './helpers';
 
 test('lire une fiche complète, puis voir toutes les formes d’un verbe', async ({ page }) => {
@@ -20,7 +24,7 @@ test('lire une fiche complète, puis voir toutes les formes d’un verbe', async
   await page.locator('[data-key="vocab:demo/gare/nomu"]').getByText('Voir ses formes').click();
   await expect(page.locator('.form')).toHaveCount(4); // d’abord celles vues en cours
   await page.getByRole('button', { name: 'Toutes les formes' }).click();
-  await expect(page.locator('.form')).toHaveCount(19);
+  await expect(page.locator('.form')).toHaveCount(FORM_IDS.length);
   const te = page.locator('[data-form=te]');
   await expect(te).toContainText('んで');
   await te.click();
@@ -108,13 +112,13 @@ test('résumé : un but mène à sa règle, et le retour au même endroit du ré
 
 test('repères : rangés par usage, sans catégorie vide', async ({ page }) => {
   await start(page, '#reperes');
-  await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire']);
+  await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire', 'Compter et dater', 'Découvrir']);
+  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Kana', 'Kanji', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
   await start(page, '#reglages');
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await tab(page, 'Repères');
-  await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire', 'Compter et nommer']);
-  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Kana', 'Kanji', 'Classificateurs']);
+  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Kana', 'Kanji', 'Classificateurs', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
   await expect(page.locator('.refs .scene svg path').first()).toBeVisible();
   await page.getByRole('link', { name: 'Classificateurs' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classificateurs');
@@ -138,8 +142,8 @@ test('un repère ouvert depuis une leçon y ramène, rubriques et position gard�
   await page.locator('[data-key="vocab:gestes/un/oyogu"]').getByText('Voir ses formes').click();
   await expect(page.locator('.hero')).toContainText('nager');
   await expect(page.locator('.back-link')).toHaveText('Retour : Leçon 3');
-  await page.getByRole('link', { name: 'En て' }).click(); // un détour par un autre repère ne perd pas la leçon
-  await expect(page.locator('.te-head').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Groupes', exact: true }).click(); // un détour par un autre repère ne perd pas la leçon
+  await expect(page.locator('.segments [aria-current]')).toHaveText('Groupes');
   await back(page);
   await expect(page.getByRole('group', { name: 'Partie de la leçon' }).locator('[aria-pressed=true]')).toHaveText('Mots');
   await expect(page.locator('[data-key="vocab:gestes/un/oyogu"]')).toBeVisible(); // le thème est resté ouvert
@@ -178,6 +182,7 @@ test('kanji : la fiche suit la feuille du cours, lectures, mots, écriture', asy
 
 test('kanji : une série de questions, sans donner la lecture', async ({ page }) => {
   await start(page, '#exercices/theme/kanji');
+  await page.getByRole('link', { name: 'Lire et reconnaître' }).click();
   for (let i = 0; i < 4; i++) {
     await expect(page.locator('.prompt rt')).toHaveCount(0);
     await page.locator('.choices .tile').first().click();
@@ -186,7 +191,7 @@ test('kanji : une série de questions, sans donner la lecture', async ({ page })
     await page.getByRole('button', { name: 'Continuer' }).click();
   }
   await back(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réviser');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kanji');
 });
 
 test('réviser : une série mélangée depuis la page', async ({ page }) => {
@@ -338,7 +343,7 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await expect(page.locator('.packs li')).toHaveCount(5);
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(6);
-  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un/mots', '#cours/demo/gare/grammaire', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#verbes/forme-te', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#compter/compte/un/hon', '#verbes/forme-nai', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un/mots', '#cours/demo/gare/grammaire', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     await page.locator('.fold').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
     await page.waitForTimeout(30);
@@ -435,8 +440,8 @@ test('forme en ない : le tableau du cours, ses exceptions, et l’exercice', a
   await start(page, '#reglages');
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
-  await start(page, '#verbes');
-  await page.getByRole('link', { name: 'En ない' }).click();
+  await start(page, '#formes/nai');
+  await page.getByRole('link', { name: 'La construire' }).click();
   const row = (name: string) => page.locator('.fold > summary', { hasText: name });
   await expect(page.locator('.te-line')).toHaveCount(0);
   await row('わない').click();
@@ -498,9 +503,9 @@ async function gestes(page: Page, hash: string): Promise<void> {
 }
 
 test('forme en て : le tableau par son, les réponses à cacher', async ({ page }) => {
-  await gestes(page, '#verbes');
-  await page.getByRole('link', { name: 'En て' }).click();
-  await expect(page.locator('.segments [aria-current]')).toHaveText('En て');
+  await gestes(page, '#formes/te');
+  await page.getByRole('link', { name: 'La construire' }).click();
+  await expect(page.locator('.segments [aria-current]')).toHaveText('La construire');
   await expect(page.locator('.te-line')).toHaveCount(0); // le tableau tient sur un écran, les verbes sont dessous
   await page.locator('.fold > summary').evaluateAll((es) => es.forEach((e) => (e as HTMLElement).click()));
   const line = (id: string) => page.locator(`[data-key="vocab:gestes/un/${id}"]`);
@@ -662,4 +667,137 @@ test('homonyme : la carte précise lequel est demandé', async ({ page }) => {
     await expect(page.locator('.count')).not.toHaveText(count);
   }
   await expect(hint).toHaveText('prix');
+});
+
+/** Suit un tracé avec la souris, comme un doigt. */
+async function trace(page: Page, d: string, reverse = false): Promise<void> {
+  const box = (await page.locator('.pad').boundingBox())!, points = pathPoints(d).map(([x, y]) => [box.x + (x / 109) * box.width, box.y + (y / 109) * box.height] as const);
+  if (reverse) points.reverse();
+  await page.mouse.move(...points[0]!); await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(...p, { steps: 4 });
+  await page.mouse.up();
+}
+
+test('dessiner un kanji : chaque trait est vérifié, puis on recommence de mémoire', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(signsRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#kanji/signes/un/k65e5');
+  const strokes: string[] = signsRaw().lessons[0].kanji[0].strokes, say = page.locator('.pad-say');
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+  await page.locator('.pad').scrollIntoViewIfNeeded();
+  await trace(page, strokes[0]!, true);
+  await expect(say).toContainText('sens'); // à l'envers : refusé, avec la raison
+  await expect(page.locator('.pad .done')).toHaveCount(0);
+  await trace(page, strokes[0]!);
+  await expect(say).toHaveText('Trait 2 sur 4');
+  await trace(page, strokes[3]!);
+  await expect(page.locator('.pad .done')).toHaveCount(1); // le quatrième trait ne passe pas avant le deuxième
+  for (const d of strokes.slice(1)) await trace(page, d);
+  await expect(say).toContainText('Terminé');
+  await page.getByRole('button', { name: 'De mémoire' }).click();
+  await expect(page.locator('.pad .ghost, .pad .hint-stroke')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Un indice' }).click();
+  await expect(page.locator('.pad .hint-stroke')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Recommencer' }).click();
+  for (const d of strokes) await trace(page, d);
+  await expect(say).toHaveText('Terminé, sans hésiter.');
+  await start(page, '#exercices/bilan'); // seul le dessin de mémoire compte
+  await expect(page.locator('.fold > summary', { hasText: 'Kanji : les écrire' })).toContainText('1 sur 1');
+});
+
+test('points faibles : proposés dans Réviser, relus, retravaillés, puis oubliés une fois réussis', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-05-10T10:00:00'));
+  await start(page, '#exercices');
+  await expect(page.getByText('tes points à retravailler s’afficheront ici')).toBeVisible();
+  const save = newSave(new Date('2026-05-09')), at = new Date('2026-05-09').toISOString();
+  save.answers = { 'mots/demo/gare': { log: '10000', missed: ['vocab:demo/gare/nomu'], at }, 'forme/te': { log: '0100', missed: ['vocab:demo/gare/nomu'], at }, 'regle/demo/gare/tai': { log: '000', missed: [], at }, 'kana/hiragana': { log: '1111111111', missed: [], at } };
+  await start(page, '#reglages');
+  await upload(page, serializeBackup(save, [demoRaw()], new Date('2026-05-09')));
+  await expect(page.locator('#toast')).toContainText('restaur');
+  await tab(page, 'Réviser');
+  await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
+  await expect(page.locator('main .fold')).toHaveCount(5); // trois notions, la leçon à relire, le bilan
+  await page.locator('.fold > summary', { hasText: 'La forme en て' }).click();
+  const open = page.locator('.fold[open]');
+  await expect(open).toContainText('boire');
+  await expect(open.getByRole('link', { name: 'Revoir le tableau' })).toHaveAttribute('href', '#formes/te');
+  await open.getByRole('link', { name: 'M’exercer' }).click();
+  await expect(page.locator('.ask')).toHaveText('Mets ce verbe à la forme en て.');
+  await expect(page.locator('.prompt')).toContainText('飲'); // ce qui a été manqué passe en premier
+  await page.locator('.choices .tile', { hasText: 'んで' }).click();
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.locator('.verdict.good')).toBeVisible();
+  await start(page, '#exercices/bilan');
+  await expect(page.locator('.fold > summary', { hasText: 'La forme en て' })).toContainText('2 sur 5');
+  await expect(page.locator('main h2')).toHaveText(['À retravailler', 'Ça tient']);
+  await expect(page.locator('.rows').last()).toContainText('Les hiragana');
+});
+
+test('formes : trois idées pour て います, et l’exercice pour les reconnaître', async ({ page }) => {
+  await start(page, '#reperes');
+  await page.getByRole('link', { name: 'Formes' }).click();
+  await expect(page.locator('.refs li')).toHaveCount(6);
+  await page.locator('.refs a', { hasText: 'En cours, un état, une habitude' }).click();
+  await expect(page.locator('.idea strong')).toHaveText([/Action en cours/, /État qui dure/, /Habitude/]);
+  await expect(page.locator('.idea .moment')).toHaveCount(3);
+  await page.locator('.ideas summary').first().click();
+  await expect(page.locator('.fold[open]')).toContainText('Pas encore vue en cours');
+  await page.getByRole('link', { name: 'Reconnaître les idées' }).click();
+  await page.locator('.choices .tile').first().click();
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.locator('.verdict')).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Forme en て います');
+});
+
+test('calendrier : la date du jour, un jour au nom irrégulier, un mois férié', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-04-15T10:00:00'));
+  await start(page, '#calendrier');
+  await expect(page.locator('.day-info .fr')).toHaveText('mercredi 15 avril 2026');
+  await page.getByRole('button', { name: '20 avril' }).click();
+  await expect(page.locator('.day-info')).toContainText('はつか');
+  await page.getByRole('button', { name: 'Mois suivant' }).click();
+  await expect(page.locator('.month-head small')).toHaveText('mai 2026');
+  await page.getByRole('button', { name: '5 mai, férié' }).click();
+  await expect(page.locator('.day-info')).toContainText('Férié');
+  await page.getByRole('link', { name: /^Voir / }).click();
+  await expect(page.locator('.feast svg path').first()).toBeVisible();
+  await page.goBack();
+  await unfold(page, 'Hier, demain');
+  await page.getByRole('button', { name: 'Année' }).click();
+  await expect(page.locator('.fold[open] .words')).toContainText('らいねん');
+});
+
+test('fêtes : la prochaine d’abord, une fiche par fête, les usages de tous les jours', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-06T10:00:00'));
+  await start(page, '#fetes');
+  await expect(page.locator('.next-feast')).toContainText('C’est demain');
+  await expect(page.locator('.feasts li')).toHaveCount(10);
+  await page.locator('.feasts a').first().click();
+  await expect(page.locator('.words li').first()).toBeVisible();
+  await page.getByRole('link', { name: /^Suivante/ }).click();
+  await expect(page.locator('.feast-card')).toContainText('3 février');
+  await back(page);
+  await unfold(page, 'À table');
+  await expect(page.locator('.fold[open]')).toContainText('いただきます');
+});
+
+test('habits : le personnage s’habille, le verbe change avec l’endroit', async ({ page }) => {
+  await start(page, '#habits');
+  await page.locator('.dresser.ready').waitFor();
+  const chip = (name: string) => page.locator('.closet .chip', { hasText: name });
+  await chip('帽').click();
+  await expect(page.locator('.worn-info')).toContainText('かぶります');
+  await chip('ズボン').click();
+  await expect(page.locator('.worn-info')).toContainText('はいて います');
+  await expect(page.locator('.outfit')).toContainText('はいて、');
+  await chip('スカート').click(); // la jupe remplace le pantalon
+  await expect(chip('ズボン')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Tout enlever' }).click();
+  await expect(page.locator('.closet [aria-pressed=true]')).toHaveCount(0);
+  await page.getByRole('link', { name: 'M’exercer' }).click();
+  await expect(page.locator('.choices .tile').first()).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Les habits');
 });

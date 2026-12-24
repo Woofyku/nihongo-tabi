@@ -3,6 +3,7 @@ import { Library } from '../domain/library';
 import { PackSchema, type Pack } from '../domain/pack';
 import { SaveSchema, newSave, type Save, type Section } from '../domain/progress';
 import { mark } from '../domain/reading';
+import { cardNotion, record } from '../domain/answers';
 import { dayKey, newCard, pickDue, review, type Rating } from '../domain/srs';
 import { get, getAll, openDatabase, write } from './db';
 
@@ -39,7 +40,7 @@ export class AppStore {
     return store;
   }
 
-  isEmpty(): boolean { return !Object.keys(this.save.cards).length && !Object.keys(this.save.read).length; }
+  isEmpty(): boolean { return !Object.keys(this.save.cards).length && !Object.keys(this.save.read).length && !Object.keys(this.save.answers).length; }
   today(): string { return dayKey(this.now()); }
 
   async update(change: (save: Save) => void): Promise<void> {
@@ -61,7 +62,13 @@ export class AppStore {
         save.newCards.count++;
       }
       save.cards[id] = review(card ?? newCard(today), rating, today);
+      record(save, cardNotion(id), rating !== 'again', id, this.now());
     });
+  }
+
+  /** Note une réponse d'exercice pour la notion travaillée. `item` : le mot, le verbe ou le kanji en jeu. */
+  answer(notion: string, ok: boolean, item?: string): Promise<void> {
+    return this.update((save) => { record(save, notion, ok, item, this.now()); });
   }
 
   /** Coche une partie de leçon comme lue, ou retire la coche. */

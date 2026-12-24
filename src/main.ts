@@ -4,10 +4,6 @@ import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { lessonName } from './domain/library';
-import { adjectivesScreen } from './ui/adjectives';
-import { bodyScreen } from './ui/body';
-import { clockScreen } from './ui/clock';
-import { countersScreen } from './ui/counters';
 import { PREVIEW, button, forget, h, icon, mixed, toast, type Screen } from './ui/dom';
 import { homeScreen } from './ui/home';
 import { kanaScreen } from './ui/kana';
@@ -16,20 +12,22 @@ import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
 import { grammarScreen, referenceScreen } from './ui/reference';
 import { settingsScreen } from './ui/settings';
-import { verbsScreen } from './ui/verbs';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
 type Make = (store: AppStore, sync: () => void) => Screen;
-/** L'onglet Réviser, exercices et cartes, arrive juste après le démarrage. */
-let practice: typeof import('./ui/workshop') | undefined;
+/** Deux modules arrivent juste après le démarrage : l'onglet Réviser, et les pages illustrées de Repères. */
+let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
+const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
+const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
   cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', settingsScreen],
-  grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', verbsScreen], adjectifs: ['reperes', 'Adjectifs', adjectivesScreen], kanji: ['reperes', 'Kanji', kanjiScreen],
-  kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Classificateurs', countersScreen], heure: ['reperes', 'L’heure', () => clockScreen()], corps: ['reperes', 'Le corps', bodyScreen], nuances: ['reperes', 'Nuances', nuancesScreen],
+  grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', kanjiScreen],
+  kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', () => guides!.clockScreen()], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
+  calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
 };
 
 async function start(): Promise<void> {
@@ -56,14 +54,15 @@ async function start(): Promise<void> {
   function backTo(id: string, depth: number): Screen['back'] | null {
     const lesson = store.library.lesson(origin.split('/').slice(1, 3).join('/'));
     if (SCREENS[id]![0] === 'reperes' && lesson) return [origin, lessonName(lesson.lesson) || mixed(lesson.lesson.title)];
-    if (['adjectifs', 'kanji', 'compter'].includes(id) && depth > 3) return [`#${id}`, SCREENS[id]![1]];
+    if (depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1 } as Record<string, number>)[id] ?? 9)) return [`#${id}`, SCREENS[id]![1]];
     const tab = TABS.find(([t]) => t === (SCREENS[id]![0] || 'cours'))!;
     return id === tab[0] && !(id === 'cours' && depth > 1) ? null : [`#${tab[0]}`, tab[1]];
   }
   function route(e?: HashChangeEvent): void {
     const asked = location.hash;
-    if (!practice && /^#(exercices|cartes)/.test(asked)) {
-      void loadPractice().then(() => { if (location.hash === asked) route(e); }, () => toast('Les exercices n’ont pas pu se charger. Vérifie ta connexion, puis réessaie.', true));
+    const review = /^#(exercices|cartes)/.test(asked), later = LATER.includes(asked.slice(1).split('/')[0]!);
+    if ((review && !practice) || (later && !guides)) {
+      void (review ? loadPractice() : loadGuides()).then(() => { if (location.hash === asked) route(e); }, () => toast(`${review ? 'Les exercices n’ont' : 'Cette page n’a'} pas pu se charger. Vérifie ta connexion, puis réessaie.`, true));
       return;
     }
     const old = e ? new URL(e.oldURL).hash || '#cours' : '';
@@ -87,7 +86,7 @@ async function start(): Promise<void> {
   }
   addEventListener('hashchange', (e) => route(e));
   route();
-  setTimeout(() => { void loadPractice().catch(() => undefined); }, 300);
+  setTimeout(() => { for (const load of [loadPractice, loadGuides]) void load().catch(() => undefined); }, 300);
   if (store.recovered) toast('Ta sauvegarde était illisible. Restaure ton dernier export depuis les réglages.', true);
   // Demande à Android de ne pas effacer les données quand la place manque.
   void navigator.storage?.persist?.();

@@ -9,8 +9,11 @@ export interface LessonRef { key: string; pack: Pack; lesson: LessonData }
 export type Kind = 'vocab' | 'kanji' | 'grammar' | 'counter';
 export interface Entry<T = VocabItem | KanjiItem | GrammarItem | CounterItem> { key: string; kind: Kind; lesson: LessonRef; item: T }
 
-export const normalize = (s: string): string =>
-  s.toLowerCase().replace(/[’']/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').trim();
+export const normalize = (s: string): string => {
+  const low = s.toLowerCase().replace(/[’']/g, '').trim();
+  // Décomposer coûte cher sur des milliers de formes : on ne le fait que s'il y a un accent à enlever.
+  return /[\u00c0-\u036f\u3099\u309a]/.test(low) ? low.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC') : low;
+};
 
 /** Grand kanji affiché sur la tuile d'une leçon. */
 export const emblem = (l: LessonData): string =>
@@ -83,32 +86,33 @@ export class Library {
   search(query: string): Entry[] {
     const q = normalize(query);
     if (!q) return this.entries();
-    this.index ??= this.entries().map((entry) => ({ entry, text: normalize(searchable(entry)) }));
+    this.index ??= this.entries().map((entry) => ({ entry, text: searchable(entry) }));
     return this.index.filter((x) => x.text.includes(q)).map((x) => x.entry);
   }
 }
 
 function searchable({ kind, item }: Entry): string {
+  const fr = (s: string | undefined): string => normalize(s ?? '');
   const jp = (s: string): string => {
     if (!s) return '';
     const kana = toKana(s);
     const said = /[はへ]/.test(kana) ? spoken(kana) : kana;
-    return `${toSurface(s)}\n${kana}\n${toRomaji(kana)}${said === kana ? '' : `\n${toRomaji(said)}`}`;
+    return normalize(`${toSurface(s)}\n${kana}\n${toRomaji(kana)}${said === kana ? '' : `\n${toRomaji(said)}`}`);
   };
   if (kind === 'vocab') {
     const v = item as VocabItem;
     const forms = v.group ? FORM_IDS.map((f) => jp(conjugate({ jp: v.jp, group: v.group! }, f).jp)) : [];
     const adj = v.adj ? ADJ_FORM_IDS.map((f) => jp(adjective(v.jp, v.adj!, f).jp)) : [];
-    return [v.fr, v.about ?? '', jp(v.note ?? ''), jp(v.jp), ...forms, ...adj].join('\n');
+    return [fr(v.fr), fr(v.about), jp(v.note ?? ''), jp(v.jp), ...forms, ...adj].join('\n');
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;
-    return [k.char, k.fr, jp(k.note ?? ''), ...(k.words ?? []).flatMap((w) => [jp(w.jp), w.fr]), ...[...k.on, ...k.kun].map((r) => jp(r.replace('.', '')))].join('\n');
+    return [k.char, fr(k.fr), jp(k.note ?? ''), ...(k.words ?? []).flatMap((w) => [jp(w.jp), fr(w.fr)]), ...[...k.on, ...k.kun].map((r) => jp(r.replace('.', '')))].join('\n');
   }
   if (kind === 'counter') {
     const c = item as CounterItem;
-    return [c.fr, jp(c.note ?? ''), jp(c.jp), jp(c.ask ?? ''), ...c.forms.map((f) => jp(f.jp)), ...(c.examples ?? []).flatMap((e) => [jp(e.jp), e.fr])].join('\n');
+    return [fr(c.fr), jp(c.note ?? ''), jp(c.jp), jp(c.ask ?? ''), ...c.forms.map((f) => jp(f.jp)), ...(c.examples ?? []).flatMap((e) => [jp(e.jp), fr(e.fr)])].join('\n');
   }
   const g = item as GrammarItem;
-  return [g.title, g.summary, g.note ?? '', ...g.examples.flatMap((e) => [jp(e.jp), e.fr])].join('\n');
+  return [fr(g.title), fr(g.summary), fr(g.note), ...g.examples.flatMap((e) => [jp(e.jp), fr(e.fr)])].join('\n');
 }

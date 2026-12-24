@@ -17,6 +17,8 @@ export const SaveSchema = z.strictObject({
   newCards: z.strictObject({ day: Day, count: z.int().min(0) }),
   /** Parties lues, par leçon, dans l'ordre où elles l'ont été. Absent des sauvegardes d'avant le suivi. */
   read: z.record(Key, z.strictObject({ parts: z.array(z.enum(SECTIONS)).min(1).max(SECTIONS.length), at: z.iso.datetime() })).default({}),
+  /** Les dernières réponses de chaque notion, « 1 » juste et « 0 » fausse, et ce qui a été manqué. Sert aux points à retravailler. */
+  answers: z.record(z.string().min(1).max(260).regex(/^[\p{L}\p{N}_/-]+$/u), z.strictObject({ log: z.string().max(40).regex(/^[01]+$/), missed: z.array(Key).max(20), at: z.iso.datetime() })).default({}),
   /** `romaji` : ancien réglage, accepté pour les sauvegardes déjà faites, puis oublié. */
   settings: z.strictObject({ furigana: z.boolean(), romaji: z.boolean().optional() }).transform(({ furigana }) => ({ furigana })),
 });
@@ -24,5 +26,5 @@ export type Save = z.infer<typeof SaveSchema>;
 
 export const newSave = (now: Date): Save => ({
   version: 1, createdAt: now.toISOString(), lastExport: null, cards: {},
-  newCards: { day: '2000-01-01', count: 0 }, read: {}, settings: { furigana: true },
+  newCards: { day: '2000-01-01', count: 0 }, read: {}, answers: {}, settings: { furigana: true },
 });

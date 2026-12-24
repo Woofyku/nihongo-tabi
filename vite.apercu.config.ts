@@ -24,8 +24,23 @@ const singleFile = (): Plugin => ({
   },
 });
 
+/** Un cadre isolé peut interdire IndexedDB : l'essai continue alors en mémoire, et les réglages le disent. */
+const memoryFallback = (): Plugin => ({
+  name: 'secours-memoire', enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/src/storage/db.ts')) return null;
+    if (!code.includes('indexedDB.open(NAME, 1)')) throw new Error('db.ts a changé : adapter le secours');
+    return `import { IDBFactory as MemoryFactory } from 'fake-indexeddb';
+async function factory(): Promise<IDBFactory> {
+  try { await done(indexedDB.open('essai', 1)); return indexedDB; }
+  catch { document.documentElement.dataset['volatile'] = ''; return new MemoryFactory(); }
+}
+${code.replace('indexedDB.open(NAME, 1)', '(await factory()).open(NAME, 1)')}`;
+  },
+});
+
 export default defineConfig({
   mode: 'apercu', base: './', publicDir: false,
-  plugins: [{ name: 'lecon-privee', enforce: 'pre', load: (id) => (id.endsWith('/content/demo.tabi.json') ? readFileSync(pack, 'utf8') : null) }, singleFile()],
+  plugins: [{ name: 'lecon-privee', enforce: 'pre', load: (id) => (id.endsWith('/content/demo.tabi.json') ? readFileSync(pack, 'utf8') : null) }, memoryFallback(), singleFile()],
   build: { target: 'es2022', outDir: 'private/apercu', emptyOutDir: true, assetsInlineLimit: 1e6, modulePreload: { polyfill: false } },
 });

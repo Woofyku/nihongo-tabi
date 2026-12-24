@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { countRaw, demoRaw, gestesRaw, richRaw, signsRaw, traitsRaw } from '../helpers';
+import { countRaw, demoRaw, dureesRaw, gestesRaw, richRaw, signsRaw, traitsRaw } from '../helpers';
 import { FORM_IDS } from '../../src/domain/conjugation';
 import { serializeBackup } from '../../src/domain/files';
 import { newSave } from '../../src/domain/progress';
@@ -576,7 +576,9 @@ test('adjectifs : galerie par contraires, filtre, puis les formes', async ({ pag
   await page.getByRole('button', { name: 'en な' }).click();
   await expect(page.locator('.duo')).toHaveCount(2);
   await page.getByRole('link', { name: 'calme' }).click();
-  await expect(page.locator('.form')).toHaveCount(4);
+  await expect(page.locator('.form')).toHaveCount(8);
+  await page.locator('[data-form=kunakatta]').click();
+  await expect(page.locator('.pair .ending')).toHaveText('じゃ ありませんでした');
   await page.locator('[data-form=kunai]').click();
   await expect(page.locator('.pair .ending')).toHaveText('じゃ ありません');
   await expect(page.locator('.rule')).toContainText('な disparaît');
@@ -590,6 +592,10 @@ test('adjectifs et nuances : une série d’exercices de chaque', async ({ page 
   await traits(page, '#exercices');
   for (const name of ['Adjectifs', 'Nuances']) {
     await page.getByRole('link', { name }).click();
+    if (name === 'Adjectifs') { // plusieurs séries possibles, mais rien sur une forme pas encore vue
+      await expect(page.locator('main .btn')).toHaveText(['Un peu de tout', 'Dessins', 'Contraires']);
+      await page.getByRole('link', { name: 'Un peu de tout' }).click();
+    } else await expect(page.locator('.choices .tile').first()).toBeVisible();
     for (let i = 0; i < 4; i++) {
       await page.locator('.choices .tile').first().click();
       await page.getByRole('button', { name: 'Vérifier' }).click();
@@ -597,6 +603,7 @@ test('adjectifs et nuances : une série d’exercices de chaque', async ({ page 
       await page.getByRole('button', { name: 'Continuer' }).click();
     }
     await back(page);
+    if (name === 'Adjectifs') await back(page); // la série, puis le menu du thème
   }
 });
 
@@ -737,7 +744,7 @@ test('points faibles : proposés dans Réviser, relus, retravaillés, puis oubli
 test('formes : trois idées pour て います, et l’exercice pour les reconnaître', async ({ page }) => {
   await start(page, '#reperes');
   await page.getByRole('link', { name: 'Formes' }).click();
-  await expect(page.locator('.refs li')).toHaveCount(6);
+  await expect(page.locator('.refs li')).toHaveCount(7);
   await page.locator('.refs a', { hasText: 'En cours, un état, une habitude' }).click();
   await expect(page.locator('.idea strong')).toHaveText([/Action en cours/, /État qui dure/, /Habitude/]);
   await expect(page.locator('.idea .moment')).toHaveCount(3);
@@ -769,6 +776,30 @@ test('calendrier : la date du jour, un jour au nom irrégulier, un mois férié'
   await unfold(page, 'Hier, demain');
   await page.getByRole('button', { name: 'Année' }).click();
   await expect(page.locator('.fold[open] .words')).toContainText('らいねん');
+  await unfold(page, 'Compter une durée');
+  const units = page.getByRole('group', { name: 'Unité' });
+  await units.getByRole('button', { name: 'Heures' }).click();
+  await expect(page.locator('.tally')).toContainText('いちじかん');
+  // Six unités ne tiennent pas sur une ligne : elles passent sur deux, sans se chevaucher.
+  const boxes = await units.getByRole('button').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(), t = b.querySelector('span')!.getBoundingClientRect(); return { y: Math.round(r.y), fits: t.width <= r.width }; }));
+  expect(boxes).toHaveLength(6); expect(new Set(boxes.map((b) => b.y)).size).toBe(2); expect(boxes.every((b) => b.fits)).toBe(true);
+  await page.getByRole('link', { name: 'S’exercer : durées' }).click();
+  await expect(page.locator('.choices .tile')).toHaveCount(4);
+});
+
+test('une leçon de conseils : le passé, l’air, le verbe devant un nom', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(dureesRaw()));
+  await page.goto('./#formes/nom');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verbe devant un nom');
+  await expect(page.locator('main')).not.toContainText('Pas encore vue');
+  await page.goto('./#exercices/theme/adjectifs');
+  await expect(page.locator('main .btn')).toHaveText(['Un peu de tout', 'Dessins', 'Contraires', 'Au passé', 'Avoir l’air']);
+  await page.getByRole('link', { name: 'Au passé' }).click();
+  await expect(page.locator('.choices .tile')).toHaveCount(4);
+  await page.goto('./#cours/durees/deux/grammaire/passe');
+  await page.locator('main a[href="#adjectifs"]').first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Adjectifs');
 });
 
 test('fêtes : la prochaine d’abord, une fiche par fête, les usages de tous les jours', async ({ page }) => {
@@ -796,6 +827,8 @@ test('habits : le personnage s’habille, le verbe change avec l’endroit', asy
   await expect(page.locator('.outfit')).toContainText('はいて、');
   await chip('スカート').click(); // la jupe remplace le pantalon
   await expect(chip('ズボン')).toHaveAttribute('aria-pressed', 'false');
+  await chip('傘').click(); // un parapluie se tient à la main
+  await expect(page.locator('.worn-info')).toContainText('持');
   await page.getByRole('button', { name: 'Tout enlever' }).click();
   await expect(page.locator('.closet [aria-pressed=true]')).toHaveCount(0);
   await page.getByRole('link', { name: 'M’exercer' }).click();

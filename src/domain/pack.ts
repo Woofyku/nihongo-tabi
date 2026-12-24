@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FORM_IDS, assertVerb } from './conjugation';
-import { assertAdjective } from './adjectives';
+import { ADJ_FORM_IDS, assertAdjective } from './adjectives';
 import { PARTS } from './body';
 import { toKana } from './japanese';
 
@@ -26,6 +26,7 @@ export const ADJ_SCENES = [
   'akai', 'aoi', 'kiiroi', 'shiroi', 'kuroi', 'omoi', 'karui', 'ooi', 'sukunai', 'katai', 'yawarakai', 'usui', 'atsui3', 'shizuka', 'nigiyaka', 'kantan',
   'fukuzatsu', 'kirei', 'kitanai', 'benri', 'fuben', 'jouzu', 'heta', 'suki', 'kirai', 'raku', 'taihen', 'taisetsu', 'muda', 'muri', 'hitsuyou', 'majime',
   'hen', 'shiawase', 'joubu', 'teinei', 'anzen', 'kiken', 'hansamu', 'yuumei', 'shinsetsu', 'genki', 'suteki', 'tokui', 'kakkoii', 'itai', 'hoshii', 'kawaii', 'daijoubu', 'nemui',
+  'wakai', 'abunai', 'sugoi', 'subarashii', 'utsukushii', 'urusai',
 ] as const;
 /** Un dessin par verbe. Un chiffre distingue les homonymes : toru (une photo), toru2 (prendre) ; kiru (s'habiller), kiru2 (couper). */
 export const ACTION_SCENES = [
@@ -37,9 +38,10 @@ export const ACTION_SCENES = [
   'tsukau', 'sumu', 'shiru', 'uru', 'odoru', 'suwaru', 'tamesu', 'narabu', 'hairu',
   'shinpai', 'wasureru', 'tariru', 'kowareru',
   'naru', 'hiku', 'oboeru', 'suteru', 'kaesu', 'kaeru2', 'yoru', 'tatsu', 'nugu',
+  'haku', 'kaburu', 'kakeru2', 'tsukeru2', 'sasu', 'tomaru', 'tazuneru', 'kenkyuu', 'kakaru', 'dekakeru', 'ryokou',
 ] as const;
 /** Un dessin par classificateur : ce qu'il sert à compter. */
-export const COUNTER_SCENES = ['c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
+export const COUNTER_SCENES = ['c-kai', 'c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
 /** Pages de Repères vers lesquelles une leçon peut renvoyer. */
 export const PAGES = ['formes', 'calendrier', 'fetes', 'habits'] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
@@ -76,6 +78,8 @@ const Kanji = z.strictObject({
 });
 const Grammar = z.strictObject({
   id: Id, title: Short, summary: Long, form: z.enum(FORM_IDS).optional(), examples: list(Example, 20), note: Long.optional(),
+  /** Forme d'adjectif que la règle enseigne : elle entre alors dans les exercices. */
+  adj: z.enum(ADJ_FORM_IDS).optional(),
 });
 /** Un but de la leçon : ce que l'élève sait dire ensuite. Une phrase modèle, ou quelques lignes à comparer. */
 const Goal = z.strictObject({
@@ -134,6 +138,8 @@ const Lesson = z.strictObject({
   /** Affiche un lien vers le tableau des kana. */
   kana: z.boolean().optional(),
   quiz: list(Quiz, 80).optional(),
+  /** La leçon enseigne les durées : trois ans, deux heures. */
+  spans: z.literal(true).optional(),
   /** Exercice de lecture des nombres, jusqu'à ce maximum. */
   numbers: z.int().min(10).max(9_999_999).optional(),
   /** Pages de Repères qui complètent la leçon. */

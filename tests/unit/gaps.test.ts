@@ -5,7 +5,7 @@ import { isWeak, lessonToReview, notionName, notionPage, notions, weakest } from
 import { Library } from '../../src/domain/library';
 import type { Pack } from '../../src/domain/pack';
 import { SaveSchema, newSave } from '../../src/domain/progress';
-import { countRaw, demoPack, richRaw } from '../helpers';
+import { countRaw, demoPack, dureesRaw, richRaw } from '../helpers';
 
 const day = new Date('2026-03-02T18:00:00Z');
 const lib = new Library([demoPack(), richRaw(), countRaw()] as Pack[]);
@@ -44,6 +44,12 @@ describe('points à retravailler', () => {
     expect(at('forme/nai')).toEqual(['La forme en ない', '#formes/nai']); expect(at('forme/dictionary')).toEqual(['La forme du dictionnaire', '#formes/dictionnaire']);
     expect(at('forme/naidekudasai')[1]).toBe('#cours/compte/un/grammaire/naide'); expect(at('sens/te-imasu')).toEqual(['Le sens de て います', '#formes/te-imasu']);
     expect(at('compter/compte/un/hon')).toEqual(['Compter avec 〜本[ほん]', '#compter/compte/un/hon']); expect(at('particule/が')[0]).toBe('La particule が'); expect(at('kanji/ecriture')).toEqual(['Kanji : les écrire', '#kanji']);
+  });
+  it('durées et formes d’adjectif : un nom, et la règle quand une leçon l’enseigne', () => {
+    const taught = new Library([dureesRaw()] as Pack[]), at = (l: Library, k: string) => [notionName(l, k), notionPage(l, k).href];
+    expect(at(taught, 'adjectifs/passe')).toEqual(['Les adjectifs au passé', '#cours/durees/deux/grammaire/passe']); expect(at(taught, 'adjectifs/air')[1]).toBe('#cours/durees/deux/grammaire/air');
+    expect(at(lib, 'adjectifs/passe')[1]).toBe('#adjectifs'); expect(at(taught, 'adjectifs/devenir')).toEqual(['« Devenir » avec un adjectif', '#adjectifs']);
+    expect(at(lib, 'durees')).toEqual(['Compter une durée', '#calendrier']); expect(at(taught, 'sens/nom')).toEqual(['Verbe devant un nom', '#formes/nom']);
   });
   it('une carte de révision compte pour sa notion', () => {
     expect(['vocab:riche/un/a', 'grammar:compte/un/nai', 'counter:compte/un/hon', 'kanji:demo/gare/k1'].map(cardNotion)).toEqual(['mots/riche/un', 'regle/compte/un/nai', 'compter/compte/un/hon', 'kanji/lecture']);

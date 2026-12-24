@@ -13,9 +13,9 @@ export interface Notion { key: string; name: string; right: number; total: numbe
 export const ENOUGH = 3, GOAL = 0.8;
 
 const NAMES: Record<string, string> = {
-  groupes: 'Les trois groupes de verbes', heure: 'Lire l’heure', nombres: 'Lire les nombres', nuances: 'Les mots de nuance', dates: 'Les dates et les repères de temps', dialogue: 'Les phrases',
+  groupes: 'Les trois groupes de verbes', heure: 'Lire l’heure', nombres: 'Lire les nombres', nuances: 'Les mots de nuance', dates: 'Les dates et les repères de temps', durees: 'Compter une durée', dialogue: 'Les phrases',
   'verbes/images': 'Le sens des verbes', 'kanji/lecture': 'Kanji : les lectures', 'kanji/sens': 'Kanji : le sens', 'kanji/signe': 'Kanji : les reconnaître', 'kanji/ecriture': 'Kanji : les écrire',
-  'adjectifs/images': 'Le sens des adjectifs', 'adjectifs/contraires': 'Les contraires', 'adjectifs/formes': 'Conjuguer les adjectifs', 'compter/choses': 'Choisir le classificateur',
+  'adjectifs/images': 'Le sens des adjectifs', 'adjectifs/contraires': 'Les contraires', 'adjectifs/formes': 'Conjuguer les adjectifs', 'adjectifs/passe': 'Les adjectifs au passé', 'adjectifs/devenir': '« Devenir » avec un adjectif', 'adjectifs/air': '« Avoir l’air » avec un adjectif', 'compter/choses': 'Choisir le classificateur',
   'kana/hiragana': 'Les hiragana', 'kana/katakana': 'Les katakana', 'habits/verbe': 'Quel verbe pour quel vêtement', 'habits/mots': 'Les noms des vêtements', 'habits/etat': 'Mettre ou porter',
 };
 const SOUNDS: Partial<Record<FormId, string>> = { te: 'La forme en て', ta: 'La forme en た', nai: 'La forme en ない', dictionary: 'La forme du dictionnaire' };
@@ -32,7 +32,7 @@ export function notionName(lib: Library, key: string): string | undefined {
     case 'questions': return ref && `Les questions, ${from}`;
     case 'particule': return `La particule ${a}`;
     case 'forme': return SOUNDS[a as FormId] ?? (a! in FORMS ? `Construire : ${FORMS[a as FormId].label}` : undefined);
-    case 'sens': { const s = SHEETS.find((x) => x.id === a); return s && `Le sens de ${s.sign}`; }
+    case 'sens': { const s = SHEETS.find((x) => x.id === a); return s && (s.rule ? s.title : `Le sens de ${s.sign}`); }
     case 'compter': if (parts.length === 4) return ref?.lesson.counters?.find((c) => c.id === parts[3]) && `Compter avec ${ref.lesson.counters!.find((c) => c.id === parts[3])!.jp}`;
   }
   return NAMES[key];
@@ -41,7 +41,7 @@ export function notionName(lib: Library, key: string): string | undefined {
 /** Où relire la notion : la règle de la leçon, ou la page de Repères. */
 export function notionPage(lib: Library, key: string): { href: string; name: string } {
   const parts = key.split('/'), [kind, a] = parts as [string, string?], ref = lessonOf(lib, parts);
-  const rule = (test: (g: { form?: string | undefined; title: string }) => boolean): string | undefined => {
+  const rule = (test: (g: { form?: string | undefined; adj?: string | undefined; title: string }) => boolean): string | undefined => {
     const g = lib.grammar.filter((e) => test(e.item)).at(-1);
     return g && `#cours/${g.lesson.key}/grammaire/${g.item.id}`;
   };
@@ -57,7 +57,8 @@ export function notionPage(lib: Library, key: string): { href: string; name: str
     case 'groupes': return { href: '#verbes/groupes', name: 'Revoir les groupes' };
     case 'verbes': return { href: '#verbes', name: 'Revoir les verbes' };
     case 'kanji': return { href: '#kanji', name: 'Revoir les fiches' };
-    case 'dates': return { href: '#calendrier', name: 'Ouvrir le calendrier' };
+    case 'adjectifs': { const adj = { passe: 'katta', devenir: 'naru', air: 'sou' }[a!], page = adj && rule((g) => g.adj === adj); return page ? read(page) : { href: '#adjectifs', name: 'Revoir les adjectifs' }; }
+    case 'dates': case 'durees': return { href: '#calendrier', name: 'Ouvrir le calendrier' };
     case 'heure': return { href: '#heure', name: 'Ouvrir l’horloge' };
     case 'nombres': { const l = lib.lessons.find((x) => x.lesson.numbers); return { href: l ? `#cours/${l.key}` : '#cours', name: 'Revoir la leçon' }; }
     default: return { href: `#${kind}`, name: 'Revoir la page' };

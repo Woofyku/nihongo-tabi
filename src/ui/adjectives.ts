@@ -1,5 +1,5 @@
 import type { AppStore } from '../storage/store';
-import { ADJ_FORMS, ADJ_FORM_IDS, adjective, type AdjForm } from '../domain/adjectives';
+import { ADJ_FORMS, adjForms, adjective, type AdjForm } from '../domain/adjectives';
 import { taught, type Entry } from '../domain/library';
 import type { VocabItem } from '../domain/pack';
 import { assembled, button, fold, h, heading, jp, mixed, segments, type Child, type Screen } from './dom';
@@ -58,7 +58,7 @@ function sheet(store: AppStore, e: Adj): HTMLElement {
   function draw(): void {
     const c = adjective(v.jp, v.adj!, form);
     result.replaceChildren(assembled(c.stem, c.ending, 'large'), h('p', { class: 'rule' }, mixed(c.rule)));
-    grid.replaceChildren(...ADJ_FORM_IDS.map((f) => {
+    grid.replaceChildren(...adjForms(v.jp, v.adj!).map((f) => {
       const x = adjective(v.jp, v.adj!, f);
       const b = button('form', () => { form = f; draw(); }, h('span', { class: 'word' }, jp(x.stem, 'stem'), jp(x.ending, 'ending')), h('small', {}, ADJ_FORMS[f].label));
       b.dataset['form'] = f; b.setAttribute('aria-pressed', String(f === form));

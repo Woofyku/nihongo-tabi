@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FileError, parseFile } from '../../src/domain/files';
 import { PackSchema, withoutFurigana } from '../../src/domain/pack';
-import { demoRaw, demoText } from '../helpers';
+import { demoRaw, demoText, dureesRaw } from '../helpers';
 
 const parse = (o: unknown) => parseFile(JSON.stringify(o));
 
@@ -24,6 +24,11 @@ describe('fichier de leçons', () => {
   ])('refuse : %s', (_n, breakIt) => {
     const p = demoRaw(); breakIt(p);
     expect(() => parse(p)).toThrow(FileError);
+  });
+  it('une règle peut enseigner une forme d’adjectif, une leçon les durées', () => {
+    expect(parse(dureesRaw()).kind).toBe('pack');
+    const wrong = dureesRaw(); wrong.lessons[1].grammar[0].adj = 'futur'; expect(() => parse(wrong)).toThrow(FileError);
+    const off = dureesRaw(); off.lessons[1].spans = false; expect(() => parse(off)).toThrow(FileError);
   });
 });
 

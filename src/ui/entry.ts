@@ -2,7 +2,7 @@ import { taught, type Entry } from '../domain/library';
 import { FORMS, isException, type FormId } from '../domain/conjugation';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
-import { ADJ_FORM_IDS, adjective } from '../domain/adjectives';
+import { adjective } from '../domain/adjectives';
 import { h, jp, mixed, remember, twoLines } from './dom';
 import { sceneView } from './scene';
 
@@ -10,10 +10,10 @@ export const example = (jpText: string, fr: string): HTMLElement => h('p', { cla
 
 /** La page de Repères qui réunit les idées d'une forme : 〜て ください mène à て. */
 const SHEETS: Record<string, [id: string, sign: string]> = { te: ['te', 'て'], ta: ['ta', 'た'], a: ['nai', 'ない'], dict: ['dictionnaire', 'la forme du dictionnaire'], i: ['masu', 'la base de ます'] };
-const formLink = (f: FormId): Node => { const [id, sign] = f === 'teimasu' ? ['te-imasu', 'て います'] : SHEETS[FORMS[f].base]!; return h('p', {}, h('a', { class: 'link', href: `#formes/${id}` }, mixed(`Toutes les idées de ${sign}`))); };
+const formLink = (f: FormId): Node => { const [id, sign] = f === 'teimasu' ? ['te-imasu', 'て います'] : f === 'teiru' ? ['nom', 'un verbe devant un nom'] : SHEETS[FORMS[f].base]!; return h('p', {}, h('a', { class: 'link', href: `#formes/${id}` }, mixed(`Toutes les idées de ${sign}`))); };
 
 export const grammarBody = (g: GrammarItem): Node[] => [
-  h('p', {}, mixed(g.summary)), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []),
+  h('p', {}, mixed(g.summary)), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []), ...(g.adj ? [h('p', {}, h('a', { class: 'link', href: '#adjectifs' }, 'Essayer sur tes adjectifs'))] : []),
 ];
 /** « た.べる » s'affiche た(べる), comme sur les feuilles du cours. */
 export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };
@@ -42,7 +42,7 @@ export function entryView(e: Entry, origin = false): HTMLElement {
   const v = e.item as VocabItem;
   const shown = taught(v), kana = toKana(shown);
   return box('vocab', h('span', {}, jp(shown)), v.fr, v.scene ? picture : null, kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null,
-    v.adj ? h('p', { class: 'example' }, jp(ADJ_FORM_IDS.slice(0, 3).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
+    v.adj ? h('p', { class: 'example' }, jp((['desu', 'kunai', 'nom'] as const).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
     v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
     v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null);
 }

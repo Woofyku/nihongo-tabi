@@ -98,3 +98,14 @@ export const countRaw = (): any => {
       { id: 'kiku', jp: '聞[き]く', fr: 'écouter', group: 'godan', polite: true }, { id: 'taberu', jp: '食[た]べる', fr: 'manger', group: 'ichidan', polite: true }, { id: 'miru', jp: '見[み]る', fr: 'voir', group: 'ichidan', polite: true }, { id: 'kuru', jp: '来[く]る', fr: 'venir', group: 'kuru', polite: true }] }];
   return p;
 };
+/** Une leçon qui enseigne le passé et « avoir l'air », le verbe devant un nom, le conseil et les durées (contenu inventé). */
+export const dureesRaw = (): any => {
+  const p = traitsRaw(); p.id = 'durees'; p.title = 'Lot durées';
+  const rule = (id: string, title: string, jp: string, fr: string, more: object) => ({ id, title, summary: 'Une règle de test.', examples: [{ jp, fr }], ...more });
+  const verbs = [['taberu', '食[た]べる', 'manger', 'ichidan'], ['kaeru', '帰[かえ]る', 'rentrer', 'godan'], ['yasumu', '休[やす]む', 'se reposer', 'godan'], ['yomu', '読[よ]む', 'lire', 'godan']];
+  p.lessons.push({ ...p.lessons[0], id: 'deux', order: 15, title: 'Combien de temps', emblem: '間', spans: true, see: ['calendrier', 'formes'], scales: undefined,
+    vocab: verbs.map(([id, jp, fr, group]) => ({ id, jp, fr, group, scene: id === 'taberu' || id === 'yomu' ? id : undefined })),
+    grammar: [rule('passe', 'L’adjectif au passé', '昨日[きのう]は 暑[あつ]かったです。', 'Il faisait chaud hier.', { adj: 'katta' }), rule('air', '〜そうです : avoir l’air', 'この 店[みせ]は 高[たか]そうです。', 'Ce magasin a l’air cher.', { adj: 'sou' }),
+      rule('devant', 'Verbe + nom', '読[よ]む 本[ほん]です。', 'C’est un livre à lire.', { form: 'teiru' }), rule('conseil', '〜た ほうが いいです', '休[やす]んだ ほうが いいです。', 'Il vaut mieux se reposer.', { form: 'tahouga' })] });
+  return p;
+};

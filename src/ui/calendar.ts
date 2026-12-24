@@ -1,7 +1,8 @@
 import type { AppStore } from '../storage/store';
-import { AROUND, DAYS, MONTHS_FR, ODD_MONTHS, SPANS, STEPS, aroundFr, dateJp, dayJp, isOddDay, monthGrid, monthJp, yearJp } from '../domain/calendar';
+import { AROUND, DAYS, MONTHS_FR, ODD_MONTHS, OFTEN, SPANS, STEPS, aroundFr, dateJp, dayJp, isOddDay, monthGrid, monthJp, yearJp } from '../domain/calendar';
 import { FESTIVALS, holidaysIn } from '../domain/culture';
 import { toKana } from '../domain/japanese';
+import { example } from './entry';
 import { button, fold, h, heading, jp, mixed, rows, segments, type Child, type Screen } from './dom';
 
 const long = (d: Date): string => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/ 1 /, ' 1er ');
@@ -43,6 +44,7 @@ export function calendarScreen(store: AppStore): Screen {
       fold('mois', h('strong', {}, 'Les mois'), null, () => [h('div', { class: 'tally' }, ...MONTHS_FR.map((fr, i) => h('div', { class: ODD_MONTHS.includes(i + 1) ? 'odd' : '' }, h('span', { class: 'two-lines' }, jp(monthJp(i + 1)), h('small', {}, fr))))), h('p', { class: 'note' }, mixed('Le numéro du mois, puis 月[がつ]. Trois lectures à retenir : しがつ, しちがつ, くがつ.'))]),
       fold('jours-du-mois', h('strong', {}, 'Les jours du mois'), null, () => [h('div', { class: 'tally' }, ...Array.from({ length: 31 }, (_, i) => i + 1).filter(isOddDay).map((n) => h('div', { class: 'odd' }, h('strong', {}, String(n)), jp(toKana(dayJp(n)))))), h('p', { class: 'note' }, mixed('Tous les autres jours : le nombre, puis にち. 11 : じゅういちにち.'))]),
       fold('annee', h('strong', {}, 'Dire l’année'), null, () => [h('ul', { class: 'words' }, ...[today.getFullYear(), 2000, 1994].map((y) => line(yearJp(y), String(y)))), h('p', { class: 'note' }, mixed('On lit le nombre entier, puis 年[ねん]. Dans une date, on va du plus grand au plus petit : année, mois, jour.'))]),
-      fold('durees', h('strong', {}, 'Compter une durée'), null, () => tabbed('Unité', SPANS.map((s) => s.name), (i) => [h('p', { class: 'note' }, mixed(SPANS[i]!.note)), h('div', { class: 'tally' }, ...SPANS[i]!.forms.map((f, n) => h('div', {}, h('strong', {}, String(n + 1)), jp(f)))), h('p', { class: 'hint' }, 'Combien ? ', jp(SPANS[i]!.ask))])),
-    ), h('a', { class: 'btn primary', href: '#exercices/notion/dates' }, 'S’exercer sur les dates')) };
+      fold('durees', h('strong', {}, 'Compter une durée'), null, () => tabbed('Unité', SPANS.map((s) => s.name), (i) => [h('p', { class: 'note' }, mixed(SPANS[i]!.note)), h('div', { class: 'tally' }, ...SPANS[i]!.forms.map((f, n) => h('div', {}, h('strong', {}, String(n + 1)), jp(f)))), h('p', { class: 'hint' }, 'Combien ? ', jp(SPANS[i]!.ask)), example(...SPANS[i]!.example)])),
+      fold('frequence', h('strong', {}, 'Combien de fois ?'), null, () => [h('ul', { class: 'words' }, ...OFTEN.map(([word, fr]) => line(word, fr))), h('p', { class: 'note' }, mixed('La période, に, puis le nombre de fois. Pour demander : 何回[なんかい].'))]),
+    ), h('div', { class: 'pair-buttons' }, h('a', { class: 'btn primary', href: '#exercices/notion/dates' }, 'S’exercer : dates'), h('a', { class: 'btn', href: '#exercices/notion/durees' }, 'S’exercer : durées'))) };
 }

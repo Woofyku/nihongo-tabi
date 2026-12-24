@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AROUND, DAYS, MONTHS_FR, ODD_MONTHS, SPANS, STEPS, aroundFr, dateJp, dayKana, isOddDay, makeAroundQuiz, makeCalendarQuiz, makeDayQuiz, makeMonthQuiz, monthGrid, monthJp, yearJp } from '../../src/domain/calendar';
+import { AROUND, DAYS, MONTHS_FR, ODD_MONTHS, OFTEN, SPANS, STEPS, aroundFr, dateJp, dayKana, isOddDay, makeAroundQuiz, makeCalendarQuiz, makeDayQuiz, makeMonthQuiz, makeSpanQuiz, spanFr, monthGrid, monthJp, yearJp } from '../../src/domain/calendar';
 import { FESTIVALS, FESTIVAL_IDS, HOLIDAYS, holidayDay, holidaysIn, nextFestival } from '../../src/domain/culture';
 import { seededRng, type Choice } from '../../src/domain/exercises';
 import { toKana } from '../../src/domain/japanese';
@@ -31,10 +31,23 @@ describe('repères de temps', () => {
     expect(new Set(AROUND.flatMap((r) => STEPS.map((s) => r[s]))).size).toBe(24);
   });
   it('durées : les contractions sont les bonnes', () => {
-    const [jours, semaines, mois, ans] = SPANS.map((s) => s.forms);
+    expect(SPANS.map((s) => s.name)).toEqual(['Années', 'Mois', 'Semaines', 'Jours', 'Heures', 'Minutes']);
+    const [ans, mois, semaines, jours, heures, minutes] = SPANS.map((s) => s.forms);
     expect(jours!.slice(0, 3)).toEqual(['いちにち', 'ふつかかん', 'みっかかん']); expect(semaines![0]).toBe('いっしゅうかん'); expect(mois![5]).toBe('ろっかげつ'); expect(ans![3]).toBe('よねん');
+    expect([heures![3], heures![6], heures![8]]).toEqual(['よじかん', 'しちじかん', 'くじかん']); expect(minutes!.map((m) => m.endsWith('ぷん'))).toEqual([true, false, true, true, false, true, false, true, false, true]);
     for (const s of SPANS) { expect(s.forms).toHaveLength(10); expect(new Set(s.forms).size).toBe(10); }
   });
+});
+
+describe('durées et fréquence', () => {
+  it('le français accorde l’unité', () => { expect(SPANS.map((s) => spanFr(s, 1))).toEqual(['1 an', '1 mois', '1 semaine', '1 jour', '1 heure', '1 minute']); expect([spanFr(SPANS[0]!, 3), spanFr(SPANS[1]!, 6), spanFr(SPANS[4]!, 2)]).toEqual(['3 ans', '6 mois', '2 heures']); });
+  it('quatre réponses, avec l’erreur habituelle', () => {
+    for (const s of SPANS) for (let n = 1; n <= 10; n++) for (let i = 0; i < 4; i++) { const q = makeSpanQuiz(s, n, seededRng(i + n)); sound(q); expect(q.answer).toBe(s.forms[n - 1]); }
+    const all = (unit: number, n: number) => makeSpanQuiz(SPANS[unit]!, n, seededRng(2)).options;
+    expect(all(4, 7)).not.toContain('ななじかん'); expect(all(5, 8)).not.toContain('はちふん');
+    expect(all(3, 1)).toContain('ついたち'); expect(all(1, 1)).toContain('いちがつ'); expect(all(4, 4)).toContain('よんじかん'); expect(all(5, 3)).toContain('さんふん'); expect(all(0, 4)).toContain('よんねん'); expect(all(2, 1)).toContain('いちしゅうかん');
+  });
+  it('chaque fréquence a ses furigana', () => { for (const [jp, fr] of OFTEN) { expect(bare(jp)).toBe(false); expect(jp).toMatch(/に .+回\[/); expect(fr).toMatch(/par/); } });
 });
 
 describe('exercices de dates', () => {

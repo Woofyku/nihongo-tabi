@@ -148,6 +148,12 @@ describe('forme du dictionnaire (leçon 13)', () => {
     expect(all(v('浴[あ]びる', 'ichidan'))).toContain('あぶ');
     expect(all(v('来[く]る', 'kuru'))).toContain('きる');
   });
+  it('conseiller : た ou ない, puis ほうが いいです', () => {
+    const say = (x: VerbWord) => (['tahouga', 'naihouga'] as const).map((f) => toKana(conjugate(x, f).jp));
+    expect(say(v('来[く]る', 'kuru'))).toEqual(['きた ほうが いいです', 'こない ほうが いいです']); expect(say(v('買[か]う', 'godan'))).toEqual(['かった ほうが いいです', 'かわない ほうが いいです']);
+    expect(makesSense(v('できる', 'ichidan'), 'tahouga')).toBe(false); expect(makesSense(v('行[い]く', 'godan'), 'naihouga')).toBe(true);
+    expect(makesSense(v('いる', 'ichidan'), 'teiru')).toBe(false); expect(makesSense(v('壊[こわ]れる', 'ichidan'), 'teiru')).toBe(true);
+  });
   it('avant de, savoir faire, essayer, façon de : même verbe, autre suite', () => {
     const nomu = v('飲[の]む', 'godan');
     expect((['maeni', 'kotoga', 'temimasu', 'kata', 'takoto', 'tari'] as const).map((f) => toKana(conjugate(nomu, f).jp))).toEqual(['のむ まえに', 'のむ ことが できます', 'のんで みます', 'のみかた', 'のんだ ことが あります', 'のんだり']);

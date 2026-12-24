@@ -1,4 +1,4 @@
-import { GARMENTS, WEAR, WEAR_IDS, describe, garment, putOn, removing, wearing, type GarmentId } from '../domain/clothes';
+import { GARMENTS, WEAR, WEAR_IDS, describe, garment, gestures, putOn, removing, wearing, type GarmentId } from '../domain/clothes';
 import { conjugate } from '../domain/conjugation';
 import type { Dresser } from '../figure/dresser';
 import { button, h, heading, jp, mixed, type Screen } from './dom';
@@ -21,7 +21,7 @@ export function clothesScreen(): Screen {
     closet.replaceChildren(...WEAR_IDS.map((w) => h('div', { role: 'group', 'aria-label': WEAR[w].where }, h('p', {}, jp(conjugate(WEAR[w], 'masu').jp), h('small', {}, WEAR[w].where)),
       h('div', { class: 'chips' }, ...GARMENTS.filter((g) => g.wear === w).map((g) => { const b = button('chip', () => toggle(g.id), jp(g.jp)); b.setAttribute('aria-pressed', String(worn.includes(g.id))); b.title = g.fr; return b; })))));
     const g = last && garment(last), line = (name: string, text: string): HTMLElement => h('p', {}, h('small', {}, name), jp(text));
-    info.replaceChildren(...(g ? [h('p', { class: 'garment' }, jp(g.jp, 'big'), h('strong', {}, g.fr)), line('Mettre', wearing(g, 'masu')), line('Porter', wearing(g, 'teimasu').replace(/います$/, ' います')), line('Enlever', removing(g))]
+    info.replaceChildren(...(g ? [h('p', { class: 'garment' }, jp(g.jp, 'big'), h('strong', {}, g.fr)), ...[wearing(g, 'masu'), wearing(g, 'teimasu').replace(/います$/, ' います'), removing(g)].map((text, i) => line(gestures(g)[i]!, text))]
       : [h('p', {}, 'Touche un vêtement pour l’essayer.'), h('p', { class: 'hint' }, 'Le verbe « mettre » change selon l’endroit où il va.')]));
     outfit.replaceChildren(...(g?.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(worn.length > 1 ? [h('section', { class: 'card outfit' }, h('small', {}, 'La tenue en une phrase'), jp(describe(worn)))] : []),
       h('div', { class: 'pair-buttons' }, ...(dresser ? [button('btn', () => dresser!.turn(), 'Tourner')] : []), ...(worn.length ? [button('btn', () => { worn = []; last = null; void dresser?.wear(worn); draw(); }, 'Tout enlever')] : [])));

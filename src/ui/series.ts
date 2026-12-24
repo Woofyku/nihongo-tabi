@@ -2,16 +2,16 @@ import type { AppStore } from '../storage/store';
 import { toKana } from '../domain/japanese';
 import { FORMS, isException, makesSense, type FormId, type Verb } from '../domain/conjugation';
 import { seenForms, taught, type Entry, type LessonRef } from '../domain/library';
-import { makeAdjForm, makeOpposite, makeSceneQuiz } from '../domain/adjectives';
+import { FIRST_ADJ_FORMS, adjForms, makeAdjForm, makeOpposite, makeSceneQuiz, type AdjForm } from '../domain/adjectives';
 import { favour, makeCourseQuiz, makeScaleQuiz, makeWordQuiz, shuffle, type Choice } from '../domain/exercises';
 import { makeCounterQuiz, makeThingQuiz } from '../domain/counters';
 import { makeClockQuiz, pickTime } from '../domain/clock';
 import { GARMENTS, makeGarmentQuiz, makeWearQuiz, makeWornQuiz } from '../domain/clothes';
-import { makeCalendarQuiz } from '../domain/calendar';
+import { SPANS, makeCalendarQuiz, makeSpanQuiz } from '../domain/calendar';
 import { isAru, makeGroupQuiz, makeSoundQuiz, type SoundForm } from '../domain/verbs';
 import { makeNumberQuiz, pickNumber } from '../domain/numbers';
 import { kanaPool, makeKanaQuiz, type KanaSet } from '../domain/kana';
-import type { CounterItem, KanjiItem, VocabItem } from '../domain/pack';
+import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { makeKanjiQuiz } from '../domain/kanji';
 import { SHEETS, makeSenseQuiz } from '../domain/senses';
 import type { Task } from './exercise';
@@ -20,6 +20,8 @@ export const ROUNDS = 10;
 /** Formes à construire, choisies par l'élève le temps de la visite. */
 export const chosen = new Set<FormId>();
 const SOUNDS: readonly string[] = ['te', 'ta', 'nai', 'dictionary'] satisfies SoundForm[];
+/** Chaque forme d'adjectif a sa notion : le passé peut être fragile quand la négation est sue. */
+export const ADJ_NOTION: Record<Exclude<AdjForm, 'desu'>, string> = { kunai: 'formes', nom: 'formes', te: 'formes', katta: 'passe', kunakatta: 'passe', naru: 'devenir', sou: 'air' };
 const any = Math.random;
 const choice = (c: Choice, notion: string, item?: string): Task => ({ type: 'choice', choice: c, notion, ...(item ? { item } : {}) });
 
@@ -45,6 +47,10 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
   const seen = seenForms(lib);
   /** La forme est-elle au programme ? 〜て ください compte pour て, 〜ないで ください pour ない. */
   const taughtBase = (base: (typeof FORMS)[FormId]['base']): boolean => lessons.some((l) => l.grammar.some((g) => g.form && FORMS[g.form].base === base));
+
+  /** Les formes d'adjectif au programme : les premières, puis celles qu'une règle enseigne. Le passé vient avec sa négation. */
+  const adjTaught = (from: readonly { grammar: readonly GrammarItem[] }[]): Exclude<AdjForm, 'desu'>[] => from.flatMap((l) => l.grammar.flatMap((g) => (!g.adj || g.adj === 'desu' ? [] : g.adj === 'katta' ? ['katta' as const, 'kunakatta' as const] : [g.adj])));
+  const adjSeen = [...FIRST_ADJ_FORMS, ...adjTaught(lib.lessons.slice(0, scope ? lib.lessons.indexOf(scope) + 1 : undefined).map((l) => l.lesson))];
 
   // Les dernières leçons, plus difficiles, reviennent plus souvent ; ce qui a été manqué passe devant.
   const rank = new Map(lib.lessons.map((l, i) => [l, i + 1]));
@@ -75,17 +81,22 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
       .slice(0, count).map(({ s, x, e }): Task => choice(makeSenseQuiz(s, x, e, any), `sens/${s.id}`)),
     times: (count = ROUNDS) => Array.from({ length: count }, (): Task => { const { h, m } = pickTime(any); return choice(makeClockQuiz(h, m, any), 'heure'); }),
     dates: (count = ROUNDS) => { const all = new Map<string, Task>(); for (let i = 0; all.size < count; i++) { const c = makeCalendarQuiz(any, i); all.set(c.prompt, choice(c, 'dates')); } return [...all.values()]; },
+    spans: (count = ROUNDS) => shuffle(SPANS.flatMap((s) => s.forms.map((_, i) => ({ s, n: i + 1 }))), any).slice(0, count).map(({ s, n }): Task => choice(makeSpanQuiz(s, n, any), 'durees')),
     clothes: (count = ROUNDS, only?: 'verbe' | 'mots' | 'etat') => shuffle(GARMENTS, any).slice(0, count).map((g, i): Task => {
       const kind = only ?? (['mots', 'verbe', 'etat', 'verbe'] as const)[i % 4]!;
       return choice(kind === 'verbe' ? makeWearQuiz(g, any) : kind === 'etat' ? makeWornQuiz(g, any) : makeGarmentQuiz(g, any() < 0.5 ? 'jp' : 'fr', any), `habits/${kind}`);
     }),
     /** Dessin, contraire et formes à tour de rôle, selon ce que l'adjectif permet. */
-    qualities: (count = ROUNDS, only?: 'images' | 'contraires' | 'formes') => {
+    qualities: (count = ROUNDS, only?: 'images' | 'contraires' | 'formes', forms: readonly Exclude<AdjForm, 'desu'>[] = adjSeen) => {
       const drawn = adjPool.length > 7, ok = (e: Entry<VocabItem>, kind: string): boolean => (kind === 'images' ? drawn && !!e.item.scene : kind === 'contraires' ? drawn && !!lib.opposite(e) : true);
-      return recent(only ? adjectives.filter((e) => ok(e, only)) : adjectives, byKey).slice(0, count).map((e, i): Task => {
+      // Une leçon qui enseigne une forme sans apporter d'adjectif s'exerce sur ceux que l'on connaît déjà.
+      const from = adjectives.length > 3 || !adjTaught(lessons).length ? adjectives : lib.adjectives(), fits = (e: Entry<VocabItem>): (typeof forms)[number][] => forms.filter((f) => adjForms(e.item.jp, e.item.adj!).includes(f));
+      return recent(from.filter((e) => (!only || ok(e, only)) && fits(e).length), byKey).slice(0, count).map((e, i): Task => {
         const word = face.get(e.item)!, turn = only ?? (['images', 'contraires', 'formes'] as const)[i % 3]!, kind = ok(e, turn) ? turn : 'formes';
-        return choice(kind === 'images' ? makeSceneQuiz(word, adjPool, any) : kind === 'contraires' ? makeOpposite(word, face.get(lib.opposite(e)!.item)!, adjPool, any)
-          : makeAdjForm(e.item.jp, e.item.adj!, (['kunai', 'nom', 'te'] as const)[Math.floor(any() * 3)]!, any), `adjectifs/${kind}`, e.key);
+        if (kind === 'images') return choice(makeSceneQuiz(word, adjPool, any), 'adjectifs/images', e.key);
+        if (kind === 'contraires') return choice(makeOpposite(word, face.get(lib.opposite(e)!.item)!, adjPool, any), 'adjectifs/contraires', e.key);
+        const list = fits(e), form = list[Math.floor(any() * list.length)]!;
+        return choice(makeAdjForm(e.item.jp, e.item.adj!, form, any), `adjectifs/${ADJ_NOTION[form]}`, e.key);
       });
     },
     shades: (count = ROUNDS) => recent(nuances).slice(0, count).map(({ s, i }): Task => choice(makeScaleQuiz(s, i, any), 'nuances')),
@@ -113,9 +124,11 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
 
   /** Un peu de tout, complété par les réserves si une rubrique manque. */
   function mix(): Task[] {
-    const see = (page: string): boolean => lessons.some((l) => l.see?.includes(page as never));
-    const kinds = [make.course(), make.sentences(), words.length > 3 ? make.vocabulary() : [], make.qualities(), signPool.length > 3 ? make.kanji() : [], make.shades(2), make.counting(2), highest ? make.numbers(2) : [], taughtBase('te') ? make.sounds('te', 2) : [], taughtBase('a') ? make.sounds('nai', 3) : [],
-      taughtBase('dict') ? make.sounds('dictionary', 3) : [], lessons.some((l) => l.clock) ? make.times(2) : [], see('calendrier') ? make.dates(2) : [], see('formes') ? make.senses(2) : [], see('habits') ? make.clothes(3) : [], verbPool.length > 7 ? make.actions(2) : []];
+    const see = (page: string): boolean => lessons.some((l) => l.see?.includes(page as never)), newAdj = scope ? adjTaught(lessons) : [];
+    // Les idées des formes que la leçon enseigne ; sur l'ensemble du cours, toutes.
+    const forms = lessons.flatMap((l) => l.grammar.flatMap((g) => g.form ?? [])), sheets = SHEETS.filter((s) => (s.rule ? forms.includes(s.rule) : s.senses.some((x) => forms.includes(x.form)))).map((s) => s.id);
+    const kinds = [make.course(), make.sentences(), words.length > 3 ? make.vocabulary() : [], newAdj.length ? make.qualities(ROUNDS, 'formes', newAdj) : make.qualities(), signPool.length > 3 ? make.kanji() : [], make.shades(2), make.counting(2), highest ? make.numbers(2) : [], taughtBase('te') ? make.sounds('te', 2) : [], taughtBase('a') ? make.sounds('nai', 3) : [], taughtBase('ta') ? make.sounds('ta', 2) : [],
+      taughtBase('dict') ? make.sounds('dictionary', 3) : [], lessons.some((l) => l.clock) ? make.times(2) : [], see('calendrier') ? [...(lessons.some((l) => l.spans) ? make.spans(2) : []), ...make.dates(2)] : [], see('formes') ? make.senses(2, sheets) : [], see('habits') ? make.clothes(3) : [], verbPool.length > 7 ? make.actions(2) : []];
     const some = shuffle(kinds.filter((k) => k.length), any), share = Math.max(1, Math.floor(ROUNDS / some.length));
     const picked = some.flatMap((k) => k.slice(0, share));
     return shuffle([...picked, ...shuffle(some.flatMap((k) => k.slice(share)), any)].slice(0, ROUNDS), any);
@@ -129,7 +142,7 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
     switch (kind) {
       case 'regle': {
         const rule = ref?.lesson.grammar.find((g) => g.id === c), asked = make.course(ROUNDS, of(quiz).filter((x) => x.q.rule === c));
-        return [...asked, ...(rule?.form ? form(rule.form).slice(0, 4) : []), ...(rule ? make.sentences(ROUNDS, of(phrases)) : [])].slice(0, Math.max(asked.length, 6));
+        return [...asked, ...(rule?.form ? form(rule.form).slice(0, 4) : []), ...(rule?.adj ? make.qualities(4, 'formes', adjTaught([{ grammar: [rule] }])) : []), ...(rule ? make.sentences(ROUNDS, of(phrases)) : [])].slice(0, Math.max(asked.length, 6));
       }
       case 'mots': return make.vocabulary(ROUNDS, of(words));
       case 'phrases': return make.sentences(ROUNDS, of(phrases), 'order');
@@ -140,17 +153,18 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
       case 'groupes': return make.groups();
       case 'verbes': return verbPool.length > 7 ? make.actions() : [];
       case 'kanji': return a === 'ecriture' ? make.writing() : signPool.length > 3 ? make.kanji(ROUNDS, a as 'sens') : [];
-      case 'adjectifs': return make.qualities(ROUNDS, a as 'images');
+      case 'adjectifs': { const forms = adjSeen.filter((f) => ADJ_NOTION[f] === a); return forms.length ? make.qualities(ROUNDS, 'formes', forms) : a === 'images' || a === 'contraires' ? make.qualities(ROUNDS, a) : []; }
       case 'compter': return c ? make.counting(ROUNDS, of(counters).filter((x) => x.item.id === c), 'lecture') : make.counting(ROUNDS, counters, 'choses');
       case 'heure': return make.times();
       case 'nombres': return highest ? make.numbers() : [];
       case 'nuances': return make.shades();
       case 'dates': return make.dates();
+      case 'durees': return make.spans();
       case 'habits': return make.clothes(ROUNDS, (a || undefined) as 'verbe' | undefined);
       case 'kana': return make.kana(a === 'katakana' ? 'katakana' : 'hiragana');
       default: return [];
     }
   }
-  const has = { words: words.length > 3, verbs: verbs.length, groups: verbs.length > 3, images: verbPool.length > 7, phrases: phrases.length, quiz: quiz.length, kanji: signs.length && signPool.length > 3, writing: signs.some((e) => e.item.strokes?.length), adjectives: adjectives.length, counters: counters.length, numbers: highest, clock: lessons.some((l) => l.clock), nuances: nuances.length, senses: seen.includes('teimasu') };
+  const has = { words: words.length > 3, verbs: verbs.length, groups: verbs.length > 3, images: verbPool.length > 7, phrases: phrases.length, quiz: quiz.length, kanji: signs.length && signPool.length > 3, writing: signs.some((e) => e.item.strokes?.length), adjectives: adjectives.length, adjImages: adjPool.length > 7 && adjectives.some((e) => e.item.scene), counters: counters.length, numbers: highest, clock: lessons.some((l) => l.clock), nuances: nuances.length, senses: seen.includes('teimasu'), adjForms: adjSeen };
   return { make, mix, drill, has, taughtBase, seen };
 }

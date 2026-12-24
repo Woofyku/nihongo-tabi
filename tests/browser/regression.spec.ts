@@ -40,3 +40,25 @@ test('mise en page : ni « ? » seul en début de ligne, ni 〜つ coupé après
   }
   for (const a of asks) expect(a).toMatch(/\u00a0\?$/);
 });
+
+test('deux pages demandées coup sur coup : la règle visée reste ouverte', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(countRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await page.evaluate(() => { location.hash = '#verbes'; location.hash = '#cours/compte/un/grammaire/naide'; });
+  await expect(page.locator('[data-fold=regle-naide]')).toHaveAttribute('open', '');
+  await page.waitForTimeout(300); // le second affichage la refermait aussitôt
+  await expect(page.locator('[data-fold=regle-naide]')).toHaveAttribute('open', '');
+});
+
+test('un mot ne se coupe pas avant sa dernière syllabe quand sa traduction est longue', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 700 });
+  const pack = countRaw();
+  pack.lessons[0].vocab.push({ id: 'kaburu', jp: 'かぶる', fr: 'mettre, porter (sur la tête, comme un chapeau)', group: 'godan' });
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(pack));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/compte/un/mots');
+  const word = page.locator('.entry.vocab .head .jp', { hasText: 'かぶ' });
+  expect(await word.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })).toBe(1);
+});

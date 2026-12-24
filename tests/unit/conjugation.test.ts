@@ -75,6 +75,7 @@ describe('toutes les formes', () => {
     expect(table).toEqual({
       nagara: 'のみながら', niiku: 'のみに いきます',
       temimasu: 'のんで みます', kata: 'のみかた', maeni: 'のむ まえに', kotoga: 'のむ ことが できます', takoto: 'のんだ ことが あります', tari: 'のんだり',
+      tahouga: 'のんだ ほうが いいです', naihouga: 'のまない ほうが いいです', teiru: 'のんで いる',
       dictionary: 'のむ', masu: 'のみます', masen: 'のみません', mashita: 'のみました',
       masendeshita: 'のみませんでした', mashou: 'のみましょう', nai: 'のまない', ta: 'のんだ', nakatta: 'のまなかった',
       te: 'のんで', tekudasai: 'のんでください', teimasu: 'のんでいます', temoii: 'のんでもいいです',

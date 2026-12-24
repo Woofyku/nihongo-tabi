@@ -6,7 +6,7 @@ export interface Verb { jp: string; group: VerbGroup }
 export const FORM_IDS = [
   'dictionary', 'masu', 'masen', 'mashita', 'masendeshita', 'mashou', 'nai', 'ta', 'nakatta',
   'te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku',
-  'temimasu', 'kata', 'maeni', 'kotoga', 'takoto', 'tari',
+  'temimasu', 'kata', 'maeni', 'kotoga', 'takoto', 'tari', 'tahouga', 'naihouga', 'teiru',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
 
@@ -40,6 +40,9 @@ export const FORMS: Record<FormId, FormInfo> = {
   kotoga: { label: 'savoir faire', use: 'je sais faire, je peux faire', base: 'dict', tail: ' ことが できます' },
   takoto: { label: 'expérience', use: 'j’ai déjà fait, au moins une fois', base: 'ta', tail: ' ことが あります' },
   tari: { label: 'entre autres', use: 'faire ceci, cela, entre autres', base: 'ta', tail: 'り' },
+  tahouga: { label: 'conseil', use: 'il vaut mieux faire', base: 'ta', tail: ' ほうが いいです' },
+  naihouga: { label: 'conseil de ne pas faire', use: 'il vaut mieux ne pas faire', base: 'a', tail: 'ない ほうが いいです' },
+  teiru: { label: 'en cours, forme neutre', use: 'être en train de faire (familier, ou devant un nom)', base: 'te', tail: ' いる' },
 };
 
 /** Regroupement par intention, pour les résumés. */
@@ -47,8 +50,9 @@ export const FAMILIES: { name: string; forms: FormId[] }[] = [
   { name: 'Politesse', forms: ['masu', 'masen', 'mashita', 'masendeshita', 'mashou'] },
   { name: 'Neutre', forms: ['dictionary', 'nai', 'ta', 'nakatta'] },
   { name: 'Forme du dictionnaire', forms: ['maeni', 'kotoga'] },
-  { name: 'Forme en て', forms: ['te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'temimasu', 'naidekudasai'] },
+  { name: 'Forme en て', forms: ['te', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'temimasu', 'naidekudasai', 'teiru'] },
   { name: 'Forme en た', forms: ['takoto', 'tari'] },
+  { name: 'Conseil', forms: ['tahouga', 'naihouga'] },
   { name: 'Envie', forms: ['tai', 'takunai'] },
   { name: 'Relier', forms: ['nagara', 'niiku', 'kata'] },
 ];
@@ -133,7 +137,7 @@ export function conjugate(verb: Verb, form: FormId): Conjugated {
   return make(root + sound, start, `${why}${tail ? `, puis ${tail}` : ''}.`);
 }
 
-const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku', 'temimasu', 'kata', 'maeni', 'kotoga'];
+const NEEDS_WILL: FormId[] = ['mashou', 'tekudasai', 'teimasu', 'temoii', 'tewaikemasen', 'naidekudasai', 'tai', 'takunai', 'nagara', 'niiku', 'temimasu', 'kata', 'maeni', 'kotoga', 'tahouga', 'naihouga', 'teiru'];
 /** États ou événements que l'on ne décide pas. */
 const NO_WILL = ['ある', 'できる', 'わかる', 'つかれる', 'しぬ', 'こわれる', 'たりる'];
 /** Parmi eux, ceux dont le résultat dure : こわれて います, « c'est cassé ». */
@@ -144,9 +148,9 @@ const NO_ERRAND = ['いく', 'くる', 'かえる', 'わすれる', 'しんぱ�
 export function makesSense(verb: Verb, form: FormId): boolean {
   const kana = toKana(verb.jp);
   if (form === 'takoto' && kana === 'しぬ') return false;
-  if (form === 'teimasu' && LASTING.includes(kana)) return true;
+  if ((form === 'teimasu' || form === 'teiru') && LASTING.includes(kana)) return true;
   if (NO_WILL.includes(kana)) return !NEEDS_WILL.includes(form);
-  if (kana === 'いる') return !['teimasu', 'nagara', 'niiku'].includes(form);
+  if (kana === 'いる') return !['teimasu', 'teiru', 'nagara', 'niiku'].includes(form);
   return !(form === 'niiku' && NO_ERRAND.includes(kana));
 }
 

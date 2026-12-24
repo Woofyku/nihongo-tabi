@@ -30,5 +30,6 @@ describe('la tenue en une phrase', () => {
     expect(sentence([])).toBe('');
     expect(sentence(['boushi'])).toBe('帽子[ぼうし]を かぶって います。');
     expect(sentence(['kutsu', 'shatsu', 'zubon'])).toBe('シャツを 着[き]て、ズボンと 靴[くつ]を はいて います。');
+    expect(sentence(['kasa', 'tokei'])).toBe('時計[とけい]を つけて、傘[かさ]を 持[も]って います。');
   });
 });

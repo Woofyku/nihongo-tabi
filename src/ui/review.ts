@@ -44,7 +44,7 @@ function question(e: Entry): Node {
   if (e.kind === 'kanji') return jp((e.item as KanjiItem).char, 'huge');
   const v = e.item as VocabItem;
   // Deux homonymes (高い) ont chacun leur carte : la précision dit lequel est demandé.
-  return v.about ? h('div', {}, jp(taught(v), 'huge'), h('p', { class: 'hint' }, v.about)) : jp(taught(v), 'huge');
+  return v.about ? h('div', {}, jp(taught(v), 'huge'), h('p', { class: 'hint' }, mixed(v.about))) : jp(taught(v), 'huge');
 }
 function answer(e: Entry): Node[] {
   if (e.kind === 'grammar') {

@@ -5,6 +5,7 @@ import { BROWN, DEEP, GREEN, GREY, INK, LIGHT, LILAC, NAVY, PEACH, RED, SKIN, WH
 type Id = (typeof COUNTER_SCENES)[number];
 const dial = (x: number, y: number, r: number): S => [c(x, y, r, NAVY), c(x, y, r - 5, WHITE), ...[0, 1, 2, 3].map((i) => c(x + Math.round(Math.sin(i * Math.PI / 2) * (r - 11)), y - Math.round(Math.cos(i * Math.PI / 2) * (r - 11)), 2.5, GREY))];
 const TALLIES: Record<Id, () => S> = {
+  'c-kai': () => [box(30, 12, 100, 82, WHITE, 8), f('M30 30v-10q0-8 8-8h84q8 0 8 8v10z', PEACH), l('M54 6v12M106 6v12', INK, 4), ...[0, 1, 2].flatMap((r): S => [0, 1, 2, 3, 4].map((k) => box(39 + k * 17, 37 + r * 18, 12, 12, LIGHT, 3))), ...[[1, 0], [4, 1], [2, 2]].map(([k, r]) => l(`M${40 + k! * 17} ${43 + r! * 18}l4 5 8-11`, RED, 4))],
   'c-tsu': () => [...apple(44, 40, 1.35), c(116, 40, 21, '#f3a34f'), f('M116 24l-9-5q9-5 9 5 1-9 9-5z', GREEN), c(56, 84, 11, YELLOW), c(56, 84, 5, '#f5f5fa'), l('M67 84h38M94 84v9M104 84v9', YELLOW, 6)],
   'c-nin': () => [ground(GREY), ...person(34, 44, LILAC, 'smile', '', true, SKIN, 'long'), ...person(80, 44, NAVY, 'laugh', '', true), ...person(126, 44, GREEN, 'smile', '', true)],
   'c-ban': () => [box(34, 6, 78, 92, WHITE, 5), ...[0, 1, 2, 3].flatMap((i): S => [t(46, 27 + i * 21, 13, String(i + 1), i === 1 ? RED : INK), l(`M58 ${22 + i * 21}h42`, i === 1 ? PEACH : GREY, 4)]), l('M160 66L136 54', NAVY, 17), l('M132 52L112 44', SKIN, 9), c(132, 53, 8.500, SKIN)],

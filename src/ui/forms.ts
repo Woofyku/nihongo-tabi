@@ -6,7 +6,7 @@ import { fold, h, heading, jp, marked, mixed, svg, type Child, type Screen, type
 import { soundTable, verbEntries } from './sounds';
 
 /** L'ordre du cours : chaque forme s'appuie sur la précédente. */
-const ORDER = ['masu', 'te', 'te-imasu', 'nai', 'dictionnaire', 'ta'];
+const ORDER = ['masu', 'te', 'te-imasu', 'nai', 'dictionnaire', 'ta', 'nom'];
 const sheets = ORDER.map((id) => SHEETS.find((s) => s.id === id)!);
 
 /** Le temps, de gauche à droite, avec « maintenant » au milieu. L'action est en couleur. */
@@ -14,14 +14,15 @@ export function timeline(m: Moment): SVGSVGElement {
   const NOW = 60, line = (d: string, cls: string): Shape => ['path', { d, class: cls }], dot = (x: number, r = 4.5): Shape => ['circle', { cx: String(x), cy: '20', r: String(r) }];
   const draw: Record<Moment, Shape[]> = {
     now: [line('M40 20H80', 'act')], lasting: [line('M26 20H96', 'act soft'), dot(26, 6)], habit: [14, 29, 44, 60, 76, 91, 106].map((x) => dot(x)),
-    past: [dot(28, 6)], once: [line('M8 20H52', 'act soft'), dot(30, 6)], several: [dot(18), dot(30), dot(42)],
+    past: [dot(28, 6)], once: [line('M8 20H52', 'act soft'), dot(30, 6)], several: [dot(18), dot(30), dot(42)], next: [dot(92, 6)],
   };
   return svg('moment', '0 0 120 40', [line('M4 20H116', 'axis'), ...draw[m], line(`M${NOW} 8V32`, 'today')]);
 }
-const TIME: Record<Moment, string> = { now: 'l’action a lieu maintenant', lasting: 'le résultat dure encore maintenant', habit: 'l’action se répète', past: 'l’action est finie', once: 'une fois, à un moment du passé', several: 'plusieurs actions passées' };
+const TIME: Record<Moment, string> = { now: 'l’action a lieu maintenant', lasting: 'le résultat dure encore maintenant', habit: 'l’action se répète', past: 'l’action est finie', once: 'une fois, à un moment du passé', several: 'plusieurs actions passées', next: 'l’action est à venir' };
 
 /** Les règles du cours qui portent cette forme, dans l'ordre : て います en a trois, une par idée. */
 function ruleOf(store: AppStore, sheet: Sheet, sense: Sense): Entry<GrammarItem> | undefined {
+  if (sheet.rule) return store.library.grammar.find((g) => g.item.form === sheet.rule);
   const same = sheet.senses.filter((s) => s.form === sense.form), rules = store.library.grammar.filter((g) => g.item.form === sense.form);
   return rules[same.indexOf(sense)] ?? rules.at(-1);
 }
@@ -33,7 +34,7 @@ export function formsScreen(store: AppStore): Screen {
   const seen = seenForms(store.library);
   return { el: h('main', { class: 'page' }, heading('Formes'), h('p', { class: 'hint' }, 'Un verbe change de forme selon ce que l’on veut dire.'),
     h('ul', { class: 'card rows refs signed' }, ...sheets.map((s) => h('li', {}, h('a', { href: `#formes/${s.id}` }, h('span', { class: 'bit long tint-0', 'aria-hidden': 'true' }, jp(s.sign)),
-      h('span', {}, h('strong', {}, mixed(s.title)), ' ', h('small', {}, s.about), s.senses.some((x) => seen.includes(x.form)) || s.id === 'masu' ? null : h('small', { class: 'soon' }, 'Pas encore vue en cours')))))) ) };
+      h('span', {}, h('strong', {}, mixed(s.title)), ' ', h('small', {}, s.about), (s.rule ? seen.includes(s.rule) : s.senses.some((x) => seen.includes(x.form))) || s.id === 'masu' ? null : h('small', { class: 'soon' }, 'Pas encore vue en cours')))))) ) };
 }
 
 function sheetView(store: AppStore, s: Sheet, build: boolean): HTMLElement {

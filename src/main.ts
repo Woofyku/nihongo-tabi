@@ -84,7 +84,8 @@ async function start(): Promise<void> {
     document.title = `${SCREENS[id]![1]} · Nihongo Tabi`;
     sync();
   }
-  addEventListener('hashchange', (e) => route(e));
+  // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.
+  addEventListener('hashchange', (e) => { if (new URL(e.newURL).hash === location.hash) route(e); });
   route();
   setTimeout(() => { for (const load of [loadPractice, loadGuides]) void load().catch(() => undefined); }, 300);
   if (store.recovered) toast('Ta sauvegarde était illisible. Restaure ton dernier export depuis les réglages.', true);

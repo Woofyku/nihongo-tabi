@@ -16,7 +16,7 @@ export function calendarScreen(store: AppStore): Screen {
   function draw(): void {
     const off = holidaysIn(year, month), here = (d: number): boolean => d === today.getDate() && month === today.getMonth() + 1 && year === today.getFullYear();
     title.replaceChildren(jp(monthJp(month)), h('small', {}, `${MONTHS_FR[month - 1]!} ${year}`));
-    grid.replaceChildren(...DAYS.map((d, i) => h('span', { class: `dow ${i % 6 ? '' : 'rest'}`.trim(), title: d.fr }, h('span', { lang: 'ja' }, d.sign), h('span', { class: 'sr' }, d.fr))),
+    grid.replaceChildren(...DAYS.map((d, i) => h('span', { class: i ? 'dow' : 'dow rest', title: d.fr }, h('span', { lang: 'ja' }, d.sign), h('span', { class: 'sr' }, d.fr))),
       ...monthGrid(year, month).map((d, i) => {
         if (d === null) return h('span');
         const b = button(['day', isOddDay(d) ? 'own' : '', i % 7 === 0 || off.has(d) ? 'rest' : '', here(d) ? 'now' : ''].filter(Boolean).join(' '), () => { day = d; draw(); }, String(d));

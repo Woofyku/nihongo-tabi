@@ -755,6 +755,8 @@ test('calendrier : la date du jour, un jour au nom irrégulier, un mois férié'
   await page.clock.setFixedTime(new Date('2026-04-15T10:00:00'));
   await start(page, '#calendrier');
   await expect(page.locator('.day-info .fr')).toHaveText('mercredi 15 avril 2026');
+  // Seul dimanche est en rouge : l'en-tête du samedi l'était aussi, contrairement à ses jours.
+  await expect(page.locator('.dow.rest .sr')).toHaveText(['dimanche']);
   await page.getByRole('button', { name: '20 avril' }).click();
   await expect(page.locator('.day-info')).toContainText('はつか');
   await page.getByRole('button', { name: 'Mois suivant' }).click();

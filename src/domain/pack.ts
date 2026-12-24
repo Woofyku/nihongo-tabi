@@ -74,6 +74,18 @@ const Kanji = z.strictObject({
 const Grammar = z.strictObject({
   id: Id, title: Short, summary: Long, form: z.enum(FORM_IDS).optional(), examples: list(Example, 20), note: Long.optional(),
 });
+/** Un but de la leçon : ce que l'élève sait dire ensuite. Une phrase modèle, ou quelques lignes à comparer. */
+const Goal = z.strictObject({
+  say: Short,
+  /** Règle de la leçon qui l'explique. */
+  rule: Id.optional(),
+  /** `key` : le morceau de la phrase à surligner, écrit pareil, furigana compris. */
+  jp: text(300).optional(), key: Short.optional(), fr: text(300).optional(),
+  /** `stem` et `end` : ce que devient le mot, base puis terminaison. */
+  rows: z.array(z.strictObject({ label: Short, jp: Short, stem: Short.optional(), end: Short.optional() }).refine((r) => !r.end || !!r.stem, 'terminaison sans base')).min(1).max(8).optional(),
+}).refine((g) => !!g.jp || !!g.rows, 'phrase modèle ou lignes attendues')
+  .refine((g) => !!g.jp === !!g.fr, 'phrase modèle et traduction vont ensemble')
+  .refine((g) => !g.key || !!g.jp?.includes(g.key), 'mot à surligner absent de la phrase');
 const SentenceSchema = z.strictObject({
   id: Id, tokens: z.array(Short).min(2).max(16), fr: text(300), particle: z.int().min(0).optional(),
   distractors: list(Short, 6).optional(), alternatives: list(text(300), 8).optional(), note: Long.optional(),
@@ -110,6 +122,8 @@ const Lesson = z.strictObject({
   sheets: text(200).optional(),
   /** Kanji qui sert de repère visuel à la leçon. */
   emblem: text(2).optional(),
+  /** Le résumé de la leçon : « Après cette leçon, tu sais… ». Remplace `summary` à l'écran ; `points` devient « Bon à savoir ». */
+  goals: list(Goal, 10).optional(),
   /** L'essentiel de la leçon, en quelques phrases. */
   points: list(text(400), 12),
   /** Affiche un lien vers le tableau des kana. */
@@ -140,6 +154,7 @@ const Lesson = z.strictObject({
     if (!v.group) { if (v.polite) bad(['vocab', i, 'polite'], 'réservé aux verbes'); return; }
     try { assertVerb({ jp: v.jp, group: v.group }); } catch (e) { bad(['vocab', i, 'group'], (e as Error).message); }
   });
+  lesson.goals?.forEach((g, i) => { if (g.rule && !lesson.grammar.some((r) => r.id === g.rule)) bad(['goals', i, 'rule'], `règle introuvable : ${g.rule}`); });
   lesson.tables?.forEach((t, i) => t.rows.forEach((r, j) => {
     if (r.length !== t.head.length) bad(['tables', i, 'rows', j], 'nombre de colonnes différent du titre');
   }));
@@ -167,6 +182,7 @@ export type KanjiItem = LessonData['kanji'][number];
 export type GrammarItem = LessonData['grammar'][number];
 export type QuizItem = NonNullable<LessonData['quiz']>[number];
 export type ScaleItem = NonNullable<LessonData['scales']>[number];
+export type GoalItem = NonNullable<LessonData['goals']>[number];
 export type Example = z.infer<typeof Example>;
 export type CounterItem = NonNullable<LessonData['counters']>[number];
 

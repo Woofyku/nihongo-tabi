@@ -1,7 +1,8 @@
 import { FileError, parseFile, serializeBackup, type ImportedFile } from '../domain/files';
 import { Library } from '../domain/library';
 import { PackSchema, type Pack } from '../domain/pack';
-import { SaveSchema, newSave, type Save } from '../domain/progress';
+import { SaveSchema, newSave, type Save, type Section } from '../domain/progress';
+import { mark } from '../domain/reading';
 import { dayKey, newCard, pickDue, review, type Rating } from '../domain/srs';
 import { get, getAll, openDatabase, write } from './db';
 
@@ -38,7 +39,7 @@ export class AppStore {
     return store;
   }
 
-  isEmpty(): boolean { return Object.keys(this.save.cards).length === 0; }
+  isEmpty(): boolean { return !Object.keys(this.save.cards).length && !Object.keys(this.save.read).length; }
   today(): string { return dayKey(this.now()); }
 
   async update(change: (save: Save) => void): Promise<void> {
@@ -61,6 +62,11 @@ export class AppStore {
       }
       save.cards[id] = review(card ?? newCard(today), rating, today);
     });
+  }
+
+  /** Coche une partie de leçon comme lue, ou retire la coche. */
+  read(key: string, part: Section, done: boolean): Promise<void> {
+    return this.update((save) => { mark(save, key, part, done, this.now()); });
   }
 
   async importPack(pack: Pack): Promise<void> {

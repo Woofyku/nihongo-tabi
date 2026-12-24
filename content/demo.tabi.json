@@ -10,10 +10,17 @@
    "title": "À la gare",
    "emblem": "駅",
    "summary": "Une même base, plusieurs terminaisons : dire son envie, demander, comprendre une interdiction, raconter.",
+   "goals": [
+    { "say": "Dire son envie", "rule": "tai", "jp": "水[みず]を 飲[の]みたいです。", "key": "たいです", "fr": "Je voudrais boire de l’eau" },
+    { "say": "Demander de faire", "rule": "tekudasai", "jp": "ここで 待[ま]ってください。", "key": "てください", "fr": "Attendez ici, s’il vous plaît" },
+    { "say": "Comprendre une interdiction", "rule": "tewaikemasen", "jp": "写真[しゃしん]を 撮[と]ってはいけません。", "key": "てはいけません", "fr": "Il est interdit de prendre des photos" },
+    { "say": "Raconter au passé", "rule": "mashita", "rows": [
+      { "label": "Je mange", "jp": "食[た]べます" },
+      { "label": "J’ai mangé", "jp": "食[た]べます", "stem": "食[た]べ", "end": "ました" }
+    ] }
+   ],
    "points": [
     "Un verbe = une base + une terminaison. On change la terminaison pour changer le sens.",
-    "La base en い sert à la politesse et à l’envie : 飲[の]みます, 飲[の]みたい.",
-    "La forme en て sert à demander, permettre et interdire : 飲[の]んでください, 飲[の]んでもいいです, 飲[の]んではいけません.",
     "Dans une phrase polie, le verbe se place à la fin."
    ],
    "vocab": [

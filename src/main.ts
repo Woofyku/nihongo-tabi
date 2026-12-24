@@ -15,22 +15,21 @@ import { kanjiScreen } from './ui/kanji';
 import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
 import { grammarScreen, referenceScreen } from './ui/reference';
-import { reviewScreen } from './ui/review';
 import { settingsScreen } from './ui/settings';
 import { verbsScreen } from './ui/verbs';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
 type Make = (store: AppStore, sync: () => void) => Screen;
-/** L'écran Réviser, avec tous ses exercices, arrive juste après le démarrage. */
-let workshop: Make | undefined;
-const loadWorkshop = (): Promise<void> => import('./ui/workshop').then((m) => { workshop = m.workshopScreen; });
+/** L'onglet Réviser, exercices et cartes, arrive juste après le démarrage. */
+let practice: typeof import('./ui/workshop') | undefined;
+const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
-  cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store, sync) => workshop!(store, sync)],
-  cartes: ['exercices', 'Cartes', reviewScreen], reglages: ['', 'Réglages', settingsScreen],
+  cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
+  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', settingsScreen],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', verbsScreen], adjectifs: ['reperes', 'Adjectifs', adjectivesScreen], kanji: ['reperes', 'Kanji', kanjiScreen],
-  kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Compter', countersScreen], heure: ['reperes', 'L’heure', () => clockScreen()], corps: ['reperes', 'Le corps', bodyScreen], nuances: ['reperes', 'Nuances', nuancesScreen],
+  kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Classificateurs', countersScreen], heure: ['reperes', 'L’heure', () => clockScreen()], corps: ['reperes', 'Le corps', bodyScreen], nuances: ['reperes', 'Nuances', nuancesScreen],
 };
 
 async function start(): Promise<void> {
@@ -63,8 +62,8 @@ async function start(): Promise<void> {
   }
   function route(e?: HashChangeEvent): void {
     const asked = location.hash;
-    if (!workshop && asked.startsWith('#exercices')) {
-      void loadWorkshop().then(() => { if (location.hash === asked) route(e); }, () => toast('Les exercices n’ont pas pu se charger. Vérifie ta connexion, puis réessaie.', true));
+    if (!practice && /^#(exercices|cartes)/.test(asked)) {
+      void loadPractice().then(() => { if (location.hash === asked) route(e); }, () => toast('Les exercices n’ont pas pu se charger. Vérifie ta connexion, puis réessaie.', true));
       return;
     }
     const old = e ? new URL(e.oldURL).hash || '#cours' : '';
@@ -76,10 +75,11 @@ async function start(): Promise<void> {
     const root = id === 'cours' ? !lesson : TABS.some(([t]) => t === id);
     if (SCREENS[id]![0] !== 'reperes' || root) origin = ''; else if (/^#cours\/./.test(old)) origin = old;
     if (root) { forget(hash); for (const k of [...reading.keys()]) if (k !== hash) reading.delete(k); }
-    const screen: Screen = lesson ? { el: lessonScreen(store, lesson, path[3] ?? '') } : SCREENS[id]![2](store, sync);
+    const screen: Screen = lesson ? lessonScreen(store, lesson, path[3] ?? '', path[4]) : SCREENS[id]![2](store, sync);
     view.replaceChildren(screen.el);
-    screen.el.scrollTop = reading.get(hash) ?? 0;
-    const back = screen.back ?? backTo(id, lesson ? 2 : id === 'cours' ? 1 : path.length);
+    if (screen.focus) screen.focus.scrollIntoView(); else screen.el.scrollTop = reading.get(hash) ?? 0;
+    // Une règle ouverte depuis le résumé y ramène, là où on l'avait laissé.
+    const back = screen.back ?? (screen.focus && lesson ? [old.startsWith(`#cours/${lesson.key}`) ? old : `#cours/${lesson.key}`, 'Essentiel'] as [string, string] : null) ?? backTo(id, lesson ? 2 : id === 'cours' ? 1 : path.length);
     place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, 'Nihongo Tabi'));
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (SCREENS[id]![0] || id)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = `${SCREENS[id]![1]} · Nihongo Tabi`;
@@ -87,7 +87,7 @@ async function start(): Promise<void> {
   }
   addEventListener('hashchange', (e) => route(e));
   route();
-  setTimeout(() => { void loadWorkshop().catch(() => undefined); }, 300);
+  setTimeout(() => { void loadPractice().catch(() => undefined); }, 300);
   if (store.recovered) toast('Ta sauvegarde était illisible. Restaure ton dernier export depuis les réglages.', true);
   // Demande à Android de ne pas effacer les données quand la place manque.
   void navigator.storage?.persist?.();

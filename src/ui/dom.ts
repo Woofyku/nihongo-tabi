@@ -4,7 +4,7 @@ import { parseRuby, toSurface } from '../domain/japanese';
 export const PREVIEW = import.meta.env.MODE === 'apercu';
 
 /** `back` : adresse et nom de l'écran précédent, quand ce n'est pas simplement l'onglet. */
-export interface Screen { el: HTMLElement; back?: [href: string, name: Child] }
+export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** Ce qu'il faut montrer d'abord, au lieu du haut de la page. */ focus?: HTMLElement | null }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
@@ -103,9 +103,9 @@ export function twoLines(title: string): HTMLElement {
 }
 
 /** Choix exclusif entre quelques vues d'un même écran. */
-export function segments(label: string, names: readonly string[], active: string, pick: (name: string) => void): HTMLElement {
+export function segments(label: string, names: readonly string[], active: string, pick: (name: string) => void, extra?: (name: string) => Child): HTMLElement {
   const box = h('div', { class: 'segments', role: 'group', 'aria-label': label });
-  const buttons = names.map((n) => { const b = button('', () => { mark(n); pick(n); }, h('span', {}, mixed(n))); return b; });
+  const buttons = names.map((n) => { const b = button('', () => { mark(n); pick(n); }, h('span', {}, mixed(n)), extra?.(n)); return b; });
   const mark = (name: string): void => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(names[i] === name)));
   mark(active); box.append(...buttons);
   return box;
@@ -130,3 +130,6 @@ export function toast(message: string, bad = false): void {
   el.textContent = message; el.className = bad ? 'show bad' : 'show';
   clearTimeout(timer); timer = window.setTimeout(() => { el.className = ''; }, 5000);
 }
+
+/** « 24 décembre », « 1er janvier ». */
+export const dayName = (d: Date): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ');

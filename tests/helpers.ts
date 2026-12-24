@@ -4,9 +4,11 @@ import type { Pack } from '../src/domain/pack';
 export const demoText = readFileSync(new URL('../content/demo.tabi.json', import.meta.url), 'utf8');
 export const demoRaw = (): any => JSON.parse(demoText);
 export const demoPack = (): Pack => demoRaw() as Pack;
+/** La leçon d'essai sans son résumé, dont les liens visent ses propres règles : base des leçons inventées. */
+const bareRaw = (): any => { const p = demoRaw(); delete p.lessons[0].goals; return p; };
 /** Leçon de test avec des adjectifs, des parties du corps et une échelle (contenu inventé). */
 export const traitsRaw = (): any => {
-  const p = demoRaw(); p.id = 'traits'; p.title = 'Lot traits';
+  const p = bareRaw(); p.id = 'traits'; p.title = 'Lot traits';
   const pair = (a: string[], b: string[], theme: string) => [a, b].map(([id, jp, fr, adj, about], i) => ({ id, jp, fr, adj, scene: id, theme, ...(about ? { about } : {}), ...(i ? {} : { opposite: b[0] }) }));
   Object.assign(p.lessons[0], {
     id: 'un', order: 2, title: 'Décrire en い', emblem: '大', grammar: [], kanji: [], sentences: [],
@@ -22,7 +24,7 @@ export const traitsRaw = (): any => {
 };
 /** Leçon de test avec toutes les rubriques facultatives (contenu inventé). */
 export const richRaw = (): any => {
-  const p = demoRaw(); p.id = 'riche'; p.title = 'Lot riche';
+  const p = bareRaw(); p.id = 'riche'; p.title = 'Lot riche';
   const l = p.lessons[0];
   const hon = ['いっぽん', 'にほん', 'さんぼん', 'よんほん', 'ごほん', 'ろっぽん', 'ななほん', 'はっぽん', 'きゅうほん', 'じゅっぽん'];
   Object.assign(l, {
@@ -53,7 +55,7 @@ export const richRaw = (): any => {
 };
 /** Leçon de test : forme en て, exceptions du groupe 2, dessins de verbes et horloge (contenu inventé). */
 export const gestesRaw = (): any => {
-  const p = demoRaw(); p.id = 'gestes'; p.title = 'Lot gestes';
+  const p = bareRaw(); p.id = 'gestes'; p.title = 'Lot gestes';
   const verbs = [['okiru', '起[お]きる', 'se lever', 'ichidan'], ['oku', '置[お]く', 'poser', 'godan'], ['kariru', '借[か]りる', 'emprunter', 'ichidan'], ['kasu', '貸[か]す', 'prêter', 'godan'], ['oyogu', '泳[およ]ぐ', 'nager', 'godan'],
     ['asobu', '遊[あそ]ぶ', 's’amuser', 'godan'], ['neru', '寝[ね]る', 'se coucher', 'ichidan'], ['iku', '行[い]く', 'aller', 'godan'], ['souji', '掃除[そうじ]する', 'faire le ménage', 'suru']];
   Object.assign(p.lessons[0], {
@@ -65,7 +67,7 @@ export const gestesRaw = (): any => {
 };
 /** Deux leçons de test pour les fiches de kanji : la seconde reprend ceux de la première (contenu inventé). */
 export const signsRaw = (): any => {
-  const p = demoRaw(); p.id = 'signes'; p.title = 'Lot signes';
+  const p = bareRaw(); p.id = 'signes'; p.title = 'Lot signes';
   const kanji = (char: string, fr: string, on: string[], kun: string[], words: [string, string][], strokes: string[]) => ({ id: `k${char.codePointAt(0)!.toString(16)}`, char, fr, on, kun, words: words.map(([jp, f]) => ({ jp, fr: f })), strokes });
   const base = { ...p.lessons[0], vocab: [], grammar: [], sentences: [], points: ['Un trait se trace de gauche à droite.'] };
   p.lessons = [
@@ -81,7 +83,7 @@ export const signsRaw = (): any => {
 };
 /** Cinq classificateurs avec leurs dessins et ce qu'ils comptent, et la négation (contenu inventé). */
 export const countRaw = (): any => {
-  const p = demoRaw(); p.id = 'compte'; p.title = 'Lot compte';
+  const p = bareRaw(); p.id = 'compte'; p.title = 'Lot compte';
   const read: [string, string, string, string, string[], [string, string]][] = [
     ['tsu', '〜つ', 'choses en général', 'いくつ', ['ひとつ', 'ふたつ', 'みっつ', 'よっつ', 'いつつ', 'むっつ', 'ななつ', 'やっつ', 'ここのつ', 'とお'], ['かぎ', 'clé']],
     ['nin', '〜人[にん]', 'personnes', '何人[なんにん]', ['ひとり', 'ふたり', 'さんにん', 'よにん', 'ごにん', 'ろくにん', 'ななにん', 'はちにん', 'きゅうにん', 'じゅうにん'], ['せんせい', 'professeur']],

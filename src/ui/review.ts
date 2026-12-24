@@ -3,7 +3,7 @@ import { taught, type Entry } from '../domain/library';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import type { Rating } from '../domain/srs';
-import { button, h, jp, mixed, heading, toast, type Screen } from './dom';
+import { button, dayName, h, jp, mixed, heading, toast, type Screen } from './dom';
 import { sceneView } from './scene';
 
 const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
@@ -20,7 +20,7 @@ export function reviewScreen(store: AppStore): Screen {
     if (!id || !entry) {
       const next = Object.values(store.save.cards).map((c) => c.due).filter((d) => d > store.today()).sort()[0];
       el.replaceChildren(head, h('section', { class: 'card result' }, h('h2', {}, 'C’est tout pour aujourd’hui'),
-        h('p', {}, next ? `Prochaine carte le ${new Date(`${next}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : 'Importe une leçon pour créer des cartes.')));
+        h('p', {}, next ? `Prochaine carte le ${dayName(new Date(`${next}T12:00:00`))}.` : 'Importe une leçon pour créer des cartes.')));
       return;
     }
     const back = h('div', { class: 'back', hidden: true }, ...answer(entry));

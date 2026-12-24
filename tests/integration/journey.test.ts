@@ -51,6 +51,30 @@ describe('leçon → carnet → exercices → sauvegarde', () => {
   });
 });
 
+describe('suivi de lecture', () => {
+  it('survit au redémarrage, à une leçon corrigée, et part dans l’export', async () => {
+    const s = await open();
+    await s.read('demo/gare', 'essentiel', true); await s.read('demo/gare', 'mots', true); await s.read('demo/gare', 'mots', false);
+    expect(s.isEmpty()).toBe(false);
+    await s.importPack(demoRaw());
+    const again = await open();
+    expect(again.save.read['demo/gare']!.parts).toEqual(['essentiel']);
+    const text = await again.exportBackup();
+    await deleteDatabase();
+    const fresh = await open(); await fresh.importText(text);
+    expect((await open()).save.read['demo/gare']!.parts).toEqual(['essentiel']);
+  });
+  it('une sauvegarde d’avant le suivi s’ouvre sans rien perdre', async () => {
+    const s = await open(); await s.rate('vocab:demo/gare/iku', 'good');
+    const old: Record<string, unknown> = structuredClone(s.save); delete old.read;
+    await s.rawPut('save', old);
+    const again = await open();
+    expect(again.recovered).toBe(false);
+    expect(again.save.read).toEqual({});
+    expect(again.save.cards['vocab:demo/gare/iku']!.reps).toBe(1);
+  });
+});
+
 describe('export puis restauration', () => {
   it('rend tout, même après effacement complet du téléphone', async () => {
     const s = await open();

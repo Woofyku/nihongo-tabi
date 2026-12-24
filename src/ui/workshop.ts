@@ -14,6 +14,8 @@ import { makeKanjiQuiz } from '../domain/kanji';
 import { fold, h, heading, mixed, svg, type Child, type Screen } from './dom';
 import { exerciseView, type Exercise } from './exercise';
 
+export { reviewScreen } from './review';
+
 const ROUNDS = 10;
 /** Formes à construire, choisies par l'élève le temps de la visite. */
 const chosen = new Set<FormId>();

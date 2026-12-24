@@ -7,7 +7,7 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
   const p = demoRaw(); p.id = 'evil'; p.title = evil;
   const l = p.lessons[0]; l.title = evil; l.order = -0; l.summary = evil;
   l.vocab[0].fr = evil; l.vocab[0].note = evil; l.grammar[0].title = evil; l.grammar[0].summary = evil;
-  l.points[0] = evil; l.sentences[0].fr = evil;
+  l.goals[0].say = evil; l.goals[0].fr = evil; l.goals[1] = { say: 'x', jp: evil, key: '<script>', fr: evil }; l.goals[3].rows[1].label = evil; l.points[0] = evil; l.sentences[0].fr = evil;
   await start(page, '#reglages');
   await upload(page, JSON.stringify(p));
   await expect(page.locator('.packs')).toContainText('<img');

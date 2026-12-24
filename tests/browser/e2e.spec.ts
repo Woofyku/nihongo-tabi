@@ -43,6 +43,83 @@ test('accueil : trois choses seulement, et toutes les leçons sur demande', asyn
   await expect(page.locator('.lessons li')).toHaveCount(6);
 });
 
+test('suivi : chaque partie se coche, l’accueil propose la suite, la fleur vient à la fin', async ({ page }) => {
+  await start(page);
+  await expect(page.locator('.latest')).toContainText('Commencer par l’essentiel');
+  await page.locator('.latest').click();
+  await page.getByRole('button', { name: 'C’est lu, passer à la grammaire' }).click();
+  await expect(page.locator('.segments [aria-pressed=true]')).toContainText('Grammaire');
+  expect(await page.locator('main').evaluate((m) => m.scrollTop)).toBe(0);
+  await expect(page.locator('.seen.on')).toHaveCount(1);
+  await back(page);
+  await expect(page.getByRole('img', { name: 'Parties lues : 1 sur 4' })).toBeVisible();
+  await page.locator('.latest', { hasText: 'Continuer avec la grammaire' }).click();
+  await expect(page.locator('.segments [aria-pressed=true]')).toContainText('Grammaire');
+  await page.getByRole('button', { name: 'C’est lu, passer aux mots' }).click();
+  await part(page, 'Kanji'); // dans le désordre : il restera les mots
+  await page.getByRole('button', { name: 'C’est lu, passer aux mots' }).click();
+  await expect(page.locator('.hanamaru')).toHaveCount(0);
+  await page.getByRole('button', { name: 'C’est lu', exact: true }).click();
+  await expect(page.locator('.lesson-head .hanamaru')).toBeVisible();
+  await expect(page.locator('.read-note')).toContainText(/Leçon lue le \d+/);
+  await expect(page.getByRole('link', { name: 'S’exercer sur cette leçon' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.seen.on')).toHaveCount(4); // gardé sur le téléphone
+  await page.getByRole('button', { name: 'Marquer comme non lu' }).click();
+  await expect(page.locator('.hanamaru')).toHaveCount(0);
+  await expect(page.locator('.seen.on')).toHaveCount(3);
+});
+
+test('suivi : la liste des leçons dit où en est chacune', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(signsRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/signes/un');
+  await page.getByRole('button', { name: 'C’est lu, passer aux kanji' }).click();
+  await page.getByRole('button', { name: 'C’est lu', exact: true }).click();
+  await part(page, 'Essentiel');
+  await start(page, '#cours/demo/gare');
+  await page.getByRole('button', { name: 'C’est lu, passer à la grammaire' }).click();
+  await tab(page, 'Cours');
+  await expect(page.locator('.latest')).toContainText('À la gare'); // la lecture commencée passe devant la leçon la plus récente
+  await expect(page.locator('.lessons li', { hasText: 'Premiers signes' }).locator('.hanamaru')).toBeVisible();
+  await expect(page.locator('.lessons li', { hasText: 'Les premiers kanji' }).locator('.state')).toHaveCount(0);
+});
+
+test('résumé : un but mène à sa règle, et le retour au même endroit du résumé', async ({ page }) => {
+  await start(page, '#cours/demo/gare');
+  await expect(page.getByRole('heading', { name: 'Après cette leçon, tu sais' })).toBeVisible();
+  await expect(page.locator('.goals li')).toHaveCount(4);
+  await expect(page.locator('.goals mark').first()).toHaveText('たいです');
+  await expect(page.locator('.goals .compare .ending')).toHaveText('ました');
+  const goal = page.locator('.goals a', { hasText: 'Raconter au passé' });
+  await goal.scrollIntoViewIfNeeded();
+  const top = await page.locator('main').evaluate((m) => m.scrollTop);
+  await goal.click();
+  await expect(page.locator('.fold[open]')).toHaveCount(1);
+  await expect(page.locator('.fold[open] > summary')).toContainText('raconter au passé');
+  await expect(page.locator('.fold[open] > summary')).toBeInViewport();
+  await expect(page.locator('.back-link')).toHaveText('Retour : Essentiel');
+  await back(page);
+  await expect(page.locator('.goals')).toBeVisible();
+  await expect.poll(() => page.locator('main').evaluate((m) => m.scrollTop)).toBe(top);
+  await expect(page.locator('.back-link')).toHaveText('Retour : Cours');
+});
+
+test('repères : rangés par usage, sans catégorie vide', async ({ page }) => {
+  await start(page, '#reperes');
+  await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire']);
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(countRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await tab(page, 'Repères');
+  await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire', 'Compter et nommer']);
+  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Kana', 'Kanji', 'Classificateurs']);
+  await expect(page.locator('.refs .scene svg path').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Classificateurs' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classificateurs');
+});
+
 test('#verbes/<forme> ouvre une forme, les autres sont à un bouton de là', async ({ page }) => {
   await start(page, '#verbes/tewaikemasen');
   await expect(page.locator('.hero')).toContainText('il ne faut pas faire');
@@ -332,7 +409,7 @@ test('compter : une vignette par classificateur, une fiche, puis choisir le bon'
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await tab(page, 'Repères');
-  await page.getByRole('link', { name: 'Compter' }).click();
+  await page.getByRole('link', { name: 'Classificateurs' }).click();
   await expect(page.locator('.counters li')).toHaveCount(5);
   await expect(page.locator('.counters .scene svg path').first()).toBeVisible();
   await page.locator('.counters a', { hasText: 'choses en général' }).click();
@@ -399,7 +476,7 @@ test('questions de cours, dessins et nombres', async ({ page }) => {
 test('verbe appris en ます : affiché ainsi dans la fiche, les verbes et les cartes', async ({ page }) => {
   await start(page, '#reglages');
   const p = demoRaw(); p.id = 'poli'; p.title = 'Lot poli';
-  Object.assign(p.lessons[0], { id: 'un', order: 9, title: 'Aller', kanji: [], grammar: [], sentences: [], vocab: [{ id: 'iku', jp: '行[い]く', fr: 'aller', group: 'godan', polite: true }] });
+  Object.assign(p.lessons[0], { id: 'un', order: 9, title: 'Aller', kanji: [], grammar: [], sentences: [], goals: [], vocab: [{ id: 'iku', jp: '行[い]く', fr: 'aller', group: 'godan', polite: true }] });
   await upload(page, JSON.stringify(p));
   await expect(page.locator('#toast')).toContainText('Lot poli');
   await start(page, '#cours/poli/un/mots');

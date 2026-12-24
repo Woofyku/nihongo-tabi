@@ -2,19 +2,25 @@ import type { AppStore } from '../storage/store';
 import { emblem, lessonName, type Entry, type LessonRef } from '../domain/library';
 import { verbInExamples } from '../domain/verbs';
 import { conjugate } from '../domain/conjugation';
-import type { GrammarItem, LessonData, VocabItem } from '../domain/pack';
+import type { GoalItem, GrammarItem, LessonData, VocabItem } from '../domain/pack';
+import type { Section } from '../domain/progress';
+import { nextSection, readingOf, sectionsOf } from '../domain/reading';
 import { taught } from '../domain/library';
-import { assembled, button, fold, goTo, h, jp, mixed, rows, segments, twoLines, type Child } from './dom';
+import { assembled, button, dayName, fold, goTo, h, jp, mixed, rows, segments, twoLines, type Child, type Screen } from './dom';
 import { entryView, example, grammarBody } from './entry';
 import { kanjiGrid } from './kanji';
 import { sceneView } from './scene';
 import { scaleView } from './scales';
+import { stamp } from './stamp';
 
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
 
-/** `#cours/<lot>/<leçon>[/<partie>]` : une partie à la fois, et chaque rubrique repliée sous son titre. */
-export function lessonScreen(store: AppStore, ref: LessonRef, asked: string): HTMLElement {
+const NAMES: Record<Section, string> = { essentiel: 'Essentiel', grammaire: 'Grammaire', mots: 'Mots', kanji: 'Kanji' };
+const TO: Record<Section, string> = { essentiel: 'à l’essentiel', grammaire: 'à la grammaire', mots: 'aux mots', kanji: 'aux kanji' };
+
+/** `#cours/<lot>/<leçon>[/<partie>[/<règle>]]` : une partie à la fois, et chaque rubrique repliée sous son titre. */
+export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rule = ''): Screen {
   const l = ref.lesson, lib = store.library;
   const mine = <T,>(all: Entry<T>[]): Entry<T>[] => all.filter((e) => e.lesson === ref);
   const adjectives = mine(lib.adjectives()), counters = mine(lib.counters), kanji = lib.kanjiOf(ref);
@@ -32,15 +38,14 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string): HT
   const scales = (l.scales ?? []).map((s) => fold(`nuance-${s.id}`, h('strong', {}, mixed(s.title)), null, () => [scaleView(s)]));
 
   const essential = (): Child[] => [
-    h('p', {}, mixed(l.summary)),
+    ...(l.goals?.length ? [h('h2', {}, 'Après cette leçon, tu sais'), h('ul', { class: 'card rows goals' }, ...l.goals.map((g) => goalView(g, ref.key))), l.points.length ? h('h2', {}, 'Bon à savoir') : null] : [h('p', {}, mixed(l.summary))]),
     l.points.length ? h('ul', { class: 'points card' }, ...l.points.map((p) => h('li', {}, mixed(p)))) : null,
     ...card([l.dialogue?.length ? fold('dialogue', h('strong', {}, 'Dialogue'), null, () => dialogueView(l.dialogue!)) : null,
       // Avec un dialogue, les phrases feraient doublon : elles servent aux exercices.
       l.sentences.length && !l.dialogue?.length ? fold('phrases', h('strong', {}, 'Phrases'), String(l.sentences.length), () => l.sentences.map((s) => example(s.tokens.join(''), s.fr))) : null,
       ...(l.grammar.length ? [] : [...compare, ...scales])]),
-    l.vocab.length > 3 || l.sentences.length || l.quiz?.length ? h('a', { class: 'btn primary', href: `#exercices/${ref.key}` }, 'S’exercer sur cette leçon') : null,
   ];
-  const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g)])), ...compare, ...scales]);
+  const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g)], g.id === rule)), ...compare, ...scales]);
   const words = (): Child[] => {
     const drawn = l.vocab.filter((v) => v.scene && !v.adj && !v.group);
     const themes = new Map<string, Entry<VocabItem>[]>();
@@ -56,22 +61,56 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string): HT
       l.kana ? goTo('#kana', h('strong', {}, 'Tableaux de kana')) : null,
     ]), plain ? h('div', { class: 'card results' }, ...plain.map((e) => entryView(e))) : null];
   };
-  const has = { grammar: l.grammar.length > 0, words: l.vocab.length + counters.length > 0 || !!l.clock || !!l.kana, kanji: kanji.length > 0 };
-  const parts = new Map<string, () => Child[]>([['Essentiel', essential], ...(has.grammar ? [['Grammaire', rules] as const] : []), ...(has.words ? [['Mots', words] as const] : []), ...(has.kanji ? [['Kanji', () => [kanjiGrid(kanji)]] as const] : [])]);
+  const parts: Record<Section, () => Child[]> = { essentiel: essential, grammaire: rules, mots: words, kanji: () => [kanjiGrid(kanji)] };
+  const all = sectionsOf(lib, ref), first = all.find((s) => s === asked) ?? 'essentiel';
+  let here = first;
+  /** Vrai juste après « C'est lu » : la fleur se pose alors sous les yeux. */
+  let sealing = false;
+  const body = h('div', { class: 'section lesson-body' }), foot = h('div', { class: 'section lesson-foot', 'aria-live': 'polite' });
+  const seal = h('span', { class: 'seal' }), marks = new Map(all.map((s) => [s, h('span', { class: 'seen' })]));
+  const tabs = segments('Partie de la leçon', all.map((s) => NAMES[s]), NAMES[first], (n) => { show(all.find((s) => NAMES[s] === n)!); page.scrollTop = 0; }, (n) => marks.get(all.find((s) => NAMES[s] === n)!));
+  const go = (s: Section): void => { (tabs.children[all.indexOf(s)] as HTMLElement).click(); };
+  const practice = (cls: string): Child => (l.vocab.length > 3 || l.sentences.length || l.quiz?.length ? h('a', { class: cls, href: `#exercices/${ref.key}` }, 'S’exercer sur cette leçon') : null);
 
-  const names = [...parts.keys()];
-  const first = names.find((n) => n.toLowerCase() === asked) ?? names[0]!;
-  const body = h('div', { class: 'section lesson-body' });
-  const show = (name: string): void => {
+  /** Où en est la lecture : un trait sous chaque partie lue, le bouton du bas, et la fleur quand tout est lu. */
+  const refresh = (): void => {
+    const r = readingOf(lib, store.save, ref), read = r.done.includes(here), next = nextSection(r, here);
+    for (const [s, el] of marks) { const on = r.done.includes(s); el.classList.toggle('on', on); el.replaceChildren(on ? h('span', { class: 'sr' }, ' : lu') : ''); }
+    seal.classList.toggle('fresh', sealing);
+    if (r.finished !== !!seal.firstChild) seal.replaceChildren(...(r.finished ? [stamp(), h('span', { class: 'sr' }, 'Leçon lue')] : []));
+    const tick = async (done: boolean): Promise<void> => { await store.read(ref.key, here, done); sealing = done; if (done && next) go(next); else refresh(); };
+    foot.replaceChildren(...[
+      r.finished ? practice('btn primary') : read ? button('btn primary', () => go(next!), `Passer ${TO[next!]}`) : button('btn primary', () => { void tick(true); }, next ? `C’est lu, passer ${TO[next]}` : 'C’est lu'),
+      !r.finished && here === 'essentiel' ? practice('btn') : null,
+      read ? h('p', { class: 'read-note' }, r.finished ? `Leçon lue le ${dayName(new Date(r.at!))}` : 'Partie lue', button('close', () => { void tick(false); }, 'Marquer comme non lu')) : null,
+    ].filter((x): x is HTMLElement => !!x));
+  };
+  const show = (s: Section): void => {
+    here = s;
     // L'adresse suit la partie ouverte, sans remplir l'historique : « retour » quitte la leçon.
-    if (name !== first || asked) history.replaceState(null, '', `#cours/${ref.key}/${name.toLowerCase()}`);
-    body.replaceChildren(...parts.get(name)!().filter((x): x is Node | string => !!x));
+    if (s !== first || asked) history.replaceState(null, '', `#cours/${ref.key}/${s}`);
+    body.replaceChildren(...parts[s]().filter((x): x is Node | string => !!x));
+    refresh();
   };
   const page = h('main', { class: 'page' },
-    h('header', { class: 'lesson-head' }, jp(emblem(l), `emblem tint-${lib.lessons.indexOf(ref) % 4}`), h('div', {}, h('small', {}, lessonName(l)), h('h1', {}, mixed(l.title)))),
-    names.length > 1 ? segments('Partie de la leçon', names, first, (n) => { show(n); page.scrollTop = 0; }) : null, body);
+    h('header', { class: 'lesson-head' }, h('span', { class: 'sealed' }, jp(emblem(l), `emblem tint-${lib.lessons.indexOf(ref) % 4}`), seal), h('div', {}, h('small', {}, lessonName(l)), h('h1', {}, mixed(l.title)))),
+    all.length > 1 ? tabs : null, body, foot);
   show(first);
-  return page;
+  return { el: page, focus: l.grammar.some((g) => g.id === rule) ? body.querySelector<HTMLElement>(`[data-fold="regle-${rule}"]`) : null };
+}
+
+/** Un but : ce que l'on sait dire, la phrase modèle avec le mot important surligné, sa traduction. */
+function goalView(g: GoalItem, key: string): HTMLElement {
+  const model = (): HTMLElement => {
+    const [before, after] = g.key ? [g.jp!.slice(0, g.jp!.indexOf(g.key)), g.jp!.slice(g.jp!.indexOf(g.key) + g.key.length)] : [g.jp!, ''];
+    const el = jp(before, 'model');
+    if (g.key) el.append(h('mark', {}, ...jp(g.key).childNodes), ...jp(after).childNodes);
+    return el;
+  };
+  const inside = [h('strong', {}, h('span', {}, mixed(g.say))), g.jp ? model() : null, g.fr ? h('span', { class: 'fr' }, g.fr) : null,
+    g.rows ? h('span', { class: 'compare' }, ...g.rows.flatMap((r) => [h('small', {}, mixed(r.label)),
+      h('span', {}, jp(r.jp), r.stem ? h('i', { role: 'img', 'aria-label': 'devient' }, '→') : null, r.stem ? jp(r.stem, 'stem') : null, r.end ? jp(r.end, 'ending') : null)])) : null];
+  return h('li', {}, g.rule ? h('a', { href: `#cours/${key}/grammaire/${g.rule}` }, ...inside) : h('div', {}, ...inside));
 }
 
 const card = (items: Child[]): HTMLElement[] => (items.some(Boolean) ? [rows(...items)] : []);

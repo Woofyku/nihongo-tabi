@@ -4,7 +4,7 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 
 Trois onglets, et le détail se déplie sur demande :
 
-- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la dernière leçon, puis les autres. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji
+- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis les autres leçons. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
 - **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes (19 formes, formes en て et en ない, groupes et exceptions), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits), kana, classificateurs, heure, corps en 3D, nuances
 - **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, ou un seul thème
 
@@ -36,4 +36,4 @@ Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le w
 
 ## Format des leçons
 
-Un fichier JSON décrit par `src/domain/pack.ts` ; `points` contient l'essentiel de la leçon ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.
+Un fichier JSON décrit par `src/domain/pack.ts` ; `goals` contient le résumé (un but, une phrase modèle, sa traduction) ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.

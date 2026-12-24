@@ -27,6 +27,6 @@ describe('formes vues en cours', () => {
   it('sans doublon, dans l’ordre des leçons', () => {
     expect(seenForms(load(() => undefined))).toEqual(['tai', 'tekudasai', 'tewaikemasen', 'mashita']);
     expect(seenForms(load((l) => { l.grammar = [...l.grammar, { ...l.grammar[0], id: 'encore' }]; }))).toHaveLength(4);
-    expect(seenForms(load((l) => { l.grammar = []; }))).toEqual([]);
+    expect(seenForms(load((l) => { l.grammar = []; l.goals = []; }))).toEqual([]);
   });
 });

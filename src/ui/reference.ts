@@ -22,7 +22,7 @@ function families(store: AppStore): { title: string; tone: Tone; rows: Row[] }[]
     ['Construire la phrase', 0, [
       ['grammaire', 'Grammaire', () => jp('は'), lib.grammar.length], ['verbes', 'Verbes', () => jp('ます'), lib.verbs().length], ['formes', 'Formes', () => jp('て'), true],
       ['adjectifs', 'Adjectifs', () => jp('い･な', 'small'), lib.adjectives().length], ['nuances', 'Nuances', () => h('span', { class: 'degrees' }, h('i'), h('i'), h('i')), some.some((l) => l.scales?.length)]]],
-    ['Lire et écrire', 3, [['kana', 'Kana', () => jp('あ'), true], ['kanji', 'Kanji', () => jp('字'), lib.kanji.length], ['mots', 'Mes mots', () => jp('語'), true]]],
+    ['Lire et écrire', 3, [['kana', 'Kana', () => jp('あ'), true], ['kanji', 'Kanji', () => jp('字'), lib.kanji.length], ['glossaire', 'Glossaire', () => jp('語'), true]]],
     ['Compter et dater', 1, [['compter', 'Classificateurs', () => sceneView('c-hon'), lib.counters.length], ['heure', 'L’heure', () => sceneView('c-ji'), some.some((l) => l.clock)], ['calendrier', 'Calendrier', calendar, true]]],
     ['Découvrir', 2, [['corps', 'Le corps', head, lib.vocab.some((e) => e.item.part)], ['habits', 'Les habits', shirt, true], ['fetes', 'Fêtes', lantern, true]]],
   ];

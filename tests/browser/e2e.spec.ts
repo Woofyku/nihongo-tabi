@@ -190,10 +190,11 @@ test('recherche : le mot cherché vient en premier ; introuvable, il se note, pu
   await expect(field('Lecture des kanji')).toBeVisible();
   await field('Lecture des kanji').fill('shashin'); await field('En français').fill('photo');
   await field('En français').press('Enter');
-  await expect(page.locator('.own')).toHaveCount(2);
-  await expect(page.locator('.own').first().locator('rt')).toHaveText('しゃしん');
+  await page.getByRole('link', { name: 'Voir mes ajouts' }).click();
+  await expect(page.locator('.term')).toHaveCount(2);
+  await expect(page.locator('.term').first().locator('rt')).toHaveText('しゃしん');
   await page.reload();
-  await expect(page.locator('.own')).toHaveCount(2); // gardé sur le téléphone
+  await expect(page.locator('.term')).toHaveCount(2); // gardé sur le téléphone
   await tab(page, 'Cours');
   await search.fill('bien sur');
   await expect(page.locator('.entry').first()).toContainText('もちろん');
@@ -201,22 +202,76 @@ test('recherche : le mot cherché vient en premier ; introuvable, il se note, pu
   await expect(page.locator('.flash')).toHaveAttribute('data-key', /^vocab:moi\/mots\//); // avant ceux des leçons
 });
 
-test('mes mots : corriger, retirer, et signaler un mot déjà dans une leçon', async ({ page }) => {
-  await start(page, '#mots');
+test('glossaire : une tuile par famille, un mot s’ouvre, se retire et se remet', async ({ page }) => {
+  await start(page, '#reperes');
+  await page.locator('.shelf').getByRole('link', { name: 'Glossaire' }).click();
+  await expect(page.locator('.count')).toHaveText('8 mots');
+  await expect(page.locator('.family strong')).toHaveText(['Verbes', 'Lieux', 'Repas', 'Objets']); // rien de vide
+  await expect(page.locator('.family small')).toHaveText(['4', '1', '2', '1']);
+  await page.getByRole('link', { name: /Verbes/ }).click();
+  await expect(page.locator('.term')).toHaveCount(4);
+  const eat = page.locator('.term', { hasText: 'manger' });
+  await expect(eat.locator('rt')).toHaveText('た'); // toujours ses furigana
+  await eat.locator('summary').click();
+  await expect(eat.getByRole('link', { name: 'À la gare' })).toHaveAttribute('href', '#cours/demo/gare/mots');
+  await eat.getByRole('button', { name: 'Retirer' }).click();
+  await expect(page.locator('.count')).toHaveText('3');
+  await eat.getByRole('button', { name: 'Remettre' }).click(); // un appui de trop se rattrape
+  await expect(page.locator('.count')).toHaveText('4');
+  await eat.getByRole('button', { name: 'Retirer' }).click();
+  await back(page);
+  await expect(page.locator('.count')).toHaveText('7 mots');
+  await page.reload();
+  await expect(page.locator('.count')).toHaveText('7 mots');
+});
+
+test('glossaire : ajouter un mot d’une leçon, depuis la liste, la recherche ou l’accueil', async ({ page }) => {
+  await start(page, '#glossaire');
+  await page.getByRole('link', { name: 'Ajouter' }).click();
+  await expect(page.locator('.pick-word')).toHaveCount(15); // la dernière leçon est ouverte
+  const plus = (name: string) => page.getByRole('button', { name: `${name} dans le glossaire` });
+  await expect(plus('行く')).toHaveAttribute('aria-pressed', 'true'); await expect(plus('電車')).toHaveAttribute('aria-pressed', 'false');
+  await plus('電車').click(); await expect(plus('電車')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('searchbox').fill('attendre');
+  await expect(page.locator('.pick-word')).toHaveCount(1); await plus('待つ').click();
+  await back(page);
+  await expect(page.locator('.count')).toHaveText('10 mots');
+  const search = page.getByRole('searchbox', { name: 'Chercher un mot' });
+  await search.fill('boire'); await expect(page.locator('.term')).toHaveCount(1); await expect(page.locator('.pick-word')).toHaveCount(0);
+  await search.fill('photo'); await expect(page.getByRole('heading', { name: 'Pas encore dans ton glossaire' })).toBeVisible(); await plus('写真').click();
+  await search.fill('zzz'); await expect(page.getByRole('link', { name: 'Noter ce mot' })).toHaveAttribute('href', '#glossaire/noter/zzz');
+  await search.fill(''); await page.getByRole('link', { name: /Mes ajouts/ }).click();
+  await expect(page.locator('.term .fr')).toHaveText(['photo', 'attendre', 'train']); // le dernier ajout d'abord
+  await tab(page, 'Cours');
+  await page.getByRole('searchbox').fill('acheter');
+  await page.locator('.entry summary').first().click();
+  await page.getByRole('button', { name: 'Ajouter au glossaire' }).first().click();
+  await expect(page.getByRole('button', { name: 'Dans ton glossaire' }).first()).toHaveAttribute('aria-pressed', 'true');
+  await start(page, '#glossaire/ajouts');
+  await expect(page.locator('.term')).toHaveCount(4);
+});
+
+test('glossaire : corriger et retirer un mot à soi, et signaler un mot déjà dans une leçon', async ({ page }) => {
+  await start(page, '#glossaire/noter');
   const field = (name: string) => page.getByRole('textbox', { name });
-  await field('En japonais').fill('のむ');
-  await page.getByRole('link', { name: /Déjà vu/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Les mots');
-  await start(page, '#mots');
+  await field('En japonais').fill('かう');
+  await expect(page.locator('.typed')).toContainText('Déjà vu, à la gare');
+  await page.getByRole('button', { name: 'Ajouter au glossaire' }).click(); // un doigt suffit, rien à écrire
   await field('En japonais').fill('ぜひ'); await field('En français').fill('avec plaisr'); await field('En français').press('Enter');
-  await unfold(page, 'ぜひ');
-  await page.getByRole('button', { name: 'Corriger' }).click();
+  await page.getByRole('link', { name: 'Voir mes ajouts' }).click();
+  await expect(page.locator('.term .fr')).toHaveText(['avec plaisr', 'acheter']);
+  await page.locator('.term summary').first().click();
+  await page.getByRole('link', { name: 'Corriger' }).click();
+  await expect(field('En japonais')).toHaveValue('ぜひ');
   await field('En français').fill('avec plaisir');
-  await page.locator('.word-form').getByRole('button', { name: 'Corriger' }).click();
-  await expect(page.locator('.own .fr')).toHaveText('avec plaisir');
+  await page.getByRole('button', { name: 'Corriger' }).click();
+  await expect(page.locator('.term .fr').first()).toHaveText('avec plaisir');
+  if (!await page.getByRole('button', { name: 'Retirer' }).isVisible()) await page.locator('.term summary').first().click();
   await page.getByRole('button', { name: 'Retirer' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
-  await expect(page.locator('.own')).toHaveCount(0);
+  await expect(page.locator('.term .fr')).toHaveText(['acheter']);
+  await start(page, '#glossaire/corriger/inconnu'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes ajouts');
+  await start(page, '#glossaire/nimporte'); await expect(page.locator('.family').first()).toBeVisible();
 });
 
 test('cartes en japonais : le français d’abord, sa propre progression', async ({ page }) => {
@@ -255,12 +310,12 @@ test('plusieurs leçons : on les choisit, on choisit la longueur, la série ne s
 test('repères : rangés par usage, sans catégorie vide', async ({ page }) => {
   await start(page, '#reperes');
   await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire', 'Compter et dater', 'Découvrir']);
-  await expect(page.locator('.shelf a')).toHaveText([/Grammaire/, /Verbes/, /Formes/, /Kana/, /Kanji/, /Mes mots/, /Calendrier/, /Les habits/, /Fêtes/]);
+  await expect(page.locator('.shelf a')).toHaveText([/Grammaire/, /Verbes/, /Formes/, /Kana/, /Kanji/, /Glossaire/, /Calendrier/, /Les habits/, /Fêtes/]);
   await start(page, '#reglages');
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await tab(page, 'Repères');
-  await expect(page.locator('.shelf a')).toHaveText([/Grammaire/, /Verbes/, /Formes/, /Kana/, /Kanji/, /Mes mots/, /Classificateurs/, /Calendrier/, /Les habits/, /Fêtes/]);
+  await expect(page.locator('.shelf a')).toHaveText([/Grammaire/, /Verbes/, /Formes/, /Kana/, /Kanji/, /Glossaire/, /Classificateurs/, /Calendrier/, /Les habits/, /Fêtes/]);
   expect(await page.locator('main').evaluate((m) => m.scrollHeight - m.clientHeight)).toBe(0); // tout se voit sans défiler
   await expect(page.locator('.shelf .scene svg path').first()).toBeVisible();
   await page.getByRole('link', { name: 'Classificateurs' }).click();
@@ -519,9 +574,9 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await expect(page.locator('.packs li')).toHaveCount(6);
   await upload(page, JSON.stringify(scenesRaw()));
   await expect(page.locator('.packs li')).toHaveCount(7);
-  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un', '#cours/riche/un/mots', '#cours/riche/un/dialogue', '#cours/riche/un/tableaux', '#cours/demo/gare', '#cours/demo/gare/grammaire/tai', '#cours/demo/gare/dialogue', '#cours/demo/gare/kanji', '#mots', '#exercices/lecons', '#cartes/francais', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#kana/き', '#kana/シ', '#cours/scenes/un/grammaire', '#verbes/machine', '#formes/nom', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un', '#cours/riche/un/mots', '#cours/riche/un/dialogue', '#cours/riche/un/tableaux', '#cours/demo/gare', '#cours/demo/gare/grammaire/tai', '#cours/demo/gare/dialogue', '#cours/demo/gare/kanji', '#glossaire', '#glossaire/verbes', '#glossaire/ajouter', '#glossaire/noter', '#exercices/lecons', '#cartes/francais', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#kana/き', '#kana/シ', '#cours/scenes/un/grammaire', '#verbes/machine', '#formes/nom', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
-    await page.locator('.fold').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
+    await page.locator('.fold, .term').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
     await page.waitForTimeout(30);
     expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => !e.closest('.demo-stage svg *') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName)), hash).toEqual([]);
   }

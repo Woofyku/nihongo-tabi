@@ -70,6 +70,8 @@ const Vocab = z.strictObject({
   polite: z.literal(true).optional(),
   /** `false` : mot secondaire, consultable mais sans carte de révision. */
   card: z.boolean().optional(),
+  /** Le mot dans le glossaire : son écriture en kanji s'il a été appris en hiragana, son sens en un ou deux mots, sa famille. `core` : un mot important, présent dès le départ. */
+  gloss: z.strictObject({ jp: Short.optional(), fr: text(24).optional(), family: z.enum(['verbes', 'temps', 'lieux', 'gens', 'repas', 'objets', 'petits']).optional(), core: z.literal(true).optional() }).optional(),
 });
 const Example = z.strictObject({ jp: Short, fr: text(300) });
 /** Un trait : un chemin SVG dans un carré de 109, et rien d'autre. */

@@ -1,6 +1,6 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { countRaw, richRaw, knownRaw } from '../helpers';
+import { countRaw, demoRaw, richRaw, knownRaw } from '../helpers';
 import { SCREENS, giveVoice, start, tab, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
@@ -148,4 +148,15 @@ test('furigana : le tableau de 来ます garde ses lectures ; toucher un mot ne 
   const line = page.locator('.goal .example'), before = (await line.boundingBox())!.height;
   await line.locator('ruby.known').first().click();
   expect(Math.abs((await line.boundingBox())!.height - before)).toBeLessThanOrEqual(8);
+});
+
+test('glossaire : un mot de sept signes tient sur une ligne', async ({ page }) => {
+  await start(page, '#reglages');
+  const p = demoRaw(); p.id = 'long'; p.lessons[0].vocab = [{ id: 'a', jp: 'コンピューター', fr: 'ordinateur', gloss: { core: true } }, { id: 'b', jp: 'ペン', fr: 'stylo', gloss: { core: true } }]; delete p.lessons[0].goals;
+  await upload(page, JSON.stringify(p));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '#glossaire/objets');
+  const lines = await page.locator('.term summary .jp').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; }));
+  expect(lines.length).toBeGreaterThan(2); expect(Math.max(...lines.slice(0, 2))).toBe(1);
 });

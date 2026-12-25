@@ -30,7 +30,7 @@ export function homeScreen(store: AppStore): Screen {
     if (input.value.trim()) {
       const found = lib.search(input.value);
       body.replaceChildren(h('p', { class: 'hint' }, found.length ? `${found.length} résultat${found.length > 1 ? 's' : ''}` : 'Rien trouvé. Essaie en français, en kana ou en kanji.'),
-        found.length ? h('div', { class: 'card results' }, ...found.slice(0, limit).map((e) => entryView(e, true))) : h('a', { class: 'btn', href: `#mots/noter/${encodeURIComponent(input.value.trim())}` }, 'Noter ce mot'));
+        found.length ? h('div', { class: 'card results' }, ...found.slice(0, limit).map((e) => entryView(e, store, true))) : h('a', { class: 'btn', href: `#glossaire/noter/${encodeURIComponent(input.value.trim())}` }, 'Noter ce mot'));
       if (found.length > limit) body.append(button('btn', () => draw(limit + PAGE), 'Voir la suite'));
       return;
     }

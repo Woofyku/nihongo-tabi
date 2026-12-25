@@ -11,7 +11,7 @@ import { hasVoice, hush } from './voice';
 
 export { reviewScreen } from './review';
 
-const PLACES: Record<string, string> = { '#mots': 'Mes mots', '#formes': 'Formes', '#calendrier': 'Le calendrier', '#habits': 'Les habits' };
+const PLACES: Record<string, string> = { '#glossaire/ajouts': 'Mes ajouts', '#formes': 'Formes', '#calendrier': 'Le calendrier', '#habits': 'Les habits' };
 
 /** Les leçons à mélanger et le nombre de questions, gardés le temps de la visite. */
 const picked = new Set<string>(), LENGTHS = ['10', '20', '30'] as const;

@@ -11,13 +11,43 @@
    "emblem": "駅",
    "summary": "Une même base, plusieurs terminaisons : dire son envie, demander, comprendre une interdiction, raconter.",
    "goals": [
-    { "say": "Dire son envie", "rule": "tai", "jp": "水[みず]を 飲[の]みたいです。", "key": "たいです", "fr": "Je voudrais boire de l’eau" },
-    { "say": "Demander de faire", "rule": "tekudasai", "jp": "ここで 待[ま]ってください。", "key": "てください", "fr": "Attendez ici, s’il vous plaît" },
-    { "say": "Comprendre une interdiction", "rule": "tewaikemasen", "jp": "写真[しゃしん]を 撮[と]ってはいけません。", "key": "てはいけません", "fr": "Il est interdit de prendre des photos" },
-    { "say": "Raconter au passé", "rule": "mashita", "rows": [
-      { "label": "Je mange", "jp": "食[た]べます" },
-      { "label": "J’ai mangé", "jp": "食[た]べます", "stem": "食[た]べ", "end": "ました" }
-    ] }
+    {
+     "say": "Dire son envie",
+     "rule": "tai",
+     "jp": "水[みず]を 飲[の]みたいです。",
+     "key": "たいです",
+     "fr": "Je voudrais boire de l’eau"
+    },
+    {
+     "say": "Demander de faire",
+     "rule": "tekudasai",
+     "jp": "ここで 待[ま]ってください。",
+     "key": "てください",
+     "fr": "Attendez ici, s’il vous plaît"
+    },
+    {
+     "say": "Comprendre une interdiction",
+     "rule": "tewaikemasen",
+     "jp": "写真[しゃしん]を 撮[と]ってはいけません。",
+     "key": "てはいけません",
+     "fr": "Il est interdit de prendre des photos"
+    },
+    {
+     "say": "Raconter au passé",
+     "rule": "mashita",
+     "rows": [
+      {
+       "label": "Je mange",
+       "jp": "食[た]べます"
+      },
+      {
+       "label": "J’ai mangé",
+       "jp": "食[た]べます",
+       "stem": "食[た]べ",
+       "end": "ました"
+      }
+     ]
+    }
    ],
    "points": [
     "Un verbe = une base + une terminaison. On change la terminaison pour changer le sens.",
@@ -28,13 +58,19 @@
      "id": "iku",
      "jp": "行[い]く",
      "fr": "aller",
-     "group": "godan"
+     "group": "godan",
+     "gloss": {
+      "core": true
+     }
     },
     {
      "id": "nomu",
      "jp": "飲[の]む",
      "fr": "boire",
-     "group": "godan"
+     "group": "godan",
+     "gloss": {
+      "core": true
+     }
     },
     {
      "id": "matsu",
@@ -52,19 +88,29 @@
      "id": "toru",
      "jp": "撮[と]る",
      "fr": "prendre (une photo)",
-     "group": "godan"
+     "group": "godan",
+     "gloss": {
+      "fr": "photographier"
+     }
     },
     {
      "id": "taberu",
      "jp": "食[た]べる",
      "fr": "manger",
-     "group": "ichidan"
+     "group": "ichidan",
+     "gloss": {
+      "core": true
+     }
     },
     {
      "id": "miru",
      "jp": "見[み]る",
      "fr": "voir, regarder",
-     "group": "ichidan"
+     "group": "ichidan",
+     "gloss": {
+      "fr": "voir",
+      "core": true
+     }
     },
     {
      "id": "kuru",
@@ -81,32 +127,60 @@
     {
      "id": "eki",
      "jp": "駅[えき]",
-     "fr": "la gare"
+     "fr": "la gare",
+     "gloss": {
+      "fr": "gare",
+      "family": "lieux",
+      "core": true
+     }
     },
     {
      "id": "densha",
      "jp": "電車[でんしゃ]",
-     "fr": "le train"
+     "fr": "le train",
+     "gloss": {
+      "fr": "train",
+      "family": "objets"
+     }
     },
     {
      "id": "kippu",
      "jp": "切符[きっぷ]",
-     "fr": "le billet"
+     "fr": "le billet",
+     "gloss": {
+      "fr": "billet",
+      "family": "objets",
+      "core": true
+     }
     },
     {
      "id": "mizu",
      "jp": "水[みず]",
-     "fr": "l’eau"
+     "fr": "l’eau",
+     "gloss": {
+      "fr": "eau",
+      "family": "repas",
+      "core": true
+     }
     },
     {
      "id": "pan",
      "jp": "パン",
-     "fr": "le pain"
+     "fr": "le pain",
+     "gloss": {
+      "fr": "pain",
+      "family": "repas",
+      "core": true
+     }
     },
     {
      "id": "shashin",
      "jp": "写真[しゃしん]",
-     "fr": "la photo"
+     "fr": "la photo",
+     "gloss": {
+      "fr": "photo",
+      "family": "objets"
+     }
     }
    ],
    "kanji": [
@@ -240,7 +314,8 @@
      ]
     },
     {
-     "id": "tekudasai", "demo": "machine-te",
+     "id": "tekudasai",
+     "demo": "machine-te",
      "form": "tekudasai",
      "title": "〜てください : demander",
      "summary": "Mets le verbe à la forme en て et ajoute ください.",

@@ -1,9 +1,11 @@
 import { lessonName, taught, type Entry, type Library } from '../domain/library';
 import { FORMS, isException, type FormId } from '../domain/conjugation';
 import type { CounterItem, DemoId, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
-import { toKana } from '../domain/japanese';
+import { toKana, toSurface } from '../domain/japanese';
 import { adjective } from '../domain/adjectives';
-import { h, jp, mixed, remember, twoLines, type Child } from './dom';
+import { button, h, icon, jp, mixed, remember, toast, twoLines, type Child } from './dom';
+import { isKept, written } from '../domain/glossary';
+import type { AppStore } from '../storage/store';
 import { sceneView } from './scene';
 import { sayButton } from './voice';
 
@@ -42,8 +44,24 @@ export function grammarBody(g: GrammarItem, { href = '', page = false, said }: {
 export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };
 
 /** Un mot, un kanji, une règle ou un classificateur, à déplier. `origin` ajoute le lien vers sa leçon. */
-export function entryView(e: Entry, origin = false): HTMLElement {
-  const from = origin && h('p', {}, h('a', { class: 'link', href: e.lesson.key === 'moi/mots' ? '#mots' : `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
+/** Le bouton + d'un mot : il entre dans le glossaire, une coche le dit ; un second appui l'en retire. `round` : sans texte, au bout d'une ligne. */
+export function glossButton(store: AppStore, e: Entry<VocabItem>, round = false): HTMLElement {
+  const word = toSurface(written(e.item));
+  const el = button(round ? 'plus' : 'btn plus', () => {
+    void store.gloss(e, !isKept(store.library, store.save, e)).then(show, () => toast('Enregistrement impossible : espace insuffisant ?', true));
+  });
+  const show = (): void => {
+    const kept = isKept(store.library, store.save, e);
+    el.setAttribute('aria-pressed', String(kept));
+    if (round) el.setAttribute('aria-label', `${word} dans le glossaire`);
+    el.replaceChildren(icon(kept ? 'check' : 'plus'), ...(round ? [] : [kept ? 'Dans ton glossaire' : 'Ajouter au glossaire']));
+  };
+  show();
+  return el;
+}
+
+export function entryView(e: Entry, store: AppStore, origin = false): HTMLElement {
+  const from = origin && h('p', {}, h('a', { class: 'link', href: e.lesson.key === 'moi/mots' ? '#glossaire/ajouts' : `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
   const box = (cls: string, head: Node, fr: string | null, ...body: (Node | null | false)[]): HTMLElement =>
     remember(h('details', { class: `entry ${cls}`, 'data-key': e.key }, h('summary', {}, h('span', { class: 'head' }, head), fr !== null && h('span', { class: 'fr' }, fr)), ...body, from), e.key, () => {
       // Le dessin n'est fabriqué qu'à l'ouverture : une leçon peut en compter une cinquantaine.
@@ -67,5 +85,5 @@ export function entryView(e: Entry, origin = false): HTMLElement {
   return box('vocab', h('span', { class: 'aided' }, jp(shown)), v.fr, v.scene ? picture : null, h('div', { class: 'hear' }, sayButton(shown, { name: 'Écouter' }), kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null),
     v.adj ? h('p', { class: 'example aided' }, jp((['desu', 'kunai', 'nom'] as const).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
     v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp, 'aided')) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
-    v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null);
+    v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null, e.lesson !== store.library.own && glossButton(store, e as Entry<VocabItem>));
 }

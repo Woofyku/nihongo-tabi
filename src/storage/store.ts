@@ -1,4 +1,5 @@
 import { FileError, isBlank, parseFile, serializeBackup, type ImportedFile } from '../domain/files';
+import { choose, type Word as GlossaryWord } from '../domain/glossary';
 import { Library, type LessonRef } from '../domain/library';
 import { PackSchema, type Pack } from '../domain/pack';
 import { SaveSchema, newSave, type Save, type Word } from '../domain/progress';
@@ -75,6 +76,11 @@ export class AppStore {
   /** Coche des étapes d'une leçon comme lues, ou retire leur coche. */
   read(ref: LessonRef, steps: readonly Step[], done: boolean): Promise<void> {
     return this.update((save) => { mark(this.library, save, ref, steps, done, this.now()); });
+  }
+
+  /** Met un mot d'une leçon dans le glossaire, ou l'en retire. */
+  gloss(word: GlossaryWord, kept: boolean): Promise<void> {
+    return this.update((save) => { choose(this.library, save, word, kept); });
   }
 
   /** Ajoute un mot de l'élève, ou corrige celui qui porte le même identifiant : sa carte garde sa progression. */

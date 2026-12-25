@@ -6,7 +6,7 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
   const evil = '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>';
   const p = demoRaw(); p.id = 'evil'; p.title = evil;
   const l = p.lessons[0]; l.title = evil; l.order = -0; l.summary = evil;
-  l.vocab[0].fr = evil; l.vocab[0].note = evil; l.grammar[0].title = evil; l.grammar[0].summary = evil;
+  l.vocab[0].fr = evil; l.vocab[0].gloss = { core: true, fr: '<img src=x onerror=x>' }; l.vocab[0].note = evil; l.grammar[0].title = evil; l.grammar[0].summary = evil;
   l.goals[0].say = evil; l.goals[0].fr = evil; l.goals[1] = { say: 'x', jp: evil, key: '<script>', fr: evil }; l.goals[3].rows[1].label = evil; l.points[0] = evil; l.sentences[0].fr = evil;
   await start(page, '#reglages');
   await upload(page, JSON.stringify(p));
@@ -22,6 +22,9 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
     for (const what of ['.fold', '.entry']) await page.locator(what).evaluateAll((es) => es.forEach((e) => { (e as HTMLDetailsElement).open = true; }));
     if (/tai$|but-2|dialogue|mots/.test(to)) await expect(page.locator('main')).toContainText('onerror');
   }
+  await start(page, '#glossaire/verbes'); await expect(page.locator('main')).toContainText('<img src=x');
+  await start(page, `#glossaire/noter/${encodeURIComponent('<img src=x onerror="window.pwned=1">')}`); await expect(page.getByRole('textbox', { name: 'En français' })).toHaveValue(/<img/);
+  await start(page, '#glossaire/noter/%E0%A4%A'); await expect(page.locator('form')).toBeVisible(); // adresse abîmée
   for (const [hash] of SCREENS) await start(page, hash);
   expect(await page.evaluate(() => (window as any).pwned)).toBeUndefined();
   expect(await page.locator('#app img, #app script').count()).toBe(0);

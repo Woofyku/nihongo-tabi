@@ -80,7 +80,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, id 
   };
 
   /** Des mots, et de quoi les écouter à la suite. */
-  const listed = (list: Entry<VocabItem>[]): HTMLElement[] => { const all = list.map((e) => entryView(e)); return [sayAll('Écouter ces mots', () => list.map((e, i) => ({ el: all[i]!, jp: taught(e.item) }))), ...all]; };
+  const listed = (list: Entry<VocabItem>[]): HTMLElement[] => { const all = list.map((e) => entryView(e, store)); return [sayAll('Écouter ces mots', () => list.map((e, i) => ({ el: all[i]!, jp: taught(e.item) }))), ...all]; };
   /** Un thème par ligne : son nom, ses premiers mots ou ses premiers dessins, et combien il en a. */
   const words = (): Child[] => {
     const drawn = l.vocab.filter((v) => v.scene && !v.adj && !v.group), adjectives = mine(lib.adjectives());
@@ -93,7 +93,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, id 
         : h('span', { class: 'first aided', 'aria-hidden': 'true' }, jp(list.slice(0, FIRST).map((e) => taught(e.item)).join('、')))), String(list.length), () => listed(list));
     };
     const lines = [...[...themes].filter(([name]) => name).map(themed),
-      counters.length ? fold('classificateurs', h('strong', {}, 'Classificateurs'), String(counters.length), () => counters.map((e) => entryView(e))) : null,
+      counters.length ? fold('classificateurs', h('strong', {}, 'Classificateurs'), String(counters.length), () => counters.map((e) => entryView(e, store))) : null,
       drawn.length ? fold('images', h('strong', {}, 'En images'), null, () => [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', {}, sceneView(v.scene!), h('figcaption', {}, jp(v.phrase ?? taught(v), v.phrase ? '' : 'aided'), h('small', {}, v.fr)))))]) : null,
       adjectives.length ? goTo(`#adjectifs/${ref.key}`, h('strong', {}, 'Les adjectifs en dessins'), String(adjectives.length)) : null,
       l.vocab.some((v) => v.part) ? goTo('#corps', h('strong', {}, 'Le corps en 3D')) : null];

@@ -1,3 +1,4 @@
+import { glossary } from '../../src/domain/glossary';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppStore } from '../../src/storage/store';
@@ -65,9 +66,23 @@ describe('cartes du français au japonais', () => {
   });
   it('une sauvegarde d’avant s’ouvre avec un compte à zéro', async () => {
     const s = await open(); await s.rate('vocab:demo/gare/iku', 'good');
-    const old = structuredClone(s.save) as any; delete old.newCards.back; delete old.words;
+    const old = structuredClone(s.save) as any; delete old.newCards.back; delete old.words; delete old.glossary;
     await s.rawPut('save', old);
     const again = await open(); expect(again.recovered).toBe(false); expect(again.due(true)).toHaveLength(10); expect(again.due()).toHaveLength(9);
+  });
+});
+
+describe('glossaire', () => {
+  const kept = (s: Awaited<ReturnType<typeof open>>) => glossary(s.library, s.save).map((e) => e.item.id);
+  it('un mot ajouté et un mot retiré survivent au redémarrage, à une mise à jour du cours et à un export', async () => {
+    const s = await open(), word = (id: string) => s.library.vocab.find((e) => e.item.id === id)!, before = kept(s);
+    await s.gloss(word('densha'), true); await s.gloss(word('iku'), false);
+    const wanted = [...before.filter((id) => id !== 'iku'), 'densha'].sort();
+    await s.importPack(demoRaw()); expect(kept(s).sort()).toEqual(wanted);
+    const again = await open(); expect(kept(again).sort()).toEqual(wanted); expect(again.isEmpty()).toBe(false);
+    const text = await again.exportBackup();
+    await deleteDatabase(); const fresh = await open(); expect(kept(fresh)).toEqual(before);
+    await fresh.importText(text); expect(kept(await open()).sort()).toEqual(wanted);
   });
 });
 

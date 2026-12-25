@@ -141,7 +141,7 @@ function searchable(entry: Entry): Indexed {
   if (kind === 'vocab') {
     const v = item as VocabItem;
     const forms = [...(v.group ? FORM_IDS.map((f) => conjugate({ jp: v.jp, group: v.group! }, f).jp) : []), ...(v.adj ? ADJ_FORM_IDS.map((f) => adjective(v.jp, v.adj!, f).jp) : [])];
-    return made([...jp(v.jp), ...(v.polite ? jp(taught(v)) : [])], fr(v.fr), forms.flatMap(jp), fr(v.about), ...jp(v.note ?? ''));
+    return made([...jp(v.jp), ...(v.polite ? jp(taught(v)) : []), ...jp(v.gloss?.jp ?? '')], fr(v.fr), forms.flatMap(jp), fr(v.about), ...jp(v.note ?? ''));
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;

@@ -47,7 +47,7 @@ export function serializeBackup(save: Save, packs: Pack[], now: Date): string {
 }
 
 /** Rien à perdre : aucune carte, lecture, réponse, ni mot noté. */
-export const isBlank = (save: Save): boolean => ![save.cards, save.read, save.answers, save.words].some((x) => Object.keys(x).length);
+export const isBlank = (save: Save): boolean => ![save.cards, save.read, save.answers, save.words, save.glossary].some((x) => Object.keys(x).length);
 
 export function needsBackup(save: Save, now: Date): boolean {
   if (isBlank(save)) return false;

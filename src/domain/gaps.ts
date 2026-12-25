@@ -49,7 +49,7 @@ export function notionPage(lib: Library, key: string): { href: string; name: str
   const read = (href: string): { href: string; name: string } => ({ href, name: 'Relire la règle' });
   switch (kind) {
     case 'regle': return read(`#cours/${parts.slice(1, 3).join('/')}/grammaire/${parts[3]}`);
-    case 'mots': return { href: ref && ref === lib.own ? '#mots' : `#cours/${ref?.key ?? ''}/mots`, name: 'Revoir les mots' };
+    case 'mots': return { href: ref && ref === lib.own ? '#glossaire/ajouts' : `#cours/${ref?.key ?? ''}/mots`, name: 'Revoir les mots' };
     case 'phrases': case 'questions': return { href: `#cours/${ref?.key ?? ''}`, name: 'Relire la leçon' };
     case 'particule': return read(rule((g) => new RegExp(`^〜?${a} `).test(g.title) || g.title.includes(`〜${a} `)) ?? '#grammaire');
     case 'forme': { const sheet = SHEETS.find((s) => s.table === a) ?? SHEETS.find((s) => s.senses.some((x) => x.form === a)); return sheet?.table === a ? { href: `#formes/${sheet!.id}`, name: 'Revoir le tableau' } : read(rule((g) => g.form === a) ?? (sheet ? `#formes/${sheet.id}` : '#verbes')); }

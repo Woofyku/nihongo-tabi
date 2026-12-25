@@ -19,11 +19,11 @@ type Make = (store: AppStore, sync: () => void) => Screen;
 let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
-const LATER = ['kanji', 'mots', 'verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'reglages'];
+const LATER = ['kanji', 'glossaire', 'verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'reglages'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
-  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', (store, sync) => guides!.settingsScreen(store, sync)], mots: ['reperes', 'Mes mots', (store) => guides!.wordsScreen(store)],
+  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', (store, sync) => guides!.settingsScreen(store, sync)], glossaire: ['reperes', 'Glossaire', (store) => guides!.glossaryScreen(store)],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', (store) => guides!.kanjiScreen(store)],
   kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', (store) => guides!.clockScreen(store)], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
   calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
@@ -53,7 +53,7 @@ async function start(): Promise<void> {
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
   /** Une fiche ouverte depuis la page de sa rubrique : un kanji, un adjectif, une forme… */
-  const isSheet = (id: string, depth: number): boolean => depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1, kana: 1 } as Record<string, number>)[id] ?? 9);
+  const isSheet = (id: string, depth: number): boolean => depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1, kana: 1, glossaire: 1 } as Record<string, number>)[id] ?? 9);
   /** Un seul lien de retour, toujours au même endroit, qui dit où il mène. */
   function backTo(id: string, depth: number): Screen['back'] | null {
     const lesson = store.library.lesson(origin.split('/').slice(1, 3).join('/'));

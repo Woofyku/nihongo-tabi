@@ -240,7 +240,7 @@
      ]
     },
     {
-     "id": "tekudasai",
+     "id": "tekudasai", "demo": "machine-te",
      "form": "tekudasai",
      "title": "〜てください : demander",
      "summary": "Mets le verbe à la forme en て et ajoute ください.",

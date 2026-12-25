@@ -9,8 +9,23 @@ export const upload = (page: Page, text: string, name = 'lecon.json') =>
   page.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
 export const TABS = [['Cours', 'Que veux-tu revoir ?'], ['Repères', 'Repères'], ['Réviser', 'Réviser'], ['Réglages', 'Réglages']] as const;
 /** Écrans sans onglet, et leur titre. */
-export const SCREENS = [['#grammaire', 'Grammaire'], ['#verbes', 'Verbes'], ['#adjectifs', 'Adjectifs'], ['#kanji', 'Kanji'], ['#kana', 'Kana'], ['#compter', 'Classificateurs'], ['#heure', 'L’heure'], ['#corps', 'Le corps'], ['#nuances', 'Nuances'], ['#formes', 'Formes'], ['#calendrier', 'Le calendrier'], ['#fetes', 'Fêtes et culture'], ['#habits', 'Les habits'], ['#cartes', 'Cartes']] as const;
+export const SCREENS = [['#grammaire', 'Grammaire'], ['#verbes', 'Verbes'], ['#adjectifs', 'Adjectifs'], ['#kanji', 'Kanji'], ['#kana', 'Kana'], ['#kana/き', 'き'], ['#animations', 'Animations'], ['#animations/positions', 'Où est le chat ?'], ['#animations/machine', 'La machine à verbes'], ['#compter', 'Classificateurs'], ['#heure', 'L’heure'], ['#corps', 'Le corps'], ['#nuances', 'Nuances'], ['#formes', 'Formes'], ['#calendrier', 'Le calendrier'], ['#fetes', 'Fêtes et culture'], ['#habits', 'Les habits'], ['#cartes', 'Cartes']] as const;
 /** Ouvre une partie de leçon, puis une de ses rubriques. */
 export const part = (page: Page, name: string) => page.getByRole('group', { name: 'Partie de la leçon' }).getByRole('button', { name }).click();
 export const unfold = (page: Page, name: string) => page.locator('.fold > summary', { hasText: name }).first().click();
 export const back = (page: Page) => page.locator('.back-link').click();
+
+/** Une voix japonaise de théâtre : elle ne fait pas de bruit, mais retient ce qu'on lui demande (`spoken`). */
+export const giveVoice = (page: Page, langs = ['fr-FR', 'ja_JP']) => page.addInitScript((all) => {
+  const w = window as unknown as { said: { text: string; rate: number; pitch: number; lang: string }[]; pace?: number };
+  w.said = [];
+  let now: SpeechSynthesisUtterance | null = null;
+  const over = (u: SpeechSynthesisUtterance): void => { if (now === u) { now = null; u.onend?.({} as SpeechSynthesisEvent); } };
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
+  Object.defineProperty(window, 'speechSynthesis', { value: {
+    getVoices: () => all.map((lang) => ({ lang, name: lang, localService: true })),
+    speak(u: SpeechSynthesisUtterance) { w.said.push({ text: u.text, rate: u.rate, pitch: u.pitch, lang: u.lang }); now = u; setTimeout(over, w.pace ?? 60, u); },
+    cancel() { const u = now; now = null; if (u) setTimeout(() => u.onerror?.({ error: 'interrupted' } as SpeechSynthesisErrorEvent), 0); },
+  } });
+}, langs);
+export const spoken = (page: Page) => page.evaluate(() => (window as unknown as { said: { text: string; rate: number; pitch: number; lang: string }[] }).said);

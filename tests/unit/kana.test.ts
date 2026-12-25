@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BASIC, COMBINED, EXTENDED, VOICED, kanaPool, lookalikes, makeKanaQuiz, otherScript, toHiragana, toKatakana } from '../../src/domain/kana';
 import { seededRng } from '../../src/domain/exercises';
 import { spoken, toRomaji } from '../../src/domain/romaji';
+import { kanaStrokes } from '../../src/domain/kana-strokes';
+import { judge, pathPoints, type Point } from '../../src/domain/strokes';
 
 const flat = (rows: readonly string[][]) => rows.flat().filter(Boolean);
 
@@ -48,4 +50,27 @@ describe('lecture à voix haute', () => {
     expect(read('うみへ')).toBe('umie');
   });
   it('sépare ん d’une voyelle', () => { expect(toRomaji('きんえん')).toBe("kin'en"); expect(toRomaji('こんや')).toBe("kon'ya"); });
+});
+
+describe('tracés des kana', () => {
+  const all = [...BASIC, ...VOICED].flat().filter(Boolean).flatMap((k) => [k, toKatakana(k)]);
+  it('chaque signe a ses traits, dans le bon nombre', () => {
+    for (const k of all) expect(kanaStrokes(k)?.length, k).toBeGreaterThan(0);
+    for (const [k, n] of Object.entries({ あ: 3, き: 4, し: 1, ほ: 4, ア: 2, シ: 3, ツ: 3, ン: 2, ソ: 2, が: 5, パ: 3 })) expect(kanaStrokes(k), k).toHaveLength(n);
+    expect(kanaStrokes('きゃ')).toBeUndefined();
+  });
+  it('restent dans la case de 109', () => {
+    for (const k of all) for (const d of kanaStrokes(k)!) for (const [x, y] of pathPoints(d)) { expect(x, k).toBeGreaterThan(5); expect(x, k).toBeLessThan(104); expect(y, k).toBeGreaterThan(5); expect(y, k).toBeLessThan(104); }
+  });
+  it('se dessinent : une main hésitante est acceptée, un trait à l’envers est refusé', () => {
+    let tried = 0, refused = 0;
+    for (const k of all) {
+      const models = kanaStrokes(k)!.map(pathPoints);
+      models.forEach((m, i) => {
+        for (let t = 0; t < 4; t++) { tried++; if (judge(m.map(([x, y], j): Point => [x + Math.cos(t * 1.6) * 4 + Math.sin(j * 1.7 + t), y + Math.sin(t * 1.6) * 4 + Math.cos(j * 2.3 + t)]), models, i, 'modele')) refused++; }
+        expect(judge([...m].reverse(), models, i, 'modele'), k).not.toBeNull();
+      });
+    }
+    expect(refused / tried).toBeLessThan(0.02);
+  });
 });

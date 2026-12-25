@@ -11,6 +11,7 @@ import { SPANS, makeCalendarQuiz, makeSpanQuiz } from '../domain/calendar';
 import { isAru, makeGroupQuiz, makeSoundQuiz, type SoundForm } from '../domain/verbs';
 import { makeNumberQuiz, pickNumber } from '../domain/numbers';
 import { kanaPool, makeKanaQuiz, type KanaSet } from '../domain/kana';
+import { makeListenKana, makeListenPhrase, makeListenWord, soundPool } from '../domain/listening';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { makeKanjiQuiz } from '../domain/kanji';
 import { SHEETS, makeSenseQuiz } from '../domain/senses';
@@ -43,6 +44,8 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
   const quiz = refs.flatMap((lesson) => (lesson.lesson.quiz ?? []).map((q) => ({ q, lesson })));
   const phrases = refs.flatMap((lesson) => lesson.lesson.sentences.map((s) => ({ s, lesson })));
   const nuances = refs.flatMap((lesson) => (lesson.lesson.scales ?? []).flatMap((s) => s.rows.flatMap((r, i) => (r.word ? [{ s, i, lesson }] : []))));
+  /** Les exemples des règles : assez courts pour l'oreille, une seule phrase à la fois. */
+  const spoken = refs.flatMap((lesson) => lesson.lesson.grammar.flatMap((g) => g.examples.filter((x) => !/[…→]/.test(x.jp)).map((x) => ({ ...x, lesson }))));
   const highest = Math.max(0, ...lessons.map((l) => l.numbers ?? 0));
   const seen = seenForms(lib);
   /** La forme est-elle au programme ? 〜て ください compte pour て, 〜ないで ください pour ない. */
@@ -113,6 +116,12 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
     course: (count = ROUNDS, from = quiz) => recent(from, ({ q, lesson }) => `quiz:${lesson.key}/${q.id}`).slice(0, count).map(({ q, lesson }): Task => choice(makeCourseQuiz(q, any), q.rule ? `regle/${lesson.key}/${q.rule}` : `questions/${lesson.key}`, `quiz:${lesson.key}/${q.id}`)),
     numbers: (count = ROUNDS) => { const picked = new Set<number>(); while (picked.size < Math.min(count, highest)) picked.add(pickNumber(highest, any)); return [...picked].map((n): Task => choice(makeNumberQuiz(n, highest, any), 'nombres')); },
     kana: (set: KanaSet) => shuffle(kanaPool(set), any).slice(0, ROUNDS).map((k): Task => choice(makeKanaQuiz(k, set, any), `kana/${set}`)),
+    /** À l'oreille : un son, puis un mot à écrire et un mot à comprendre à tour de rôle, ou une phrase entière. */
+    listening: (kind: 'sons' | 'mots' | 'phrases', count = ROUNDS): Task[] => {
+      if (kind === 'sons') return shuffle(soundPool(), any).slice(0, count).map((k) => choice(makeListenKana(k, any), 'ecoute/sons'));
+      if (kind === 'mots') return recent(words, byKey).slice(0, count).map((e, i) => choice(makeListenWord(face.get(e.item)!, pool, i % 2 ? 'fr' : 'kana', any), 'ecoute/mots', e.key));
+      return recent(spoken).slice(0, count).map((x) => choice(makeListenPhrase(x, spoken, any), 'ecoute/phrases'));
+    },
     /** Remettre une phrase en ordre, ou retrouver sa particule. */
     sentences: (count = ROUNDS, from = phrases, only?: 'order' | 'particle') => {
       const key = (x: (typeof phrases)[number]): string => `phrase:${x.lesson.key}/${x.s.id}`;
@@ -161,10 +170,11 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
       case 'dates': return make.dates();
       case 'durees': return make.spans();
       case 'habits': return make.clothes(ROUNDS, (a || undefined) as 'verbe' | undefined);
+      case 'ecoute': return make.listening((a || 'mots') as 'mots');
       case 'kana': return make.kana(a === 'katakana' ? 'katakana' : 'hiragana');
       default: return [];
     }
   }
-  const has = { words: words.length > 3, verbs: verbs.length, groups: verbs.length > 3, images: verbPool.length > 7, phrases: phrases.length, quiz: quiz.length, kanji: signs.length && signPool.length > 3, writing: signs.some((e) => e.item.strokes?.length), adjectives: adjectives.length, adjImages: adjPool.length > 7 && adjectives.some((e) => e.item.scene), counters: counters.length, numbers: highest, clock: lessons.some((l) => l.clock), nuances: nuances.length, senses: seen.includes('teimasu'), adjForms: adjSeen };
+  const has = { words: words.length > 3, spoken: spoken.length > 3, verbs: verbs.length, groups: verbs.length > 3, images: verbPool.length > 7, phrases: phrases.length, quiz: quiz.length, kanji: signs.length && signPool.length > 3, writing: signs.some((e) => e.item.strokes?.length), adjectives: adjectives.length, adjImages: adjPool.length > 7 && adjectives.some((e) => e.item.scene), counters: counters.length, numbers: highest, clock: lessons.some((l) => l.clock), nuances: nuances.length, senses: seen.includes('teimasu'), adjForms: adjSeen };
   return { make, mix, drill, has, taughtBase, seen };
 }

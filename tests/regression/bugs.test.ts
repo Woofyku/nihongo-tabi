@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { verbInExamples } from '../../src/domain/verbs';
+import { SaveSchema, newSave } from '../../src/domain/progress';
 import { AppStore } from '../../src/storage/store';
 import { demoPack } from '../helpers';
 /** Un test par bug corrigé. Ne jamais en supprimer. */
@@ -51,4 +52,10 @@ it('l’exemple d’une règle montre le verbe de sa première phrase, malgré l
   expect(verbInExamples(verbs, 'tekudasai', ['箱[はこ]を 開[あ]けて ください。', '明日[あした] 来[き]て ください。'])).toBe(verbs[3]);
   expect(verbInExamples(verbs, 'tekudasai', ['明日[あした] 来[き]て ください。'])).toBe(verbs[2]);
   expect(verbInExamples(verbs, 'tekudasai', ['あした きて ください。'])).toBe(verbs[0]);
+});
+
+it('une sauvegarde d’avant la voix se restaure, à vitesse normale', () => {
+  const old = structuredClone(newSave(new Date())) as unknown as { settings: Record<string, unknown> };
+  delete old.settings['slow'];
+  expect(SaveSchema.parse(old).settings).toEqual({ furigana: true, slow: false });
 });

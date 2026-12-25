@@ -1,7 +1,7 @@
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
 export default ts.config(
-  { ignores: ['dist', 'coverage', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'coverage', 'test-results', 'playwright-report', 'private'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { files: ['src/sw.template.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', URL: 'readonly', Request: 'readonly', __FILES__: 'readonly' } } },

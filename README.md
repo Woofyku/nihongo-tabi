@@ -5,10 +5,12 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 Trois onglets, et le détail se déplie sur demande :
 
 - **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis les autres leçons. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji. Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
-- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana, classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances.
+- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana (le son et le tracé de chaque signe), animations à manipuler, classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances.
 - **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, un seul thème, et les points à retravailler : le site retient ce qui est manqué, propose la leçon à relire et une série sur ce seul point.
 
-Les réglages, en haut à droite : export et restauration, import de leçons, furigana.
+Onze animations suivent les règles qu'elles montrent : on déplace un chat, on fait passer le temps, on transforme un verbe, et la phrase change. La voix japonaise du téléphone lit les mots, les phrases, les dialogues et les kana ; sans elle, les boutons d'écoute disparaissent.
+
+Les réglages, en haut à droite : export et restauration, import de leçons, furigana, vitesse de la voix.
 
 ## Vie privée
 
@@ -16,7 +18,7 @@ Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais 
 
 Police : Plus Jakarta Sans (licence OFL, voir `public/licence-police.txt`), servie par le site lui-même.
 
-Tracés des kanji : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel, licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), coordonnées arrondies au dixième. Ceux de `content/demo.tabi.json` restent sous cette licence.
+Tracés des kanji et des kana : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel, licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), coordonnées arrondies au dixième. Ceux de `content/demo.tabi.json` et de `src/domain/kana-strokes.ts` restent sous cette licence.
 
 ## Développement
 
@@ -33,6 +35,10 @@ Chaque bug corrigé ajoute un test dans `tests/regression` ou `tests/browser/reg
 ## Mise en ligne
 
 Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le workflow (Actions > Tests et mise en ligne > Run workflow). Sur Android, ouvrir le site dans Chrome, puis menu > Ajouter à l'écran d'accueil.
+
+### Sur un serveur, avec les vraies leçons
+
+`tools/serveur.sh` construit le site avec un fichier de leçons privé et prépare une archive dans `/private`. L'accès se fait par un lien d'invitation. Tout est expliqué dans [`deploy/LISEZ-MOI.md`](deploy/LISEZ-MOI.md) (Caddy ou nginx).
 
 ## Format des leçons
 

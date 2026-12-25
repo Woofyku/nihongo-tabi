@@ -6,5 +6,7 @@ export { clockScreen } from './clock';
 export { clothesScreen } from './closet';
 export { countersScreen } from './counters';
 export { festivalsScreen } from './festivals';
+export { demosScreen } from './demos';
 export { formsScreen } from './forms';
+export { kanaScreen } from './kana';
 export { verbsScreen } from './verbs';

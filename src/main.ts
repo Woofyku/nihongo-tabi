@@ -4,14 +4,14 @@ import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { lessonName } from './domain/library';
-import { PREVIEW, button, forget, h, icon, mixed, toast, type Screen } from './ui/dom';
+import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, toast, type Screen } from './ui/dom';
 import { homeScreen } from './ui/home';
-import { kanaScreen } from './ui/kana';
 import { kanjiScreen } from './ui/kanji';
 import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
 import { grammarScreen, referenceScreen } from './ui/reference';
 import { settingsScreen } from './ui/settings';
+import { hush, setPace, watchVoice } from './ui/voice';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
@@ -20,19 +20,19 @@ type Make = (store: AppStore, sync: () => void) => Screen;
 let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
-const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits'];
+const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'animations'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
   cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', settingsScreen],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', kanjiScreen],
-  kana: ['reperes', 'Kana', () => kanaScreen()], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', () => guides!.clockScreen()], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
+  kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], animations: ['reperes', 'Animations', (store) => guides!.demosScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', () => guides!.clockScreen()], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
   calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
 };
 
 async function start(): Promise<void> {
   const app = document.getElementById('app')!;
-  const store = await AppStore.open(demo as Pack, undefined, PREVIEW);
+  const store = await AppStore.open(demo as Pack, undefined, BUNDLED);
   const view = h('div', { id: 'view' });
   const nav = h('nav', { id: 'tabs', 'aria-label': 'Navigation' }, ...TABS.map(([id, name]) => h('a', { href: `#${id}`, 'data-tab': id }, icon(id), h('span', {}, name))));
   const place = h('div', { class: 'place' });
@@ -46,7 +46,7 @@ async function start(): Promise<void> {
   const reading = new Map<string, number>();
 
   function sync(): void {
-    document.documentElement.classList.toggle('no-furigana', !store.save.settings.furigana);
+    document.documentElement.classList.toggle('no-furigana', !store.save.settings.furigana); setPace(store.save.settings.slow);
     const late = !PREVIEW && needsBackup(store.save, store.now()) && location.hash !== '#reglages';
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
@@ -54,7 +54,7 @@ async function start(): Promise<void> {
   function backTo(id: string, depth: number): Screen['back'] | null {
     const lesson = store.library.lesson(origin.split('/').slice(1, 3).join('/'));
     if (SCREENS[id]![0] === 'reperes' && lesson) return [origin, lessonName(lesson.lesson) || mixed(lesson.lesson.title)];
-    if (depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1 } as Record<string, number>)[id] ?? 9)) return [`#${id}`, SCREENS[id]![1]];
+    if (depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1, kana: 1, animations: 1 } as Record<string, number>)[id] ?? 9)) return [`#${id}`, SCREENS[id]![1]];
     const tab = TABS.find(([t]) => t === (SCREENS[id]![0] || 'cours'))!;
     return id === tab[0] && !(id === 'cours' && depth > 1) ? null : [`#${tab[0]}`, tab[1]];
   }
@@ -75,6 +75,7 @@ async function start(): Promise<void> {
     if (SCREENS[id]![0] !== 'reperes' || root) origin = ''; else if (/^#cours\/./.test(old)) origin = old;
     if (root) { forget(hash); for (const k of [...reading.keys()]) if (k !== hash) reading.delete(k); }
     const screen: Screen = lesson ? lessonScreen(store, lesson, path[3] ?? '', path[4]) : SCREENS[id]![2](store, sync);
+    if (e) hush();
     view.replaceChildren(screen.el);
     if (screen.focus) screen.focus.scrollIntoView(); else screen.el.scrollTop = reading.get(hash) ?? 0;
     // Une règle ouverte depuis le résumé y ramène, là où on l'avait laissé.
@@ -87,6 +88,8 @@ async function start(): Promise<void> {
   // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.
   addEventListener('hashchange', (e) => { if (new URL(e.newURL).hash === location.hash) route(e); });
   route();
+  // Une voix trouvée après coup : seuls Réviser et Réglages changent de contenu, les boutons d'écoute apparaissent d'eux-mêmes.
+  watchVoice(() => { if (/^#(exercices|reglages)$/.test(location.hash)) route(); });
   setTimeout(() => { for (const load of [loadPractice, loadGuides]) void load().catch(() => undefined); }, 300);
   if (store.recovered) toast('Ta sauvegarde était illisible. Restaure ton dernier export depuis les réglages.', true);
   // Demande à Android de ne pas effacer les données quand la place manque.

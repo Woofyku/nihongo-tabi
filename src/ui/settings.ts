@@ -1,7 +1,8 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
 import { dayKey } from '../domain/srs';
-import { PREVIEW, button, confirmDialog, h, heading, toast, type Screen } from './dom';
+import { PREVIEW, button, confirmDialog, h, heading, segments, toast, type Screen } from './dom';
+import { voiceSettings } from './voice';
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
@@ -47,7 +48,8 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
         h('ul', { class: 'packs' }, ...store.library.packs.map((p) => h('li', {}, h('span', {}, p.title), button('close', () => void remove(p.id, p.title), 'Retirer')))),
         button('btn', () => picker.click(), 'Importer un fichier'), picker),
       h('section', { class: 'card' }, h('h2', {}, 'Lecture'), setting('furigana', 'Afficher les furigana')),
-      h('p', { class: 'hint' }, 'Tracés des kanji : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0.'));
+      voiceSettings(store.save.settings.slow, (on) => { void store.update((s) => { s.settings.slow = on; }).then(changed); }, (on, pick) => segments('Vitesse de la voix', ['Normale', 'Lente'], on ? 'Lente' : 'Normale', (n) => pick(n === 'Lente'))),
+      h('p', { class: 'hint' }, 'Tracés des kanji et des kana : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0.'));
   }
   async function remove(id: string, title: string): Promise<void> {
     if (!(await confirmDialog(`Retirer « ${title} » ? Ta progression est gardée si tu la réimportes.`, 'Retirer'))) return;

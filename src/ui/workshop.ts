@@ -6,6 +6,7 @@ import { fold, h, heading, mixed, rows, svg, type Child, type Screen } from './d
 import { exerciseView, type Task } from './exercise';
 import { gapsCard, notionRow, reportScreen } from './gaps';
 import { ROUNDS, chosen, seriesOf } from './series';
+import { hasVoice, hush } from './voice';
 
 export { reviewScreen } from './review';
 
@@ -37,6 +38,7 @@ export function workshopScreen(store: AppStore): Screen {
     { id: 'mots', name: 'Vocabulaire', when: has.words, kinds: [['', true, make.vocabulary]] },
     { id: 'verbes', name: 'Verbes', when: has.verbs, extra: formChoice, kinds: [['Forme en て', taughtBase('te'), () => make.sounds('te')], ['Forme en ない', taughtBase('a'), () => make.sounds('nai')], ['Forme du dictionnaire', taughtBase('dict'), () => make.sounds('dictionary')], ['Forme en た', taughtBase('ta'), () => make.sounds('ta')],
       ['Les trois idées de て います', has.senses, () => make.senses(ROUNDS, ['te-imasu'], true)], ['Un verbe devant un nom', seen.includes('teiru'), () => make.senses(ROUNDS, ['nom'], true)], ['Trouver le groupe', has.groups, make.groups], ['Verbes en images', has.images, make.actions], ['Construire une forme', true, () => make.conjugations()]] },
+    { id: 'ecoute', name: 'Écoute', when: hasVoice(), kinds: [['Les sons', true, () => make.listening('sons')], ['Les mots', has.words, () => make.listening('mots')], ['Les phrases', has.spoken, () => make.listening('phrases')]] },
     { id: 'phrases', name: 'Phrases', when: has.phrases, kinds: [['', true, make.sentences]] },
     { id: 'questions', name: 'Grammaire', when: has.quiz, kinds: [['', true, make.course]] },
     { id: 'kanji', name: 'Kanji', when: has.kanji, kinds: [['Lire et reconnaître', true, make.kanji], ['Écrire de mémoire', has.writing, make.writing]] },
@@ -70,6 +72,7 @@ export function workshopScreen(store: AppStore): Screen {
     const total = queue.length, retries: Task[] = [], slips = new Set<string>();
     let i = 0, right = 0;
     const show = (): void => {
+      hush();
       const ex = queue[i] ?? retries[i - total];
       if (!ex) { finish(); return; }
       el.replaceChildren(h('progress', { max: String(total + retries.length), value: String(i), 'aria-label': 'Avancement' }),

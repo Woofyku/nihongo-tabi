@@ -2,10 +2,11 @@ import { FORMS, type FormId, type Verb } from '../domain/conjugation';
 import { checkChoice, checkConjugation, checkOrder, checkParticle, makeConjugation, makeOrder, makeParticle, type Choice, type Result, type Rng, type Sentence } from '../domain/exercises';
 import { toSurface } from '../domain/japanese';
 import type { KanjiItem } from '../domain/pack';
-import { button, h, jp, label, mixed } from './dom';
+import { button, h, icon, jp, label, mixed } from './dom';
 import { clockView } from './clock';
 import { padView } from './pad';
 import { sceneView } from './scene';
+import { maySpeak, say, sayButton } from './voice';
 
 export type Exercise =
   | { type: 'conjugate'; verb: Verb; shown: string; fr: string; form: FormId }
@@ -30,9 +31,18 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
 
   function finish(r: Result): void {
     body.inert = true; judged(r.ok);
-    foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain))),
+    foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain)), heard()),
       button('btn primary', () => { foot.inert = true; next(r.ok); }, 'Continuer'));
     foot.querySelector('button')!.focus({ preventScroll: true });
+  }
+
+  /** Une phrase remise en ordre, ou complétée, s'écoute une fois corrigée. */
+  const heard = (): HTMLElement | null => (ex.type === 'order' || ex.type === 'particle' ? sayButton(ex.sentence.tokens.join(' ')) : null);
+  /** La question d'écoute : rien d'écrit, seulement un son, que l'on peut redemander plus lentement. */
+  function listen(text: string): HTMLElement {
+    const play = (slowly?: boolean): void => say(text, slowly ? { slowly } : {});
+    if (maySpeak()) setTimeout(() => { if (root.isConnected) play(); }, 250);
+    return h('div', { class: 'listen' }, h('button', { type: 'button', class: 'ear big', click: () => play() }, icon('say'), h('span', { class: 'sr' }, 'Écouter')), button('btn quiet', () => play(true), 'Plus lentement'));
   }
 
   /** Groupe de choix exclusifs. */
@@ -69,7 +79,7 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
     } else if (ex.type === 'choice') {
       const c = ex.choice;
       let picked = '';
-      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
+      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.say ? listen(c.say) : '', c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
         choices('Réponses', c.options, (v) => { picked = v; ready(true); }, c.options.some((o) => toSurface(o).length > 11 || /^[ぁ-んー]{7,}$/.test(toSurface(o))) ? 'stack' : 'grid'));
       evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {

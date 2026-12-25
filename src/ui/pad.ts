@@ -24,7 +24,7 @@ export function padView(strokes: readonly string[], { mode, again = false, done 
     board.replaceChildren(...layer([GUIDE, ...(mode === 'modele' ? strokes.slice(turn).map((d): Shape => ['path', { d, class: 'ghost' }]) : []),
       ...strokes.slice(0, turn).map((d): Shape => ['path', { d, class: 'done' }]),
       ...(show ? [['path', { d: strokes[turn]!, class: 'hint-stroke' }], ['circle', { class: 'from', cx: String(start[0]), cy: String(start[1]), r: '4' }]] as Shape[] : [])]));
-    board.setAttribute('aria-label', over ? 'Kanji terminé' : `Case à dessiner, trait ${turn + 1} sur ${strokes.length}`);
+    board.setAttribute('aria-label', over ? 'Tracé terminé' : `Case à dessiner, trait ${turn + 1} sur ${strokes.length}`);
     say.textContent = message || (over ? '' : turn ? `Trait ${turn + 1} sur ${strokes.length}` : mode === 'modele' ? 'Suis le trait, depuis le point.' : 'Trace le premier trait.');
     tools.replaceChildren(...(over && !again ? [] : over ? [button('btn', () => restart(), 'Recommencer')] : [mode === 'memoire' ? button('btn', help, 'Un indice') : null, button('btn', () => restart(), 'Recommencer')]).filter((b): b is HTMLButtonElement => !!b));
   }

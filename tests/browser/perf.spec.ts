@@ -5,13 +5,13 @@ import { demoRaw, traitsRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 // Le démarrage ne charge ni les exercices, ni les dessins, ni la 3D : ces modules arrivent quand on ouvre leur écran.
-test('poids : moins de 95 Ko au démarrage, 175 Ko en tout, une fois compressés', () => {
+test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés', () => {
   const dir = new URL('../../dist/assets/', import.meta.url);
   const weigh = (names: string[]): number => names.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0) / 1024;
-  const names = readdirSync(dir), later = names.filter((f) => /^(viewer|dresser|stage|drawings|actions|tallies|brush|workshop|guides|feasts|pad|senses)-/.test(f));
+  const names = readdirSync(dir), later = names.filter((f) => /^(viewer|dresser|stage|drawings|actions|tallies|brush|workshop|guides|feasts|pad|senses|demos|calendar)-/.test(f));
   const first = weigh(names.filter((f) => !later.includes(f))), all = weigh(names);
   console.log(`démarrage ${first.toFixed(0)} Ko, total ${all.toFixed(0)} Ko`);
-  expect(later).toHaveLength(11); expect(first).toBeLessThan(95); expect(all).toBeLessThan(175);
+  expect(later).toHaveLength(13); expect(first).toBeLessThan(95); expect(all).toBeLessThan(215);
 });
 
 test('premier démarrage en 4G, processeur ralenti 4 fois : utilisable en moins de 2 s', async ({ page, context }) => {

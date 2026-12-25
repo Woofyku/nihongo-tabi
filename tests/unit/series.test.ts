@@ -26,4 +26,17 @@ describe('séries d’exercices', () => {
     for (const key of notions(many(seriesOf(store).mix))) expect(notionName(lib, key), key).toBeTruthy();
     expect(series.drill('durees')).toHaveLength(10); expect(notions(series.drill('durees'))).toEqual(new Set(['durees']));
   });
+  it('écoute : dix questions de chaque sorte, avec un texte à lire et une seule bonne réponse', () => {
+    const series = seriesOf(store);
+    for (const kind of ['sons', 'mots', 'phrases'] as const) {
+      const made = series.make.listening(kind), again = series.drill(`ecoute/${kind}`);
+      expect(made.length, kind).toBeGreaterThan(2); expect(again.length, kind).toBeGreaterThan(2);
+      expect(notions(made)).toEqual(new Set([`ecoute/${kind}`])); expect(notionName(lib, `ecoute/${kind}`)).toBeTruthy();
+      for (const t of made) {
+        if (t.type !== 'choice') throw new Error(t.type);
+        const { say, options, answer } = t.choice;
+        expect(say).toBeTruthy(); expect(say).not.toMatch(/[[\]]/); expect(new Set(options).size).toBe(options.length); expect(options).toContain(answer);
+      }
+    }
+  });
 });

@@ -3,23 +3,8 @@
  *   PACK=private/cours.tabi.json npx vite build --config vite.apercu.config.ts
  * Le résultat va dans /private, ignoré par git.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { parseFile } from './src/domain/files';
-import { withoutFurigana } from './src/domain/pack';
-
-const pack = resolve(process.env['PACK'] ?? 'content/demo.tabi.json');
-
-/** Refuse un fichier invalide, ou un kanji sans furigana. */
-function checked(): string {
-  const text = readFileSync(pack, 'utf8');
-  const file = parseFile(text);
-  if (file.kind !== 'pack') throw new Error('Ce fichier n’est pas une leçon.');
-  const bare = withoutFurigana(file.pack);
-  if (bare.length) throw new Error(`Kanji sans furigana :\n${bare.join('\n')}`);
-  return text;
-}
+import { privatePack } from './tools/pack';
 
 const singleFile = (): Plugin => ({
   name: 'une-page', enforce: 'post',
@@ -54,6 +39,6 @@ ${code.replace('indexedDB.open(NAME, 1)', '(await factory()).open(NAME, 1)')}`;
 
 export default defineConfig({
   mode: 'apercu', base: './', publicDir: false,
-  plugins: [{ name: 'lecon-privee', enforce: 'pre', load: (id) => (id.endsWith('/content/demo.tabi.json') ? checked() : null) }, memoryFallback(), singleFile()],
+  plugins: [privatePack(process.env['PACK'] ?? 'content/demo.tabi.json'), memoryFallback(), singleFile()],
   build: { target: 'es2022', outDir: 'private/apercu', emptyOutDir: true, assetsInlineLimit: 1e6, modulePreload: { polyfill: false }, rolldownOptions: { output: { codeSplitting: false } } },
 });

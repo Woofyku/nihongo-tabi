@@ -1,0 +1,51 @@
+# Nihongo Tabi avec Caddy : HTTPS automatique, accès par lien d'invitation.
+# À changer : l'adresse du site, et CHANGE-MOI (quatre fois) par la clé.
+nihongo.exemple.fr {
+	root * /srv/nihongo-tabi
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Referrer-Policy no-referrer
+		Content-Security-Policy "frame-ancestors 'none'"
+		-Server
+	}
+
+	# Le lien d'invitation : https://nihongo.exemple.fr/entrer?cle=CHANGE-MOI
+	@invitation {
+		path /entrer
+		query cle=CHANGE-MOI
+	}
+	handle @invitation {
+		header Set-Cookie "acces=CHANGE-MOI; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax"
+		redir * / 303
+	}
+
+	# Le nom et l'icône, sans rien des cours : le téléphone les demande sans dire qui il est.
+	@ouvert path /manifest.webmanifest /icon-192.png /icon-512.png
+	handle @ouvert {
+		header /manifest.webmanifest Content-Type application/manifest+json
+		file_server
+	}
+
+	# Qui a la clé entre, et la garde encore un an.
+	@ami header_regexp Cookie (^|;\s*)acces=CHANGE-MOI(;|$)
+	handle @ami {
+		header Set-Cookie "acces=CHANGE-MOI; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax"
+		header Cache-Control "private, no-cache"
+		@fixe path /assets/*
+		header @fixe Cache-Control "private, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Les autres voient la page qui demande la clé.
+	handle {
+		rewrite * /entrer.html
+		header Cache-Control no-store
+		file_server {
+			status 401
+		}
+	}
+}

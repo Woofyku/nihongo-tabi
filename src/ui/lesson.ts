@@ -12,6 +12,7 @@ import { kanjiGrid } from './kanji';
 import { sceneView } from './scene';
 import { scaleView } from './scales';
 import { stamp } from './stamp';
+import { sayAll, sayButton } from './voice';
 
 const SEE: Record<(typeof PAGES)[number], string> = { formes: 'Les formes et leurs idées', calendrier: 'Le calendrier', fetes: 'Fêtes et culture', habits: 'Les habits en 3D' };
 type Line = NonNullable<LessonData['dialogue']>[number];
@@ -46,21 +47,23 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
       l.sentences.length && !l.dialogue?.length ? fold('phrases', h('strong', {}, 'Phrases'), String(l.sentences.length), () => l.sentences.map((s) => example(s.tokens.join(''), s.fr))) : null,
       ...(l.grammar.length ? [] : [...compare, ...scales]), ...(l.see ?? []).map((p) => goTo(`#${p}`, h('strong', {}, SEE[p])))]),
   ];
-  const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g)], g.id === rule)), ...compare, ...scales]);
+  const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g, true)], g.id === rule)), ...compare, ...scales]);
+  /** Des mots, et de quoi les écouter à la suite. */
+  const listed = (list: Entry<VocabItem>[]): HTMLElement[] => { const all = list.map((e) => entryView(e)); return [sayAll('Écouter ces mots', () => list.map((e, i) => ({ el: all[i]!, jp: taught(e.item) }))), ...all]; };
   const words = (): Child[] => {
     const drawn = l.vocab.filter((v) => v.scene && !v.adj && !v.group);
     const themes = new Map<string, Entry<VocabItem>[]>();
     for (const w of mine(lib.vocab)) { const t = w.item.theme ?? ''; themes.set(t, [...(themes.get(t) ?? []), w]); }
     const plain = themes.get('');
     return [...card([
-      ...[...themes].filter(([name]) => name).map(([name, list]) => fold(`mots-${name}`, h('strong', {}, mixed(name)), String(list.length), () => list.map((e) => entryView(e)))),
+      ...[...themes].filter(([name]) => name).map(([name, list]) => fold(`mots-${name}`, h('strong', {}, mixed(name)), String(list.length), () => listed(list))),
       counters.length ? fold('classificateurs', h('strong', {}, 'Classificateurs'), String(counters.length), () => counters.map((e) => entryView(e))) : null,
       drawn.length ? fold('images', h('strong', {}, 'En images'), null, () => [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', {}, sceneView(v.scene!), h('figcaption', {}, jp(v.phrase ?? taught(v)), h('small', {}, v.fr)))))]) : null,
       adjectives.length ? goTo(`#adjectifs/${ref.key}`, h('strong', {}, 'Les adjectifs en dessins'), String(adjectives.length)) : null,
       l.clock ? goTo('#heure', h('strong', {}, 'Ouvrir l’horloge')) : null,
       l.vocab.some((v) => v.part) ? goTo('#corps', h('strong', {}, 'Le corps en 3D')) : null,
       l.kana ? goTo('#kana', h('strong', {}, 'Tableaux de kana')) : null,
-    ]), plain ? h('div', { class: 'card results' }, ...plain.map((e) => entryView(e))) : null];
+    ]), plain ? h('div', { class: 'card results' }, ...listed(plain)) : null];
   };
   const parts: Record<Section, () => Child[]> = { essentiel: essential, grammaire: rules, mots: words, kanji: () => [kanjiGrid(kanji)] };
   const all = sectionsOf(lib, ref), first = all.find((s) => s === asked) ?? 'essentiel';
@@ -112,16 +115,18 @@ const card = (items: Child[]): HTMLElement[] => (items.some(Boolean) ? [rows(...
 
 function dialogueView(lines: Line[]): Node[] {
   const who = [...new Set(lines.map((l) => l.who))];
-  const box = h('div', { class: 'dialogue' }, ...lines.flatMap((l, i) => {
-    const n = who.indexOf(l.who);
-    return [l.title ? h('h3', {}, mixed(l.title)) : '', h('div', { class: `bubble tint-${[0, 2, 1, 3][n % 4]} ${n % 2 ? 'right' : ''}`.trim() }, lines[i - 1]?.who !== l.who && h('small', {}, jp(l.who)), jp(l.jp, 'say'),
-      h('span', { class: 'fr' }, l.fr))];
-  }));
+  const said = lines.map((l, i) => {
+    // Chaque personnage a sa hauteur de voix.
+    const n = who.indexOf(l.who), pitch = [1.15, 0.8, 1.35, 0.65][n % 4]!;
+    return { jp: l.jp, pitch, el: h('div', { class: `bubble tint-${[0, 2, 1, 3][n % 4]} ${n % 2 ? 'right' : ''}`.trim() }, lines[i - 1]?.who !== l.who && h('small', {}, jp(l.who)), jp(l.jp, 'say'),
+      h('span', { class: 'fr' }, l.fr), sayButton(l.jp, { pitch })) };
+  });
+  const box = h('div', { class: 'dialogue' }, ...said.flatMap((s, i) => [lines[i]!.title ? h('h3', {}, mixed(lines[i]!.title!)) : '', s.el]));
   const toggle = button('btn', () => {
     const hidden = box.classList.toggle('no-french');
     toggle.textContent = hidden ? 'Afficher le français' : 'Cacher le français';
   }, 'Cacher le français');
-  return [box, toggle];
+  return [sayAll('Écouter le dialogue', () => said), box, toggle];
 }
 
 const tableView = (t: Table): Child[] => [t.intro ? h('p', {}, mixed(t.intro)) : null,

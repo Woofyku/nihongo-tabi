@@ -2,6 +2,8 @@ import { parseRuby, toSurface } from '../domain/japanese';
 
 /** Version d'essai en une page, sans téléchargement ni mode hors ligne. */
 export const PREVIEW = import.meta.env.MODE === 'apercu';
+/** Les leçons sont livrées avec le site : une nouvelle version les met à jour, sans toucher à la progression. */
+export const BUNDLED = PREVIEW || import.meta.env.MODE === 'serveur';
 
 /** `back` : adresse et nom de l'écran précédent, quand ce n'est pas simplement l'onglet. */
 export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** Ce qu'il faut montrer d'abord, au lieu du haut de la page. */ focus?: HTMLElement | null }
@@ -60,6 +62,7 @@ const ICONS = {
   reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   search: 'M4.500 11a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M16 16l4 4',
   back: 'M14.500 5.500L8 12l6.500 6.500',
+  say: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.300a8 8 0 0 1 0 11.400',
 } as const;
 export type IconName = keyof typeof ICONS;
 

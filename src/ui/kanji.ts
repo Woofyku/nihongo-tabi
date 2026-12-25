@@ -3,6 +3,7 @@ import { lessonName, type Entry } from '../domain/library';
 import type { KanjiItem } from '../domain/pack';
 import { splitReading } from '../domain/kanji';
 import { button, fold, h, heading, jp, mixed, segments, svg, toast, type Child, type Screen, type Shape } from './dom';
+import { sayButton } from './voice';
 
 type Sign = Entry<KanjiItem>;
 const link = (e: Sign): string => `#kanji/${e.key.slice('kanji:'.length)}`;
@@ -31,13 +32,13 @@ function sheet(store: AppStore, e: Sign, before?: Sign, after?: Sign): HTMLEleme
   return h('main', { class: 'page' },
     h('header', { class: 'lesson-head' }, jp(k.char, 'emblem tint-0'), h('div', {}, h('h1', {}, k.fr), k.note ? h('p', { class: 'hint' }, mixed(k.note)) : null)),
     k.on.length + k.kun.length ? part('Lectures', read('ON', 'on', 'chinoise', k.on), read('KUN', 'kun', 'japonaise', k.kun)) : null,
-    k.words?.length ? part('Mots', h('ul', { class: 'words' }, ...k.words.map((w) => h('li', {}, jp(w.jp), h('span', { class: 'hint' }, w.fr))))) : null,
+    k.words?.length ? part('Mots', h('ul', { class: 'words' }, ...k.words.map((w) => h('li', {}, jp(w.jp), h('span', { class: 'hint' }, w.fr), sayButton(w.jp))))) : null,
     k.strokes?.length ? part('Écriture', ...writing(k.strokes, (ok) => { void store.answer('kanji/ecriture', ok, e.key); })) : null,
     h('div', { class: 'steps-nav', role: 'group', 'aria-label': 'Autres kanji' }, step(before, 'Précédent'), step(after, 'Suivant')));
 }
 
 /** Le tracé animé, la case où dessiner, puis une vignette par trait. Seul le dessin de mémoire compte comme une réponse. */
-function writing(strokes: string[], answer: (ok: boolean) => void): Child[] {
+export function writing(strokes: readonly string[], answer: (ok: boolean) => void): Child[] {
   const box = (cls: string, shapes: Shape[]): SVGSVGElement => svg(cls, '0 0 109 109', [['path', { class: 'guide', d: 'M54.500 4v101M4 54.500h101' }], ...shapes]);
   const line = (d: string, cls: string): Shape => ['path', { d, class: cls, pathLength: '1' }];
   const big = box('trace', strokes.map((d) => line(d, 'done')));

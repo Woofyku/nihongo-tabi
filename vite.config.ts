@@ -3,6 +3,12 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
+/**
+ * `PACK=private/cours.tabi.json npx vite build` : le site complet avec les vraies leçons, pour un serveur protégé (voir deploy/LISEZ-MOI.md).
+ * Il sort alors dans /private, jamais dans dist : c'est dist que GitHub peut mettre en ligne.
+ */
+const PACK = process.env['PACK'], OUT = PACK ? 'private/serveur/site' : 'dist';
+
 const CSP = [
   "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'",
   "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'none'",
@@ -16,7 +22,7 @@ const csp = (): Plugin => ({
 const serviceWorker = (): Plugin => ({
   name: 'service-worker', apply: 'build',
   closeBundle() {
-    const dist = join(import.meta.dirname, 'dist');
+    const dist = join(import.meta.dirname, OUT);
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => relative(dist, join(f.parentPath, f.name)).replaceAll('\\', '/')).sort();
     const hash = createHash('sha256');
@@ -28,7 +34,7 @@ const serviceWorker = (): Plugin => ({
 });
 
 export default defineConfig({
-  base: './',
-  plugins: [csp(), serviceWorker()],
-  build: { target: 'es2022', modulePreload: { polyfill: false }, assetsInlineLimit: 0 },
+  base: './', ...(PACK ? { mode: 'serveur' } : {}),
+  plugins: [...(PACK ? [(await import('./tools/pack.ts')).privatePack(PACK)] : []), csp(), serviceWorker()],
+  build: { outDir: OUT, emptyOutDir: true, target: 'es2022', modulePreload: { polyfill: false }, assetsInlineLimit: 0 },
 });

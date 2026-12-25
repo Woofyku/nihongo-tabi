@@ -5,7 +5,7 @@ import { FORM_IDS } from '../../src/domain/conjugation';
 import { serializeBackup } from '../../src/domain/files';
 import { newSave } from '../../src/domain/progress';
 import { pathPoints } from '../../src/domain/strokes';
-import { back, part, start, tab, unfold, upload } from './helpers';
+import { back, giveVoice, part, spoken, start, tab, unfold, upload } from './helpers';
 
 test('lire une fiche complète, puis voir toutes les formes d’un verbe', async ({ page }) => {
   await start(page);
@@ -113,12 +113,12 @@ test('résumé : un but mène à sa règle, et le retour au même endroit du ré
 test('repères : rangés par usage, sans catégorie vide', async ({ page }) => {
   await start(page, '#reperes');
   await expect(page.locator('main h2')).toHaveText(['Construire la phrase', 'Lire et écrire', 'Compter et dater', 'Découvrir']);
-  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Kana', 'Kanji', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
+  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Animations', 'Kana', 'Kanji', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
   await start(page, '#reglages');
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await tab(page, 'Repères');
-  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Kana', 'Kanji', 'Classificateurs', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
+  await expect(page.locator('.refs strong')).toHaveText(['Grammaire', 'Verbes', 'Formes', 'Animations', 'Kana', 'Kanji', 'Classificateurs', 'Le calendrier', 'Les habits', 'Fêtes et culture']);
   await expect(page.locator('.refs .scene svg path').first()).toBeVisible();
   await page.getByRole('link', { name: 'Classificateurs' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classificateurs');
@@ -343,11 +343,11 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await expect(page.locator('.packs li')).toHaveCount(5);
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(6);
-  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un/mots', '#cours/demo/gare/grammaire', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un/mots', '#cours/demo/gare/grammaire', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#kana/き', '#kana/シ', '#animations', '#animations/positions', '#animations/distance', '#animations/aller', '#animations/voyage', '#animations/cadeau', '#animations/duree', '#animations/machine', '#animations/moment', '#animations/comparer', '#animations/devenir', '#animations/air', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     await page.locator('.fold').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
     await page.waitForTimeout(30);
-    expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName))).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#app *')].filter((e) => !e.closest('.demo-stage svg *') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName)), hash).toEqual([]);
   }
 });
 
@@ -841,4 +841,131 @@ test('habits : le personnage s’habille, le verbe change avec l’endroit', asy
   await expect(page.locator('.choices .tile').first()).toBeVisible();
   await back(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Les habits');
+});
+
+test('voix : sans voix japonaise, aucun bouton d’écoute, et les réglages expliquent', async ({ page }) => {
+  await giveVoice(page, ['fr-FR']);
+  await start(page, '#cours/demo/gare/mots');
+  await expect(page.locator('.ear:visible, .listen-all:visible')).toHaveCount(0);
+  await start(page, '#exercices');
+  await expect(page.getByRole('link', { name: 'Écoute' })).toHaveCount(0);
+  await start(page, '#reglages');
+  await expect(page.getByText('Aucune voix japonaise trouvée.')).toBeVisible();
+});
+
+test('voix : les mots à la suite, un mot seul, et la vitesse lente gardée', async ({ page }) => {
+  await giveVoice(page);
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/riche/un');
+  await unfold(page, 'Dialogue');
+  await page.getByRole('button', { name: 'Écouter le dialogue' }).click();
+  await expect(page.getByRole('button', { name: 'Arrêter' })).toBeVisible();
+  await expect.poll(async () => (await spoken(page)).length).toBe(3);
+  await expect(page.getByRole('button', { name: 'Écouter le dialogue' })).toBeVisible();
+  const said = await spoken(page);
+  expect(new Set(said.map((s) => s.pitch)).size).toBe(2); // deux personnages, deux voix
+  for (const { text, lang, rate } of said) { expect(text).not.toMatch(/[[\]]/); expect(lang).toBe('ja-JP'); expect(rate).toBe(0.9); }
+  await start(page, '#reglages');
+  await page.getByRole('button', { name: 'Lente' }).click();
+  await tab(page, 'Repères');
+  await page.waitForTimeout(200); // le réglage s'écrit sur le téléphone
+  await page.reload();
+  await start(page, '#kana/き');
+  await page.locator('.ear').first().click();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toMatchObject({ text: 'キ', rate: 0.6 });
+});
+
+test('voix : quitter l’écran la fait taire', async ({ page }) => {
+  await giveVoice(page);
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/riche/un');
+  await page.evaluate(() => { (window as unknown as { pace: number }).pace = 400; });
+  await unfold(page, 'Dialogue');
+  await page.getByRole('button', { name: 'Écouter le dialogue' }).click();
+  await expect(page.locator('.speaking')).toHaveCount(1);
+  await tab(page, 'Repères');
+  await page.waitForTimeout(1200);
+  expect(await spoken(page)).toHaveLength(1);
+});
+
+test('écoute : on entend, on choisit, et on peut réentendre plus lentement', async ({ page }) => {
+  await giveVoice(page);
+  await start(page, '#exercices');
+  await page.getByRole('link', { name: 'Écoute' }).click();
+  await page.getByRole('link', { name: 'Les sons' }).click();
+  await expect.poll(async () => (await spoken(page)).length).toBe(1);
+  await page.getByRole('button', { name: 'Plus lentement' }).click();
+  const [first, slow] = await spoken(page);
+  expect(slow!.text).toBe(first!.text); expect(slow!.rate).toBeLessThan(first!.rate);
+  for (let i = 0; i < 20 && !(await page.locator('.score').isVisible()); i++) {
+    await page.locator('.choices .tile').first().click();
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+  }
+  await expect(page.locator('.score')).toContainText('/ 10');
+});
+
+test('kana : un signe s’entend, se trace et se dessine', async ({ page }) => {
+  await giveVoice(page);
+  await start(page, '#kana');
+  await page.locator('.kana', { hasText: 'き' }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Le signe き');
+  await expect.poll(async () => (await spoken(page)).map((s) => s.text)).toEqual(['キ']);
+  await expect(page.getByText('4 traits')).toBeVisible();
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+  await expect(page.locator('.pad')).toBeVisible();
+  await back(page);
+  await expect(page.locator('.kana').first()).toBeVisible();
+  await start(page, '#kana/ギャ'); // deux signes : sur une ligne, avec un lien vers chacun
+  const sign = page.locator('.lesson-head .emblem');
+  expect(await sign.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+  await expect(page.locator('.signs a')).toHaveCount(2);
+  await page.locator('.signs a', { hasText: 'ヤ' }).click();
+  await expect(page.getByText('2 traits')).toBeVisible();
+});
+
+test('animations : la scène, la phrase et la règle vont ensemble', async ({ page }) => {
+  await start(page, '#animations/positions');
+  const line = page.locator('.demo-say .model');
+  await expect(line).toContainText('います');
+  await page.getByRole('group', { name: 'Position' }).getByRole('button').nth(1).click();
+  await expect(line.locator('mark')).toContainText('下');
+  await page.getByRole('button', { name: 'La balle' }).click();
+  await expect(line).toContainText('あります');
+  await start(page, '#animations/duree');
+  await page.getByLabel('Fin').fill('9');
+  await expect(line).toContainText('九時');
+  await expect(page.locator('.demo-say')).toContainText('Attention à 4, 7 et 9');
+  await start(page, '#animations/moment');
+  await page.getByLabel('Le temps qui passe').fill('50');
+  await expect(line).toContainText('いま');
+  await expect(line).toContainText('んで');
+  await page.getByLabel('Le temps qui passe').fill('100');
+  await expect(line).toContainText('ました');
+  await back(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Animations' })).toBeVisible();
+});
+
+test('animations : la machine d’une règle s’ouvre dans la leçon, même sans mouvement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page, '#cours/demo/gare/grammaire/tekudasai');
+  const demo = page.locator('.demo');
+  await expect(demo.getByRole('button', { name: 'Transformer' })).toBeVisible();
+  await demo.getByRole('button', { name: 'Transformer' }).click();
+  await expect(demo.locator('.model')).toContainText(/[てで]/);
+  await demo.getByRole('button', { name: 'ない' }).click();
+  await demo.getByRole('button', { name: 'Transformer' }).click();
+  await expect(demo.locator('.model')).toContainText('ない');
+});
+
+test('un lien d’invitation passe par le serveur, même une fois le site installé', async ({ page }) => {
+  await start(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  expect((await page.goto('./'))!.fromServiceWorker()).toBe(true);
+  expect((await page.goto('./entrer?cle=essai'))!.fromServiceWorker()).toBe(false);
 });

@@ -16,6 +16,7 @@ const NAMES: Record<string, string> = {
   groupes: 'Les trois groupes de verbes', heure: 'Lire l’heure', nombres: 'Lire les nombres', nuances: 'Les mots de nuance', dates: 'Les dates et les repères de temps', durees: 'Compter une durée', dialogue: 'Les phrases',
   'verbes/images': 'Le sens des verbes', 'kanji/lecture': 'Kanji : les lectures', 'kanji/sens': 'Kanji : le sens', 'kanji/signe': 'Kanji : les reconnaître', 'kanji/ecriture': 'Kanji : les écrire',
   'adjectifs/images': 'Le sens des adjectifs', 'adjectifs/contraires': 'Les contraires', 'adjectifs/formes': 'Conjuguer les adjectifs', 'adjectifs/passe': 'Les adjectifs au passé', 'adjectifs/devenir': '« Devenir » avec un adjectif', 'adjectifs/air': '« Avoir l’air » avec un adjectif', 'compter/choses': 'Choisir le classificateur',
+  'ecoute/sons': 'Reconnaître un son à l’oreille', 'ecoute/mots': 'Reconnaître un mot à l’oreille', 'ecoute/phrases': 'Comprendre une phrase à l’oreille',
   'kana/hiragana': 'Les hiragana', 'kana/katakana': 'Les katakana', 'habits/verbe': 'Quel verbe pour quel vêtement', 'habits/mots': 'Les noms des vêtements', 'habits/etat': 'Mettre ou porter',
 };
 const SOUNDS: Partial<Record<FormId, string>> = { te: 'La forme en て', ta: 'La forme en た', nai: 'La forme en ない', dictionary: 'La forme du dictionnaire' };
@@ -58,6 +59,7 @@ export function notionPage(lib: Library, key: string): { href: string; name: str
     case 'verbes': return { href: '#verbes', name: 'Revoir les verbes' };
     case 'kanji': return { href: '#kanji', name: 'Revoir les fiches' };
     case 'adjectifs': { const adj = { passe: 'katta', devenir: 'naru', air: 'sou' }[a!], page = adj && rule((g) => g.adj === adj); return page ? read(page) : { href: '#adjectifs', name: 'Revoir les adjectifs' }; }
+    case 'ecoute': return a === 'sons' ? { href: '#kana', name: 'Réécouter les kana' } : { href: '#cours', name: 'Réécouter une leçon' };
     case 'dates': case 'durees': return { href: '#calendrier', name: 'Ouvrir le calendrier' };
     case 'heure': return { href: '#heure', name: 'Ouvrir l’horloge' };
     case 'nombres': { const l = lib.lessons.find((x) => x.lesson.numbers); return { href: l ? `#cours/${l.key}` : '#cours', name: 'Revoir la leçon' }; }

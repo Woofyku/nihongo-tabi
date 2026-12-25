@@ -5,6 +5,7 @@ import { toKana } from '../domain/japanese';
 import type { Rating } from '../domain/srs';
 import { button, dayName, h, jp, mixed, heading, toast, type Screen } from './dom';
 import { sceneView } from './scene';
+import { sayButton } from './voice';
 
 const RATINGS: [Rating, string][] = [['again', 'Oublié'], ['hard', 'Difficile'], ['good', 'Bien'], ['easy', 'Facile']];
 
@@ -44,7 +45,7 @@ function question(e: Entry): Node {
   if (e.kind === 'kanji') return jp((e.item as KanjiItem).char, 'huge');
   const v = e.item as VocabItem;
   // Deux homonymes (高い) ont chacun leur carte : la précision dit lequel est demandé.
-  return v.about ? h('div', {}, jp(taught(v), 'huge'), h('p', { class: 'hint' }, mixed(v.about))) : jp(taught(v), 'huge');
+  return h('div', {}, jp(taught(v), 'huge'), v.about ? h('p', { class: 'hint' }, mixed(v.about)) : null, sayButton(taught(v)));
 }
 function answer(e: Entry): Node[] {
   if (e.kind === 'grammar') {

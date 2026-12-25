@@ -43,6 +43,9 @@ export const ACTION_SCENES = [
 /** Un dessin par classificateur : ce qu'il sert à compter. */
 export const COUNTER_SCENES = ['c-kai', 'c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
 /** Pages de Repères vers lesquelles une leçon peut renvoyer. */
+/** Animations à manipuler (src/domain/demos.ts). Après le tiret : le réglage de départ. */
+export const DEMO_IDS = ['distance', 'distance-noun', 'positions', 'aller', 'voyage', 'cadeau', 'cadeau-nihongo', 'duree', 'duree-span', 'machine', 'machine-te', 'machine-nai', 'machine-ta', 'machine-dictionary', 'moment', 'moment-noun', 'comparer', 'comparer-asked', 'devenir', 'air'] as const;
+export type DemoId = (typeof DEMO_IDS)[number];
 export const PAGES = ['formes', 'calendrier', 'fetes', 'habits'] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
 export const SCENES = ['ue', 'shita', 'naka', 'soto', 'mae', 'ushiro', 'yoko', 'migi', 'hidari', 'aida', 'kore', 'sore', 'are', ...ADJ_SCENES, ...ACTION_SCENES, ...COUNTER_SCENES] as const;
@@ -80,6 +83,8 @@ const Grammar = z.strictObject({
   id: Id, title: Short, summary: Long, form: z.enum(FORM_IDS).optional(), examples: list(Example, 20), note: Long.optional(),
   /** Forme d'adjectif que la règle enseigne : elle entre alors dans les exercices. */
   adj: z.enum(ADJ_FORM_IDS).optional(),
+  /** L'animation qui montre la règle. */
+  demo: z.enum(DEMO_IDS).optional(),
 });
 /** Un but de la leçon : ce que l'élève sait dire ensuite. Une phrase modèle, ou quelques lignes à comparer. */
 const Goal = z.strictObject({

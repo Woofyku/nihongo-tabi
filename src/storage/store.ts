@@ -19,7 +19,7 @@ export class AppStore {
     this.library = new Library(packs);
   }
 
-  /** `refresh` : le lot fourni remplace la copie déjà enregistrée (version d'essai). */
+  /** `refresh` : le lot fourni remplace la copie déjà enregistrée (version d'essai, site livré avec ses leçons). */
   static async open(demo: Pack, now: () => Date = () => new Date(), refresh = false): Promise<AppStore> {
     const db = await openDatabase();
     const [raw, rawPacks] = await Promise.all([get(db, 'state', 'save'), getAll(db, 'packs')]);

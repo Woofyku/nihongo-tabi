@@ -1,13 +1,13 @@
 import type { AppStore } from '../storage/store';
-import { emblem, lessonName, type Entry, type LessonRef } from '../domain/library';
+import { emblem, lessonName, toneOf, type Entry, type LessonRef } from '../domain/library';
 import { verbInExamples } from '../domain/verbs';
 import { conjugate } from '../domain/conjugation';
 import type { GoalItem, GrammarItem, LessonData, PAGES, VocabItem } from '../domain/pack';
 import type { Section } from '../domain/progress';
 import { nextSection, readingOf, sectionsOf } from '../domain/reading';
 import { taught } from '../domain/library';
-import { assembled, button, dayName, fold, goTo, h, jp, marked, mixed, rows, segments, twoLines, type Child, type Screen } from './dom';
-import { entryView, example, grammarBody } from './entry';
+import { assembled, button, dayName, fold, goTo, h, jp, marked, mixed, segments, tiles, twoLines, type Child, type Screen } from './dom';
+import { demoStill, entryView, example, grammarBody } from './entry';
 import { kanjiGrid } from './kanji';
 import { sceneView } from './scene';
 import { scaleView } from './scales';
@@ -17,6 +17,8 @@ import { sayAll, sayButton } from './voice';
 const SEE: Record<(typeof PAGES)[number], string> = { formes: 'Les formes et leurs idées', calendrier: 'Le calendrier', fetes: 'Fêtes et culture', habits: 'Les habits en 3D' };
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
+/** Dessins visibles sur une tuile de mots fermée. */
+const STRIP = 4;
 
 const NAMES: Record<Section, string> = { essentiel: 'Essentiel', grammaire: 'Grammaire', mots: 'Mots', kanji: 'Kanji' };
 const TO: Record<Section, string> = { essentiel: 'à l’essentiel', grammaire: 'à la grammaire', mots: 'aux mots', kanji: 'aux kanji' };
@@ -40,14 +42,22 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
   const scales = (l.scales ?? []).map((s) => fold(`nuance-${s.id}`, h('strong', {}, mixed(s.title)), null, () => [scaleView(s)]));
 
   const essential = (): Child[] => [
-    ...(l.goals?.length ? [h('h2', {}, 'Après cette leçon, tu sais'), h('ul', { class: 'card rows goals' }, ...l.goals.map((g) => goalView(g, ref.key))), l.points.length ? h('h2', {}, 'Bon à savoir') : null] : [h('p', {}, mixed(l.summary))]),
+    ...(l.goals?.length ? [h('h2', {}, 'Après cette leçon, tu sais'), h('ul', { class: 'goals' }, ...l.goals.map((g) => goalView(g, ref.key))), l.points.length ? h('h2', {}, 'Bon à savoir') : null] : [h('p', {}, mixed(l.summary))]),
     l.points.length ? h('ul', { class: 'points card' }, ...l.points.map((p) => h('li', {}, mixed(p)))) : null,
-    ...card([l.dialogue?.length ? fold('dialogue', h('strong', {}, 'Dialogue'), null, () => dialogueView(l.dialogue!)) : null,
+    ...grid([l.dialogue?.length ? fold('dialogue', h('strong', {}, 'Dialogue'), null, () => dialogueView(l.dialogue!)) : null,
       // Avec un dialogue, les phrases feraient doublon : elles servent aux exercices.
       l.sentences.length && !l.dialogue?.length ? fold('phrases', h('strong', {}, 'Phrases'), String(l.sentences.length), () => l.sentences.map((s) => example(s.tokens.join(''), s.fr))) : null,
       ...(l.grammar.length ? [] : [...compare, ...scales]), ...(l.see ?? []).map((p) => goTo(`#${p}`, h('strong', {}, SEE[p])))]),
   ];
-  const rules = (): Child[] => card([...l.grammar.map((g) => fold(`regle-${g.id}`, twoLines(g.title), null, () => [built(g), ...grammarBody(g, true)], g.id === rule)), ...compare, ...scales]);
+  /** Une tuile par règle. La première qui montre une animation en porte la scène. */
+  const rules = (): Child[] => {
+    const scenes = new Set<string>();
+    return grid([...l.grammar.map((g) => {
+      const scene = g.demo?.split('-')[0], shown = !!scene && !scenes.has(scene), box = fold(`regle-${g.id}`, shown ? h('span', { class: 'staged' }, demoStill(g.demo!), twoLines(g.title)) : twoLines(g.title), null, () => [built(g), ...grammarBody(g)], g.id === rule);
+      if (shown) { box.classList.add('wide', scenes.size ? 'beside' : 'above'); scenes.add(scene); }
+      return box;
+    }), ...compare, ...scales]);
+  };
   /** Des mots, et de quoi les écouter à la suite. */
   const listed = (list: Entry<VocabItem>[]): HTMLElement[] => { const all = list.map((e) => entryView(e)); return [sayAll('Écouter ces mots', () => list.map((e, i) => ({ el: all[i]!, jp: taught(e.item) }))), ...all]; };
   const words = (): Child[] => {
@@ -55,8 +65,16 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
     const themes = new Map<string, Entry<VocabItem>[]>();
     for (const w of mine(lib.vocab)) { const t = w.item.theme ?? ''; themes.set(t, [...(themes.get(t) ?? []), w]); }
     const plain = themes.get('');
-    return [...card([
-      ...[...themes].filter(([name]) => name).map(([name, list]) => fold(`mots-${name}`, h('strong', {}, mixed(name)), String(list.length), () => listed(list))),
+    /** Un thème : ses premiers mots, ou ses premiers dessins quand il en a assez pour remplir la ligne. */
+    const themed = ([name, list]: [string, Entry<VocabItem>[]]): HTMLElement => {
+      const seen = list.filter((e) => e.item.scene).slice(0, STRIP), full = seen.length === STRIP;
+      const box = fold(`mots-${name}`, h('span', { class: 'themed' }, h('strong', {}, mixed(name)), full ? h('span', { class: 'strip', 'aria-hidden': 'true' }, ...seen.map((e) => h('span', {}, sceneView(e.item.scene!), jp(taught(e.item)))))
+        : h('span', { class: 'first', 'aria-hidden': 'true' }, ...list.slice(0, 2).map((e) => jp(taught(e.item))))), String(list.length), () => listed(list));
+      if (full) box.classList.add('wide');
+      return box;
+    };
+    return [...grid([
+      ...[...themes].filter(([name]) => name).map(themed),
       counters.length ? fold('classificateurs', h('strong', {}, 'Classificateurs'), String(counters.length), () => counters.map((e) => entryView(e))) : null,
       drawn.length ? fold('images', h('strong', {}, 'En images'), null, () => [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', {}, sceneView(v.scene!), h('figcaption', {}, jp(v.phrase ?? taught(v)), h('small', {}, v.fr)))))]) : null,
       adjectives.length ? goTo(`#adjectifs/${ref.key}`, h('strong', {}, 'Les adjectifs en dessins'), String(adjectives.length)) : null,
@@ -72,6 +90,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
   let sealing = false;
   const body = h('div', { class: 'section lesson-body' }), foot = h('div', { class: 'section lesson-foot', 'aria-live': 'polite' });
   const seal = h('span', { class: 'seal' }), marks = new Map(all.map((s) => [s, h('span', { class: 'seen' })]));
+  // Les intercalaires du cahier : ils restent en haut quand la page défile.
   const tabs = segments('Partie de la leçon', all.map((s) => NAMES[s]), NAMES[first], (n) => { show(all.find((s) => NAMES[s] === n)!); page.scrollTop = 0; }, (n) => marks.get(all.find((s) => NAMES[s] === n)!));
   const go = (s: Section): void => { (tabs.children[all.indexOf(s)] as HTMLElement).click(); };
   const practice = (cls: string): Child => (l.vocab.length > 3 || l.sentences.length || l.quiz?.length ? h('a', { class: cls, href: `#exercices/${ref.key}` }, 'S’exercer sur cette leçon') : null);
@@ -96,11 +115,12 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
     body.replaceChildren(...parts[s]().filter((x): x is Node | string => !!x));
     refresh();
   };
+  tabs.classList.add('dividers');
   const page = h('main', { class: 'page' },
-    h('header', { class: 'lesson-head' }, h('span', { class: 'sealed' }, jp(emblem(l), `emblem tint-${lib.lessons.indexOf(ref) % 4}`), seal), h('div', {}, h('small', {}, lessonName(l)), h('h1', {}, mixed(l.title)))),
+    h('header', { class: 'lesson-head' }, h('div', {}, h('small', {}, lessonName(l)), h('h1', {}, mixed(l.title))), h('span', { class: 'sealed' }, jp(emblem(l), 'emblem'), seal)),
     all.length > 1 ? tabs : null, body, foot);
   show(first);
-  return { el: page, focus: l.grammar.some((g) => g.id === rule) ? body.querySelector<HTMLElement>(`[data-fold="regle-${rule}"]`) : null };
+  return { el: page, tone: toneOf(lib, ref), focus: l.grammar.some((g) => g.id === rule) ? body.querySelector<HTMLElement>(`[data-fold="regle-${rule}"]`) : null };
 }
 
 /** Un but : ce que l'on sait dire, la phrase modèle avec le mot important surligné, sa traduction. */
@@ -111,7 +131,7 @@ function goalView(g: GoalItem, key: string): HTMLElement {
   return h('li', {}, g.rule ? h('a', { href: `#cours/${key}/grammaire/${g.rule}` }, ...inside) : h('div', {}, ...inside));
 }
 
-const card = (items: Child[]): HTMLElement[] => (items.some(Boolean) ? [rows(...items)] : []);
+const grid = (items: Child[]): HTMLElement[] => (items.some(Boolean) ? [tiles(...items)] : []);
 
 function dialogueView(lines: Line[]): Node[] {
   const who = [...new Set(lines.map((l) => l.who))];

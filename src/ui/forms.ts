@@ -1,12 +1,15 @@
 import type { AppStore } from '../storage/store';
-import type { GrammarItem } from '../domain/pack';
+import type { DemoId, GrammarItem } from '../domain/pack';
 import { lessonName, seenForms, type Entry } from '../domain/library';
 import { SHEETS, type Moment, type Sense, type Sheet } from '../domain/senses';
 import { fold, h, heading, jp, marked, mixed, svg, type Child, type Screen, type Shape } from './dom';
+import { demoPlace, demoStill } from './entry';
 import { soundTable, verbEntries } from './sounds';
 
-/** L'ordre du cours : chaque forme s'appuie sur la précédente. */
-const ORDER = ['masu', 'te', 'te-imasu', 'nai', 'dictionnaire', 'ta', 'nom'];
+/** て います d'abord, avec son dessin : la même forme sert à trois idées. Puis l'ordre du cours. */
+const ORDER = ['te-imasu', 'masu', 'te', 'nai', 'dictionnaire', 'ta', 'nom'];
+/** L'animation qui montre l'idée d'une forme. */
+const SHOWS: Record<string, DemoId> = { 'te-imasu': 'moment', nom: 'moment-noun' };
 const sheets = ORDER.map((id) => SHEETS.find((s) => s.id === id)!);
 
 /** Le temps, de gauche à droite, avec « maintenant » au milieu. L'action est en couleur. */
@@ -33,15 +36,15 @@ export function formsScreen(store: AppStore): Screen {
   if (sheet) return { el: sheetView(store, sheet, part === 'construire') };
   const seen = seenForms(store.library);
   return { el: h('main', { class: 'page' }, heading('Formes'), h('p', { class: 'hint' }, 'Un verbe change de forme selon ce que l’on veut dire.'),
-    h('ul', { class: 'card rows refs signed' }, ...sheets.map((s) => h('li', {}, h('a', { href: `#formes/${s.id}` }, h('span', { class: 'bit long tint-0', 'aria-hidden': 'true' }, jp(s.sign)),
-      h('span', {}, h('strong', {}, mixed(s.title)), ' ', h('small', {}, s.about), (s.rule ? seen.includes(s.rule) : s.senses.some((x) => seen.includes(x.form))) || s.id === 'masu' ? null : h('small', { class: 'soon' }, 'Pas encore vue en cours')))))) ) };
+    h('ul', { class: 'tiles signed' }, ...sheets.map((s, i) => h('li', { class: i ? '' : 'wide' }, h('a', { href: `#formes/${s.id}` }, i ? null : demoStill(SHOWS[s.id]!), h('span', { class: 'sign-of', 'aria-hidden': 'true' }, jp(s.sign)),
+      h('span', {}, h('strong', { class: 'sr' }, mixed(s.title)), ' ', h('small', {}, s.about), (s.rule ? seen.includes(s.rule) : s.senses.some((x) => seen.includes(x.form))) || s.id === 'masu' ? null : h('small', { class: 'soon' }, 'Pas encore vue en cours')))))) ) };
 }
 
 function sheetView(store: AppStore, s: Sheet, build: boolean): HTMLElement {
   const verbs = verbEntries(store.library), table = s.table && verbs.length;
   const tab = (name: string, href: string, on: boolean): HTMLElement => h('a', { href, ...(on ? { 'aria-current': 'true' } : {}) }, h('span', {}, name));
   const views = table ? h('div', { class: 'segments', role: 'group', 'aria-label': 'Vue' }, tab('Ses idées', `#formes/${s.id}`, !build), tab('La construire', `#formes/${s.id}/construire`, build)) : null;
-  if (table && build) return h('main', { class: 'page' }, heading(mixed(s.title)), views, ...soundTable(verbs, s.table!));
+  if (table && build) return h('main', { class: 'page' }, heading(mixed(s.title)), views, h('section', { class: 'card' }, ...demoPlace(store.library, `machine-${s.table!}`)), ...soundTable(verbs, s.table!));
   const idea = (x: Sense, i: number): Child => {
     const rule = ruleOf(store, s, x), [first, ...rest] = x.examples;
     return fold(x.id, h('span', { class: 'idea' }, h('span', { class: 'idea-head' }, h('strong', {}, h('i', { class: 'nth' }, String(i + 1)), x.name), x.moment ? h('span', { role: 'img', 'aria-label': TIME[x.moment] }, timeline(x.moment)) : null), marked(first!.jp, first!.key), h('span', { class: 'fr' }, first!.fr)), null, () => [
@@ -52,5 +55,6 @@ function sheetView(store: AppStore, s: Sheet, build: boolean): HTMLElement {
   return h('main', { class: 'page' }, heading(mixed(s.title)), views, h('p', {}, mixed(s.intro)),
     h('section', { class: 'card rows ideas' }, ...s.senses.map(idea)),
     s.senses.some((x) => x.moment) ? h('p', { class: 'hint legend' }, svg('moment', '0 0 14 40', [['path', { d: 'M7 8V32', class: 'today' }]]), 'Le trait vertical, c’est maintenant.') : null,
+    SHOWS[s.id] ? h('section', { class: 'card' }, ...demoPlace(store.library, SHOWS[s.id]!)) : null,
     h('a', { class: 'btn primary', href: `#exercices/notion/sens/${s.id}` }, 'Reconnaître les idées'));
 }

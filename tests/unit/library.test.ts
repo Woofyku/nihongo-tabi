@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Library, emblem } from '../../src/domain/library';
+import { Library, emblem, inCourse, shortTitle, toneOf } from '../../src/domain/library';
 import { toRomaji } from '../../src/domain/romaji';
 import { demoPack } from '../helpers';
 
@@ -37,5 +37,27 @@ describe('emblème d’une leçon', () => {
     expect(emblem({ ...none, kanji: [] })).toBe('行');
     expect(emblem({ ...none, kanji: [], vocab: [{ id: 'pan', jp: 'パン', fr: 'pain' }] })).toBe('パ');
     expect(emblem({ ...none, kanji: [], vocab: [] })).toBe('本');
+  });
+});
+
+describe('accueil : une tuile par leçon', () => {
+  const pack = demoPack(), one = pack.lessons[0]!;
+  pack.lessons = [...Array.from({ length: 18 }, (_, i) => ({ ...one, id: `n${i + 1}`, order: i + 1 })), { ...one, id: 'signes', order: 11, label: 'Kanji' }];
+  const lib = new Library([pack]), tone = (id: string) => toneOf(lib, lib.lesson(`demo/${id}`)!);
+  it('garde l’ordre du cours, et met les chapitres à part à la fin', () => {
+    const ids = inCourse(lib).map((l) => l.lesson.id);
+    expect(ids.slice(9, 13)).toEqual(['n10', 'n11', 'n12', 'n13']);
+    expect(ids.at(-1)).toBe('signes');
+    expect(ids).toHaveLength(19);
+  });
+  it('donne une couleur par groupe de quatre, et du gris à un chapitre à part', () => {
+    expect(['n1', 'n4', 'n5', 'n8', 'n9', 'n12', 'n13', 'n16'].map(tone)).toEqual([0, 0, 3, 3, 1, 1, 2, 2]);
+    expect(tone('n17')).toBe(0); // la cinquième rangée reprend la première couleur
+    expect(tone('signes')).toBe(4);
+  });
+  it('prend le nom court du fichier, sinon le début du titre', () => {
+    expect(shortTitle({ ...one, short: 'La gare' })).toBe('La gare');
+    expect(shortTitle({ ...one, short: undefined, title: 'Devenir, savoir faire' })).toBe('Devenir');
+    expect(shortTitle({ ...one, short: undefined, title: 'Aller' })).toBe('Aller');
   });
 });

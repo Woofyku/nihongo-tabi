@@ -11,7 +11,7 @@ test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés
   const names = readdirSync(dir), later = names.filter((f) => /^(viewer|dresser|stage|drawings|actions|tallies|brush|workshop|guides|feasts|pad|senses|demos|calendar)-/.test(f));
   const first = weigh(names.filter((f) => !later.includes(f))), all = weigh(names);
   console.log(`démarrage ${first.toFixed(0)} Ko, total ${all.toFixed(0)} Ko`);
-  expect(later).toHaveLength(14); expect(first).toBeLessThan(95); expect(all).toBeLessThan(215);
+  expect(later).toHaveLength(15); expect(first).toBeLessThan(95); expect(all).toBeLessThan(215);
 });
 
 test('premier démarrage en 4G, processeur ralenti 4 fois : utilisable en moins de 2 s', async ({ page, context }) => {

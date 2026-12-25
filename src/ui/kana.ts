@@ -58,7 +58,7 @@ function signPage(store: AppStore, sign: string): HTMLElement {
   // Toucher un signe dans le tableau suffit pour l'entendre.
   if (maySpeak()) say(speakableSign(sign));
   return h('main', { class: 'page' },
-    h('header', { class: 'lesson-head' }, jp(sign, `emblem tint-3${sign.length > 1 ? ' two' : ''}`), h('div', {}, h('h1', { class: 'sr' }, `Le signe ${sign}`), h('p', {}, set === 'hiragana' ? 'En katakana : ' : 'En hiragana : ', jp(otherScript(sign))), note ? h('p', { class: 'hint' }, mixed(note)) : null), sayButton(sign, { text: speakableSign(sign) })),
+    h('header', { class: 'lesson-head' }, h('div', {}, h('h1', { class: 'sr' }, `Le signe ${sign}`), h('p', {}, set === 'hiragana' ? 'En katakana : ' : 'En hiragana : ', jp(otherScript(sign))), note ? h('p', { class: 'hint' }, mixed(note)) : null), sayButton(sign, { text: speakableSign(sign) }), jp(sign, `emblem${sign.length > 1 ? ' two' : ''}`)),
     strokes ? part('Écriture', ...writing(strokes, () => undefined)) : part('S’écrit avec', tiles([...sign].map(big))),
     near.length ? part('À ne pas confondre', tiles(near)) : null,
     words.length ? part('Dans tes mots', ...words.map(([, w]) => example(taught(w), w.fr))) : null,

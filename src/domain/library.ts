@@ -22,6 +22,15 @@ export const emblem = (l: LessonData): string =>
 /** « Leçon 11 », le nom d'un chapitre à part, ou rien. */
 export const lessonName = (l: LessonData): string => l.label ?? (l.order ? `Leçon ${l.order}` : '');
 
+/** Quelques lettres pour une petite tuile. */
+export const shortTitle = (l: LessonData): string => l.short ?? l.title.split(/\s*[,:]/)[0]!;
+/** Les leçons dans l'ordre du cours, puis les chapitres à part. */
+export const inCourse = (lib: Library): LessonRef[] => [...lib.lessons.filter((l) => !l.lesson.label), ...lib.lessons.filter((l) => l.lesson.label)];
+/** Bleu, pêche, lilas, vert, gris : les couleurs du site, par numéro. */
+export type Tone = 0 | 1 | 2 | 3 | 4;
+/** La couleur d'une leçon : une par groupe de quatre. Un chapitre à part reste gris. */
+export const toneOf = (lib: Library, ref: LessonRef): Tone => (ref.lesson.label ? 4 : ([0, 3, 1, 2] as const)[Math.floor(inCourse(lib).indexOf(ref) / 4) % 4]!);
+
 /** Le mot tel que le cours l'enseigne : いきます pour un verbe appris en ます, しずか [な] pour un adjectif en な. */
 export const taught = (v: VocabItem): string => (v.adj === 'na' ? `${v.jp} [な]` : v.polite && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : v.jp);
 

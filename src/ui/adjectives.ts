@@ -2,10 +2,13 @@ import type { AppStore } from '../storage/store';
 import { ADJ_FORMS, adjForms, adjective, type AdjForm } from '../domain/adjectives';
 import { taught, type Entry } from '../domain/library';
 import type { VocabItem } from '../domain/pack';
-import { assembled, button, fold, h, heading, jp, mixed, segments, type Child, type Screen } from './dom';
+import { assembled, button, fold, h, heading, jp, mixed, segments, tiles, type Child, type Screen } from './dom';
+import { demoPlace, demoStill } from './entry';
 import { sceneView } from './scene';
 
 type Adj = Entry<VocabItem>;
+/** Ce que l'on fait avec un adjectif, montré par une animation. */
+const SHOWS = [['comparer', 'Comparer'], ['devenir', 'Devenir'], ['air', 'Avoir l’air']] as const;
 const link = (e: Adj): string => `#adjectifs/${e.key.slice('vocab:'.length)}`;
 const french = (v: VocabItem): Child => h('small', {}, v.fr);
 
@@ -44,10 +47,14 @@ function gallery(store: AppStore, path: string): HTMLElement {
     const duos = (list: Adj[][]): HTMLElement => h('ul', { class: 'duos' }, ...list.map((both) => h('li', { class: `duo ${both.length === 1 ? 'solo' : ''}`.trim() }, ...both.map(face))));
     // Les thèmes fournis d'abord, le premier ouvert ; ceux d'une seule leçon le sont tous.
     const big = (list: Adj[][]): number => Number(list.length > 2);
-    body.replaceChildren(...[...themes].sort((a, b) => big(b[1]) - big(a[1])).map(([name, list], i) => h('section', { class: 'card rows group' }, fold(`${filters[active]!.name}-${name}`, h('strong', {}, mixed(name || 'Adjectifs')), String(list.flat().length), () => [duos(list)], !i || (!!scope && !active)))));
+    // Fermé, un thème montre ses deux premiers dessins.
+    const cover = (name: string, list: Adj[][]): HTMLElement => h('span', { class: 'themed' }, h('strong', {}, mixed(name || 'Adjectifs')), h('span', { class: 'strip duet', 'aria-hidden': 'true' }, ...list.flat().filter((e) => e.item.scene).slice(0, 2).map((e) => sceneView(e.item.scene!))));
+    body.replaceChildren(tiles(...[...themes].sort((a, b) => big(b[1]) - big(a[1])).map(([name, list], i) => fold(`${filters[active]!.name}-${name}`, cover(name, list), String(list.flat().length), () => [duos(list)], !i || (!!scope && !active)))));
   }
   draw();
-  return h('main', { class: 'page' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), segments('Filtrer', filters.map((f) => f.name), filters[0]!.name, (n) => { active = filters.findIndex((f) => f.name === n); draw(); }), body, h('a', { class: 'btn primary', href: '#exercices/theme/adjectifs' }, 'S’exercer'));
+  return h('main', { class: 'page' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), segments('Filtrer', filters.map((f) => f.name), filters[0]!.name, (n) => { active = filters.findIndex((f) => f.name === n); draw(); }), body,
+    h('h2', {}, 'Dans une phrase'), h('div', { class: 'three' }, tiles(...SHOWS.map(([id, name]) => fold(`montre-${id}`, h('span', { class: 'staged' }, demoStill(id), h('strong', {}, name)), null, () => demoPlace(lib, id))))),
+    h('a', { class: 'btn primary', href: '#exercices/theme/adjectifs' }, 'S’exercer'));
 }
 
 function sheet(store: AppStore, e: Adj): HTMLElement {

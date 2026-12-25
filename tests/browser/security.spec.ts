@@ -13,7 +13,7 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
   await expect(page.locator('.packs')).toContainText('<img');
   await tab(page, 'Cours');
   await expect(page.locator('main')).toContainText('<img');
-  await page.locator('a[href="#cours/evil/gare"]').click();
+  await page.locator('.lessons a[href="#cours/evil/gare"]').click();
   await expect(page.locator('main')).toContainText('onerror');
   for (const name of ['Grammaire', 'Mots']) {
     await part(page, name);

@@ -109,3 +109,13 @@ export const dureesRaw = (): any => {
       rule('devant', 'Verbe + nom', '読[よ]む 本[ほん]です。', 'C’est un livre à lire.', { form: 'teiru' }), rule('conseil', '〜た ほうが いいです', '休[やす]んだ ほうが いいです。', 'Il vaut mieux se reposer.', { form: 'tahouga' })] });
   return p;
 };
+
+/** Une leçon dont chaque règle montre une animation. */
+export const scenesRaw = (): any => {
+  const p = bareRaw(); p.id = 'scenes'; p.title = 'Lot animé';
+  const [l] = p.lessons, [g] = l.grammar;
+  l.id = 'un'; l.order = 1; l.title = 'Des règles en images'; l.short = 'En images';
+  l.grammar = ['positions', 'distance', 'aller', 'voyage', 'cadeau', 'duree', 'machine-nai', 'moment', 'comparer', 'devenir', 'air'].map((demo, i) => ({ ...g, id: `r${i}`, title: `〜て : règle ${i + 1}`, demo }));
+  l.quiz = [];
+  return p;
+};

@@ -10,7 +10,7 @@ import { homeScreen } from './ui/home';
 import { kanjiScreen } from './ui/kanji';
 import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
-import { grammarScreen, referenceScreen } from './ui/reference';
+import { dress, grammarScreen, referenceScreen } from './ui/reference';
 import { settingsScreen } from './ui/settings';
 import { hush, setPace, watchVoice } from './ui/voice';
 
@@ -21,13 +21,13 @@ type Make = (store: AppStore, sync: () => void) => Screen;
 let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
-const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'animations'];
+const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
   cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', settingsScreen],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', kanjiScreen],
-  kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], animations: ['reperes', 'Animations', (store) => guides!.demosScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', () => guides!.clockScreen()], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
+  kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', (store) => guides!.clockScreen(store)], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
   calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
 };
 
@@ -51,11 +51,13 @@ async function start(): Promise<void> {
     const late = !PREVIEW && needsBackup(store.save, store.now()) && location.hash !== '#reglages';
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
+  /** Une fiche ouverte depuis la page de sa rubrique : un kanji, un adjectif, une forme… */
+  const isSheet = (id: string, depth: number): boolean => depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1, kana: 1 } as Record<string, number>)[id] ?? 9);
   /** Un seul lien de retour, toujours au même endroit, qui dit où il mène. */
   function backTo(id: string, depth: number): Screen['back'] | null {
     const lesson = store.library.lesson(origin.split('/').slice(1, 3).join('/'));
     if (SCREENS[id]![0] === 'reperes' && lesson) return [origin, lessonName(lesson.lesson) || mixed(lesson.lesson.title)];
-    if (depth > (({ adjectifs: 3, kanji: 3, compter: 3, formes: 1, fetes: 1, kana: 1, animations: 1 } as Record<string, number>)[id] ?? 9)) return [`#${id}`, SCREENS[id]![1]];
+    if (isSheet(id, depth)) return [`#${id}`, SCREENS[id]![1]];
     const tab = TABS.find(([t]) => t === (SCREENS[id]![0] || 'cours'))!;
     return id === tab[0] && !(id === 'cours' && depth > 1) ? null : [`#${tab[0]}`, tab[1]];
   }
@@ -76,6 +78,9 @@ async function start(): Promise<void> {
     if (SCREENS[id]![0] !== 'reperes' || root) origin = ''; else if (/^#cours\/./.test(old)) origin = old;
     if (root) { forget(hash); for (const k of [...reading.keys()]) if (k !== hash) reading.delete(k); }
     const screen: Screen = lesson ? lessonScreen(store, lesson, path[3] ?? '', path[4]) : SCREENS[id]![2](store, sync);
+    if (SCREENS[id]![0] === 'reperes' && !root) dress(store, id, screen, !isSheet(id, path.length));
+    // La couleur du lieu gagne la barre du haut, jusqu'à celle du téléphone.
+    app.className = screen.tone === undefined ? '' : `toned tone-${screen.tone}`;
     if (e) hush();
     view.replaceChildren(screen.el);
     if (screen.focus) screen.focus.scrollIntoView(); else screen.el.scrollTop = reading.get(hash) ?? 0;
@@ -84,6 +89,7 @@ async function start(): Promise<void> {
     place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, h('img', { src: logo, alt: '' }), 'Hiori'));
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (SCREENS[id]![0] || id)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = `${SCREENS[id]![1]} · Hiori`;
+    document.querySelector('meta[name=theme-color]')!.setAttribute('content', getComputedStyle(top).backgroundColor);
     sync();
   }
   // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.

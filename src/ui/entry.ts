@@ -1,9 +1,9 @@
-import { taught, type Entry } from '../domain/library';
+import { lessonName, taught, type Entry, type Library } from '../domain/library';
 import { FORMS, isException, type FormId } from '../domain/conjugation';
 import type { CounterItem, DemoId, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana } from '../domain/japanese';
 import { adjective } from '../domain/adjectives';
-import { h, jp, mixed, remember, twoLines } from './dom';
+import { h, jp, mixed, remember, twoLines, type Child } from './dom';
 import { sceneView } from './scene';
 import { sayButton } from './voice';
 
@@ -14,15 +14,26 @@ const SHEETS: Record<string, [id: string, sign: string]> = { te: ['te', 'て'], 
 const formLink = (f: FormId): Node => { const [id, sign] = f === 'teimasu' ? ['te-imasu', 'て います'] : f === 'teiru' ? ['nom', 'un verbe devant un nom'] : SHEETS[FORMS[f].base]!; return h('p', {}, h('a', { class: 'link', href: `#formes/${id}` }, mixed(`Toutes les idées de ${sign}`))); };
 
 /** L'animation de la règle se charge quand on ouvre la règle ; sa place est réservée d'avance. */
-function demoSlot(id: DemoId): HTMLElement {
+export function demoSlot(id: DemoId): HTMLElement {
   const slot = h('div', { class: 'demo-slot' });
   void import('./demos').then((m) => slot.replaceChildren(m.demoView(id)), () => { slot.hidden = true; });
   return slot;
 }
+/** Une animation placée dans un repère : elle s'y joue, et renvoie à la règle du cours quand il y en a une. */
+export function demoPlace(lib: Library, id: DemoId): Child[] {
+  const rule = lib.grammar.find((g) => g.item.demo?.split('-')[0] === id.split('-')[0]), name = rule && lessonName(rule.lesson.lesson);
+  return [demoSlot(id), rule ? h('a', { class: 'link', href: `#cours/${rule.lesson.key}/grammaire/${rule.item.id}` }, name ? `Relire la règle, ${name.toLowerCase()}` : 'Relire la règle') : null];
+}
+/** La scène d'une animation, immobile : elle annonce ce que la tuile contient. */
+export function demoStill(id: DemoId): HTMLElement {
+  const slot = h('span', { class: 'still', 'aria-hidden': 'true' });
+  void import('./demos').then((m) => slot.replaceChildren(m.demoScene(id)), () => { slot.hidden = true; });
+  return slot;
+}
 
-/** `live` : la règle est ouverte pour elle-même, l'animation s'y joue. Ailleurs, un lien y mène. */
-export const grammarBody = (g: GrammarItem, live = false): Node[] => [
-  h('p', {}, mixed(g.summary)), ...(g.demo ? [live ? demoSlot(g.demo) : h('p', {}, h('a', { class: 'link', href: `#animations/${g.demo.split('-')[0]}` }, 'Voir l’animation'))] : []), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []), ...(g.adj ? [h('p', {}, h('a', { class: 'link', href: '#adjectifs' }, 'Essayer sur tes adjectifs'))] : []),
+/** L'animation se joue dans la règle ouverte pour elle-même. Ailleurs, `href` y mène. */
+export const grammarBody = (g: GrammarItem, href = ''): Node[] => [
+  h('p', {}, mixed(g.summary)), ...(g.demo ? [href ? h('p', {}, h('a', { class: 'link', href }, 'Voir l’animation')) : demoSlot(g.demo)] : []), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []), ...(g.adj ? [h('p', {}, h('a', { class: 'link', href: '#adjectifs' }, 'Essayer sur tes adjectifs'))] : []),
 ];
 /** « た.べる » s'affiche た(べる), comme sur les feuilles du cours. */
 export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };
@@ -38,7 +49,7 @@ export function entryView(e: Entry, origin = false): HTMLElement {
   const scene = e.kind === 'vocab' ? (e.item as VocabItem).scene : undefined, picture = h('div');
   const more = (href: string, text: string): HTMLElement => h('p', {}, h('a', { class: 'link', href }, text));
   const path = e.key.slice(e.kind.length + 1);
-  if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g)); }
+  if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g, `#cours/${e.lesson.key}/grammaire/${g.id}`)); }
   if (e.kind === 'kanji') {
     const k = e.item as KanjiItem;
     return box('kanji', h('span', { class: 'sign' }, jp(k.char, 'big')), k.fr, h('p', { class: 'readings' }, jp([...k.on, ...k.kun].map(reading).join('、'))),

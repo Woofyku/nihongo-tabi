@@ -1,8 +1,9 @@
 import type { AppStore } from '../storage/store';
-import { lessonName, type Entry } from '../domain/library';
+import type { Entry } from '../domain/library';
 import type { KanjiItem } from '../domain/pack';
 import { splitReading } from '../domain/kanji';
-import { button, fold, h, heading, jp, mixed, segments, svg, toast, type Child, type Screen, type Shape } from './dom';
+import { button, h, heading, jp, mixed, segments, svg, toast, type Child, type Screen, type Shape } from './dom';
+import { lessonFold } from './reference';
 import { sayButton } from './voice';
 
 type Sign = Entry<KanjiItem>;
@@ -16,10 +17,9 @@ export function kanjiScreen(store: AppStore): Screen {
   const all = groups.flatMap((g) => g.list);
   const at = all.findIndex((e) => link(e) === location.hash);
   if (at >= 0) return { el: sheet(store, all[at]!, all[at - 1], all[at + 1]) };
-  return { el: h('main', { class: 'page' }, heading('Kanji', h('span', { class: 'count' }, String(all.length))), ...(all.length ? groups.map(({ lesson, list }, i) => h('section', { class: 'card rows group' },
-    fold(lesson.key, h('span', { class: 'two-lines' }, h('small', {}, lessonName(lesson.lesson)), h('strong', {}, mixed(lesson.lesson.title))), String(list.length),
-      () => [lesson.lesson.sheets ? h('a', { class: 'link', href: `#cours/${lesson.key}` }, 'Lire l’introduction') : null, kanjiGrid(list)], !i)))
-    : [h('p', { class: 'hint' }, 'Tes kanji apparaîtront ici dès qu’une leçon en contiendra.')])) };
+  return { el: h('main', { class: 'page' }, heading('Kanji', h('span', { class: 'count' }, String(all.length))), h('div', { class: 'all-lessons' },
+    ...(all.length ? groups.map(({ lesson, list }, i) => lessonFold(store, lesson, String(list.length), () => [lesson.lesson.sheets ? h('a', { class: 'link', href: `#cours/${lesson.key}` }, 'Lire l’introduction') : null, kanjiGrid(list)], !i))
+      : [h('p', { class: 'hint' }, 'Tes kanji apparaîtront ici dès qu’une leçon en contiendra.')]))) };
 }
 
 /** Les trois rubriques de la feuille : lectures, mots, écriture, avec une case pour s'entraîner. */
@@ -30,7 +30,7 @@ function sheet(store: AppStore, e: Sign, before?: Sign, after?: Sign): HTMLEleme
   const part = (title: string, ...content: Child[]): HTMLElement => h('section', { class: 'card' }, h('h2', {}, title), ...content);
   const step = (x: Sign | undefined, name: string): HTMLElement => (x ? h('a', { class: 'btn', href: link(x), 'aria-label': `${name} : ${x.item.fr}` }, h('span', {}, name === 'Précédent' ? '‹ ' : null, jp(x.item.char), name === 'Suivant' ? ' ›' : null)) : h('span'));
   return h('main', { class: 'page' },
-    h('header', { class: 'lesson-head' }, jp(k.char, 'emblem tint-0'), h('div', {}, h('h1', {}, k.fr), k.note ? h('p', { class: 'hint' }, mixed(k.note)) : null)),
+    h('header', { class: 'lesson-head' }, h('div', {}, h('h1', {}, k.fr), k.note ? h('p', { class: 'hint' }, mixed(k.note)) : null), jp(k.char, 'emblem')),
     k.on.length + k.kun.length ? part('Lectures', read('ON', 'on', 'chinoise', k.on), read('KUN', 'kun', 'japonaise', k.kun)) : null,
     k.words?.length ? part('Mots', h('ul', { class: 'words' }, ...k.words.map((w) => h('li', {}, jp(w.jp), h('span', { class: 'hint' }, w.fr), sayButton(w.jp))))) : null,
     k.strokes?.length ? part('Écriture', ...writing(k.strokes, (ok) => { void store.answer('kanji/ecriture', ok, e.key); })) : null,

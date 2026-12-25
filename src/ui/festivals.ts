@@ -2,7 +2,7 @@ import type { AppStore } from '../storage/store';
 import { MONTHS_FR, dayJp, monthJp } from '../domain/calendar';
 import { FESTIVALS, HOLIDAYS, MANNERS, holidayDay, nextFestival, type Festival } from '../domain/culture';
 import { feast } from './feasts';
-import { fold, goTo, h, heading, jp, mixed, rows, svg, type Screen } from './dom';
+import { fold, goTo, h, heading, jp, mixed, named, svg, tiles, type Screen } from './dom';
 
 const picture = (f: Festival): HTMLElement => h('div', { class: 'scene feast', role: 'img', 'aria-label': `Dessin : ${f.fr}` }, svg('', '0 0 160 104', feast(f.id)));
 const words = (list: [string, string][]): HTMLElement => h('ul', { class: 'words' }, ...list.map(([word, fr]) => h('li', {}, jp(word), h('span', { class: 'hint' }, fr))));
@@ -18,13 +18,13 @@ export function festivalsScreen(store: AppStore): Screen {
     h('h2', {}, 'Les fêtes de l’année'),
     h('ul', { class: 'counters feasts' }, ...FESTIVALS.map((f) => h('li', {}, h('a', { href: `#fetes/${f.id}` }, picture(f), jp(f.jp), h('small', {}, f.when))))),
     h('h2', {}, 'Tous les jours'),
-    rows(...MANNERS.map((m) => fold(m.id, h('strong', {}, m.name), null, () => [h('p', {}, mixed(m.text)), words(m.words)]))),
+    tiles(...MANNERS.map((m) => fold(m.id, named(m.name, m.words[0]![0]), null, () => [h('p', {}, mixed(m.text)), words(m.words)]))),
     h('h2', {}, 'Jours fériés'),
-    rows(fold('feries', h('strong', {}, `Les ${HOLIDAYS.length} jours fériés, en ${year}`), null, () => [
+    tiles(fold('feries', named(`Les ${HOLIDAYS.length} jours fériés, en ${year}`, '祝日[しゅくじつ]'), null, () => [
       h('ul', { class: 'words holidays' }, ...HOLIDAYS.map((x) => { const d = holidayDay(x, year); return h('li', {}, h('span', { class: 'two-lines' }, jp(x.jp), h('small', {}, x.fr)), h('span', { class: 'hint' }, `${d === 1 ? '1er' : d} ${MONTHS_FR[x.month - 1]!}`)); })),
       h('p', { class: 'note' }, mixed('Un férié qui tombe un dimanche est rendu le lendemain : c’est 振替休日[ふりかえきゅうじつ].'))]),
-    fold('semaine-or', h('strong', {}, 'La semaine d’or'), null, () => [h('p', {}, mixed('ゴールデンウィーク : du 29 avril au 5 mai, quatre jours fériés se suivent presque. Tout le pays voyage, les trains et les hôtels sont pleins.'))]),
-    goTo('#calendrier', h('strong', {}, 'Ouvrir le calendrier')))) };
+    fold('semaine-or', named('La semaine d’or', '連休[れんきゅう]'), null, () => [h('p', {}, mixed('ゴールデンウィーク : du 29 avril au 5 mai, quatre jours fériés se suivent presque. Tout le pays voyage, les trains et les hôtels sont pleins.'))]),
+    goTo('#calendrier', named('Ouvrir le calendrier', '〜月[がつ]〜日[にち]')))) };
 }
 
 function sheet(at: number): HTMLElement {

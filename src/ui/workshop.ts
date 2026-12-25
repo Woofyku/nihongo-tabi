@@ -1,3 +1,4 @@
+import './guides.css';
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS } from '../domain/conjugation';
 import { notionPage, notions } from '../domain/gaps';

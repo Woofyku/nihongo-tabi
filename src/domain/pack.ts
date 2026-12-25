@@ -130,6 +130,8 @@ const Table = z.strictObject({
 });
 const Lesson = z.strictObject({
   id: Id, order: z.int().min(0).max(9999), title: Short, summary: Long,
+  /** Nom court, sur la tuile de l'accueil : « Devenir ». Sinon, le début du titre. */
+  short: text(16).optional(),
   /** Remplace « Leçon 11 » pour un chapitre à part : « Kanji ». */
   label: text(20).optional(),
   /** Kanji étudiés ici, dans l'ordre du cours, même s'ils sont rangés dans une autre leçon du lot. */

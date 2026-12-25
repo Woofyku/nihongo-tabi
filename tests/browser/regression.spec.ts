@@ -1,6 +1,6 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { countRaw, richRaw } from '../helpers';
+import { countRaw, richRaw, scenesRaw } from '../helpers';
 import { SCREENS, giveVoice, start, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
@@ -74,4 +74,17 @@ test('avec une voix japonaise, seule la page défile : la barre du haut ne sort 
     await page.waitForTimeout(30);
     expect(await page.evaluate(() => { const d = document.documentElement; return [d.scrollHeight - d.clientHeight, d.scrollTop]; }), hash).toEqual([0, 0]);
   }
+});
+
+test('une règle ouverte depuis le résumé ne se cache pas sous les intercalaires', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(scenesRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/scenes/un/grammaire/r7');
+  const title = page.locator('.fold[open] > summary');
+  await expect(title).toBeInViewport();
+  await page.waitForTimeout(300);
+  const [tabs, rule] = await Promise.all(['.dividers', '.fold[open] > summary'].map((s) => page.locator(s).boundingBox()));
+  expect(rule!.y).toBeGreaterThanOrEqual(tabs!.y + tabs!.height);
 });

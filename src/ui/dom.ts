@@ -1,4 +1,5 @@
 import { parseRuby, toSurface } from '../domain/japanese';
+import type { Tone } from '../domain/library';
 
 /** Version d'essai en une page, sans téléchargement ni mode hors ligne. */
 export const PREVIEW = import.meta.env.MODE === 'apercu';
@@ -6,7 +7,7 @@ export const PREVIEW = import.meta.env.MODE === 'apercu';
 export const BUNDLED = PREVIEW || import.meta.env.MODE === 'serveur';
 
 /** `back` : adresse et nom de l'écran précédent, quand ce n'est pas simplement l'onglet. */
-export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** Ce qu'il faut montrer d'abord, au lieu du haut de la page. */ focus?: HTMLElement | null }
+export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** Ce qu'il faut montrer d'abord, au lieu du haut de la page. */ focus?: HTMLElement | null; /** La couleur du lieu : elle teinte le haut de l'écran et tout ce qui suit. */ tone?: Tone }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
@@ -80,7 +81,7 @@ export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElemen
 export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', [['path', { d: ICONS[name] }]]);
 
 /** Titre d'un écran, avec une information à droite si besoin. */
-export const heading = (title: Child, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('h1', {}, title), side);
+export const heading = (title: Child, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('div', {}, h('h1', {}, title)), side);
 
 /** Rubriques ouvertes, pour les retrouver telles quelles en revenant d'une fiche. */
 const opened = new Set<string>();
@@ -106,10 +107,16 @@ export const goTo = (href: string, title: Child, side?: string): HTMLElement => 
 /** Des lignes dans une seule carte. */
 export const rows = (...items: Child[]): HTMLElement => h('div', { class: 'card rows' }, ...items);
 
+/** Des tuiles, deux par ligne. Celle que l'on ouvre prend toute la largeur. */
+export const tiles = (...items: Child[]): HTMLElement => h('div', { class: 'tiles' }, ...items);
+
+/** Le nom d'une tuile fermée, puis un exemple de ce qu'elle contient. */
+export const named = (name: string, bit: string): HTMLElement => h('span', { class: 'themed' }, h('strong', {}, name), h('span', { class: 'first', 'aria-hidden': 'true' }, jp(bit)));
+
 /** « Forme : sens » sur deux lignes, le japonais d'abord. */
 export function twoLines(title: string): HTMLElement {
   const [first, ...rest] = title.split(' : ');
-  return h('span', { class: 'two-lines' }, h('strong', {}, mixed(first!)), rest.length ? h('small', {}, mixed(rest.join(' : '))) : null);
+  return h('span', { class: /^(?:[A-Z] )?[〜ぁ-ヿ一-鿿]/.test(first!) ? 'two-lines ja' : 'two-lines' }, h('strong', {}, mixed(first!)), rest.length ? h('small', {}, mixed(rest.join(' : '))) : null);
 }
 
 /** Choix exclusif entre quelques vues d'un même écran. */

@@ -1,4 +1,6 @@
 import { digits, hourKana, minuteKana, otherWay, type Time } from '../domain/clock';
+import type { AppStore } from '../storage/store';
+import { demoPlace } from './entry';
 import { assembled, button, h, heading, jp, mixed, svg, type Screen, type Shape } from './dom';
 
 /** Cadran à aiguilles. La description donne l'heure en chiffres, jamais sa lecture. */
@@ -14,7 +16,7 @@ export function clockView(t: Time): HTMLElement {
 }
 
 /** `#heure` : régler l'horloge et lire l'heure en toutes lettres. */
-export function clockScreen(now = new Date()): Screen {
+export function clockScreen(store: AppStore, now = new Date()): Screen {
   const time: Time = { h: now.getHours() % 12 || 12, m: now.getMinutes() };
   const face = h('div', { class: 'section center', 'aria-live': 'polite' });
   function draw(): void {
@@ -34,5 +36,6 @@ export function clockScreen(now = new Date()): Screen {
   return { el: h('main', { class: 'page' }, heading('L’heure'),
     h('section', { class: 'card' }, face, hours.el, minutes.el),
     h('section', { class: 'section' }, h('h2', {}, 'Ce qui change'), rule('Trois heures à part : 4 se dit よじ, 7 しちじ et 9 くじ.', 'Après 2, 5, 7 et 9, on dit ふん. Après 1, 3, 4, 6, 8 et 10, on dit ぷん.', 'Les dizaines donnent じゅっぷん : にじゅっぷん, さんじゅっぷん.', 'La demie : はん. Avant l’heure : ごふんまえ, « moins cinq ».', 'Matin ou après-midi, devant l’heure : 午前[ごぜん] くじ, 午後[ごご] ろくじ.')),
+    h('section', { class: 'section' }, h('h2', {}, 'De quand à quand'), h('div', { class: 'card' }, ...demoPlace(store.library, 'duree'))),
     h('a', { class: 'btn', href: '#compter' }, 'Voir les tableaux complets'), h('a', { class: 'btn primary', href: '#exercices/theme/heure' }, 'S’exercer')) };
 }

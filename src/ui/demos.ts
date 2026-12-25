@@ -1,12 +1,10 @@
 import './demos.css';
-import type { AppStore } from '../storage/store';
-import { ACTS, BUILDS, DEMOS, GOING, SEASONS, SPOTS, TASTES, TRIPS, VERBS, WHEN, actLine, buildSteps, compareLine, demoOf, durationLine, goingLine, seasonLine, spotLine, tasteLine, thingLine, tripLine, whenLine, type Act, type Build, type Demo, type Family, type Goal, type Going, type How, type Season, type Spot, type Taste, type When, type Where } from '../domain/demos';
+import { ACTS, BUILDS, GOING, SEASONS, SPOTS, TASTES, TRIPS, VERBS, WHEN, actLine, buildSteps, compareLine, demoOf, durationLine, goingLine, seasonLine, spotLine, tasteLine, thingLine, tripLine, whenLine, type Act, type Build, type Family, type Goal, type Going, type How, type Season, type Spot, type Taste, type When, type Where } from '../domain/demos';
 import { conjugate } from '../domain/conjugation';
-import { lessonName } from '../domain/library';
 import type { DemoId } from '../domain/pack';
 import type { SoundForm } from '../domain/verbs';
 import { BROWN, DARK, DEEP, GREEN, GREY, INK, LIGHT, LILAC, NAVY, PALE, PEACH, RED, SAGE, WHITE, YELLOW, box, c, cake, dog, drop, e, f, face, flower, house, l, moon, pencil, person, snow, star, sun, t, tick, type Mood, type S } from './brush';
-import { button, h, heading, jp, mixed, segments, type Child, type Screen } from './dom';
+import { button, h, jp, mixed, segments, type Child } from './dom';
 import { actor, board, calm, chips, inScene, slider, stage, type Actor } from './motion';
 import { sayButton } from './voice';
 
@@ -254,19 +252,10 @@ const machine: Make = (start) => {
 };
 
 const MAKE: Record<string, Make> = { positions, distance, voyage, aller, cadeau, duree, machine, moment, comparer, devenir, air };
-/** Une animation, prête à être placée dans une règle ou sur sa page. */
+/** Une animation, prête à être placée dans une règle ou dans un repère. */
 export function demoView(id: DemoId): HTMLElement {
   const { demo, start } = demoOf(id)!;
   return h('div', { class: 'demo', 'data-demo': demo.id }, ...MAKE[demo.id]!(start));
 }
-
-/** `#animations` : toutes, dans l'ordre du cours. `#animations/<id>` : une seule, avec les règles qu'elle montre. */
-export function demosScreen(store: AppStore): Screen {
-  const rules = (d: Demo) => store.library.grammar.filter((g) => g.item.demo?.split('-')[0] === d.id);
-  const id = location.hash.split('/')[1], open = DEMOS.find((d) => d.id === id);
-  if (open) return { el: h('main', { class: 'page' }, heading(open.name), h('p', { class: 'hint' }, mixed(`${open.about}.`)), h('section', { class: 'card' }, demoView(open.id as DemoId)),
-    ...(rules(open).length ? [h('h2', {}, 'Les règles'), h('div', { class: 'card rows' }, ...rules(open).map((g) => h('a', { class: 'fold go', href: `#cours/${g.lesson.key}/grammaire/${g.item.id}` }, h('span', { class: 'fold-title' }, mixed(g.item.title.split(' : ')[0]!)), h('span', { class: 'hint' }, lessonName(g.lesson.lesson)))))] : [])) };
-  return { el: h('main', { class: 'page' }, heading('Animations'), h('p', { class: 'hint' }, 'Touche, déplace, et regarde la phrase changer.'),
-    h('ul', { class: 'card rows refs signed' }, ...DEMOS.map((d) => h('li', {}, h('a', { href: `#animations/${d.id}` }, h('span', { class: 'bit long tint-0', 'aria-hidden': 'true' }, jp(d.sign)),
-      h('span', {}, h('strong', {}, d.name), ' ', h('small', {}, mixed(d.about)))))))) };
-}
+/** Sa scène seule, sans phrase ni commande. */
+export const demoScene = (id: DemoId): Element => demoView(id).querySelector('.demo-stage, .machine')!;

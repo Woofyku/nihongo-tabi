@@ -760,6 +760,7 @@ test('formes : trois idées pour て います, et l’exercice pour les reconna
 
 test('calendrier : la date du jour, un jour au nom irrégulier, un mois férié', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-04-15T10:00:00'));
+  await page.setViewportSize({ width: 360, height: 740 });
   await start(page, '#calendrier');
   await expect(page.locator('.day-info .fr')).toHaveText('mercredi 15 avril 2026');
   // Seul dimanche est en rouge : l'en-tête du samedi l'était aussi, contrairement à ses jours.
@@ -780,6 +781,11 @@ test('calendrier : la date du jour, un jour au nom irrégulier, un mois férié'
   const units = page.getByRole('group', { name: 'Unité' });
   await units.getByRole('button', { name: 'Heures' }).click();
   await expect(page.locator('.tally')).toContainText('いちじかん');
+  // Aucune durée ne se coupe en deux lignes, de いちねん à はっしゅうかん.
+  for (const unit of ['Années', 'Mois', 'Semaines', 'Jours', 'Minutes', 'Heures']) {
+    await units.getByRole('button', { name: unit }).click();
+    expect(await page.locator('.tally .jp').evaluateAll((all) => all.filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; }).map((e) => e.textContent))).toEqual([]);
+  }
   // Six unités ne tiennent pas sur une ligne : elles passent sur deux, sans se chevaucher.
   const boxes = await units.getByRole('button').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(), t = b.querySelector('span')!.getBoundingClientRect(); return { y: Math.round(r.y), fits: t.width <= r.width }; }));
   expect(boxes).toHaveLength(6); expect(new Set(boxes.map((b) => b.y)).size).toBe(2); expect(boxes.every((b) => b.fits)).toBe(true);

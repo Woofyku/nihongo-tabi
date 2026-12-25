@@ -96,6 +96,7 @@ test('dialogue : un personnage, une couleur ; toutes les répliques sur la même
   await expect(page.locator('.packs li')).toHaveCount(2);
   await start(page, '#cours/riche/un');
   await page.locator('.talk > summary').click();
+  await expect(page.locator('.reply')).toHaveCount(3); // le dialogue se construit à l'ouverture
   const faces = await page.locator('.reply .face').evaluateAll((es) => es.map((e) => getComputedStyle(e).backgroundColor));
   expect(faces).toHaveLength(3);
   expect(faces[0]).toBe(faces[2]);

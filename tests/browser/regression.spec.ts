@@ -1,7 +1,7 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { countRaw } from '../helpers';
-import { start, upload } from './helpers';
+import { countRaw, richRaw } from '../helpers';
+import { SCREENS, giveVoice, start, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
   // Chaque écriture dure 300 ms de plus.
@@ -61,4 +61,17 @@ test('un mot ne se coupe pas avant sa dernière syllabe quand sa traduction est 
   await start(page, '#cours/compte/un/mots');
   const word = page.locator('.entry.vocab .head .jp', { hasText: 'かぶ' });
   expect(await word.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })).toBe(1);
+});
+
+test('avec une voix japonaise, seule la page défile : la barre du haut ne sort jamais de l’écran', async ({ page }) => {
+  await giveVoice(page);
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  for (const hash of ['#cours/riche/un', '#cours/riche/un/mots', '#cours/demo/gare/grammaire/tekudasai', '#grammaire', '#exercices/theme/ecoute/0', ...SCREENS.map(([h]) => h)]) {
+    await start(page, hash);
+    await page.locator('.fold').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
+    await page.waitForTimeout(30);
+    expect(await page.evaluate(() => { const d = document.documentElement; return [d.scrollHeight - d.clientHeight, d.scrollTop]; }), hash).toEqual([0, 0]);
+  }
 });

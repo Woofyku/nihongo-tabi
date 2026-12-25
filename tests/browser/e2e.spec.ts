@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { countRaw, demoRaw, dureesRaw, gestesRaw, richRaw, scenesRaw, signsRaw, traitsRaw } from '../helpers';
+import { countRaw, demoRaw, dureesRaw, gestesRaw, richRaw, scenesRaw, signsRaw, traitsRaw, knownRaw } from '../helpers';
 import { FORM_IDS } from '../../src/domain/conjugation';
 import { serializeBackup } from '../../src/domain/files';
 import { newSave } from '../../src/domain/progress';
@@ -359,7 +359,7 @@ test('atelier : une série complète, les erreurs reviennent', async ({ page }) 
 test('réglages : masquer les furigana ; les rōmaji ne servent qu’à chercher', async ({ page }) => {
   await start(page, '#reglages');
   await expect(page.getByText(/r[oō]maji/i)).toHaveCount(0);
-  await page.getByLabel('Afficher les furigana').uncheck();
+  await page.getByRole('group', { name: 'Furigana' }).getByRole('button', { name: 'Aucun' }).click();
   await page.waitForTimeout(200); // le temps d'écrire sur le disque
   await page.reload();
   await tab(page, 'Cours');
@@ -1077,4 +1077,102 @@ test('un lien d’invitation passe par le serveur, même une fois le site instal
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   expect((await page.goto('./'))!.fromServiceWorker()).toBe(true);
   expect((await page.goto('./entrer?cle=essai'))!.fromServiceWorker()).toBe(false);
+});
+
+/** Le mot écrit ainsi, et s'il montre sa lecture. */
+const word = (page: Page, box: string, text: string) => page.locator(`${box} ruby`).filter({ hasText: new RegExp(`^${text}[ぁ-ゖ]+$`) }).first();
+test('furigana : un kanji connu les perd dans les phrases, le toucher les rend', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(knownRaw()));
+  await expect(page.getByText('16 sur 18 aujourd’hui')).toBeVisible(); // ceux de la leçon d'essai sont trop récents
+  await start(page, '#cours/connus/cinq');
+  await unfold(page, 'Dialogue');
+  const drink = word(page, '.reply', '飲');
+  await expect(drink.locator('rt')).toBeHidden();
+  await expect(word(page, '.reply', '今日').locator('rt')).toBeVisible(); // lecture spéciale
+  await expect(word(page, '.reply', '来').locator('rt')).toBeVisible();
+  await expect(word(page, '.reply', '紅茶').locator('rt')).toBeVisible(); // jamais appris
+  await drink.click();
+  await expect(drink.locator('rt')).toBeVisible();
+  await expect(word(page, '.reply', '店').locator('rt')).toBeHidden(); // seulement celui que l'on touche
+  await drink.click();
+  await expect(drink.locator('rt')).toBeHidden();
+  // Une phrase modèle mène à sa règle : un mot touché montre d'abord sa lecture, le toucher encore ouvre la règle.
+  const goal = word(page, '.goals', '飲');
+  await goal.click();
+  await expect(goal.locator('rt')).toBeVisible();
+  await goal.click();
+  await expect(page).toHaveURL(/grammaire\/de$/);
+});
+
+test('furigana : les listes de mots, les fiches et la carte retournée les gardent', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(knownRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/connus/un/mots');
+  await expect(word(page, '.entry.vocab', '飲').locator('rt')).toBeVisible();
+  await page.locator('.entry.vocab > summary', { hasText: 'boire' }).click();
+  await expect(word(page, '.entry.vocab .example', '飲').locator('rt')).toBeHidden(); // la phrase d'exemple, elle, se lit
+  await start(page, '#verbes/connus/un/nomu');
+  await expect(word(page, '.hero h2', '飲').locator('rt')).toBeVisible();
+  await start(page, '#cartes');
+  const front = page.locator('.flash .front');
+  for (let i = 0; i < 12 && !(await front.locator('ruby.known').count()); i++) {
+    await page.getByRole('button', { name: 'Voir la réponse' }).click();
+    await page.getByRole('button', { name: 'Facile' }).click();
+    await page.waitForTimeout(60);
+  }
+  await expect(front.locator('ruby.known rt').first()).toBeHidden();
+  await page.getByRole('button', { name: 'Voir la réponse' }).click();
+  await expect(front.locator('ruby.known rt').first()).toBeVisible();
+});
+
+test('furigana : un kanji manqué à un exercice les retrouve, une bonne réponse les enlève', async ({ page }) => {
+  await start(page, '#reglages');
+  const few = knownRaw(); few.lessons[0].kanji.length = 4; // moins qu'une série : 飲 est toujours demandé
+  await upload(page, JSON.stringify(few));
+  await page.locator('.packs li').filter({ hasNotText: 'Lot connus' }).getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
+  await expect(page.locator('.packs li')).toHaveCount(1);
+  const answer = async (right: boolean): Promise<void> => {
+    await start(page, '#exercices/notion/kanji/sens');
+    for (let i = 0; i < 10; i++) {
+      const sign = await page.locator('.prompt').innerText(), wanted = sign === '飲';
+      const tile = page.locator('.choices .tile');
+      await (wanted ? (right ? tile.filter({ hasText: /^boire$/ }) : tile.filter({ hasNotText: /^boire$/ }).first()) : tile.first()).click();
+      await page.getByRole('button', { name: 'Vérifier' }).click();
+      if (wanted) { await expect(page.locator(right ? '.verdict.good' : '.verdict.bad')).toBeVisible(); await page.waitForTimeout(100); return; }
+      await page.getByRole('button', { name: 'Continuer' }).click();
+    }
+    throw new Error('飲 n’a jamais été demandé');
+  };
+  const reading = async () => { await start(page, '#cours/connus/cinq'); return word(page, '.goals', '飲').locator('rt'); };
+  await answer(false);
+  await expect(await reading()).toBeVisible();
+  await answer(true);
+  await expect(await reading()).toBeHidden();
+});
+
+test('réglages : tous les furigana, sauf connus, ou aucun ; le choix est gardé', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(knownRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  const pick = async (name: string): Promise<void> => {
+    await start(page, '#reglages');
+    await page.getByRole('group', { name: 'Furigana' }).getByRole('button', { name }).click();
+    await page.waitForTimeout(150); // le temps d'écrire sur le disque
+    await page.goto('./#cours/connus/cinq'); await page.reload();
+    await page.locator('.goals').waitFor();
+    await unfold(page, 'Dialogue');
+  };
+  const known = word(page, '.reply', '飲').locator('rt'), special = word(page, '.reply', '今日').locator('rt');
+  await expect(page.getByRole('group', { name: 'Furigana' }).locator('[aria-pressed=true]')).toHaveText('Sauf connus');
+  await pick('Tous');
+  await expect(known).toBeVisible(); await expect(special).toBeVisible();
+  await pick('Aucun');
+  await expect(known).toBeHidden(); await expect(special).toBeHidden();
+  await word(page, '.reply', '今日').click();
+  await expect(special).toBeVisible();
+  await pick('Sauf connus');
+  await expect(known).toBeHidden(); await expect(special).toBeVisible();
 });

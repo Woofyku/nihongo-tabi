@@ -17,7 +17,7 @@ export function kanjiScreen(store: AppStore): Screen {
   const all = groups.flatMap((g) => g.list);
   const at = all.findIndex((e) => link(e) === location.hash);
   if (at >= 0) return { el: sheet(store, all[at]!, all[at - 1], all[at + 1]) };
-  return { el: h('main', { class: 'page' }, heading('Kanji', h('span', { class: 'count' }, String(all.length))), h('div', { class: 'all-lessons' },
+  return { el: h('main', { class: 'page aided' }, heading('Kanji', h('span', { class: 'count' }, String(all.length))), h('div', { class: 'all-lessons' },
     ...(all.length ? groups.map(({ lesson, list }, i) => lessonFold(store, lesson, String(list.length), () => [lesson.lesson.sheets ? h('a', { class: 'link', href: `#cours/${lesson.key}` }, 'Lire l’introduction') : null, kanjiGrid(list)], !i))
       : [h('p', { class: 'hint' }, 'Tes kanji apparaîtront ici dès qu’une leçon en contiendra.')]))) };
 }
@@ -29,7 +29,7 @@ function sheet(store: AppStore, e: Sign, before?: Sign, after?: Sign): HTMLEleme
     h('span', {}, ...list.map((r) => { const [a, b] = splitReading(r); return h('span', { lang: 'ja', class: `jp ${cls}` }, a, b ? h('small', {}, `(${b})`) : null); }))) : null);
   const part = (title: string, ...content: Child[]): HTMLElement => h('section', { class: 'card' }, h('h2', {}, title), ...content);
   const step = (x: Sign | undefined, name: string): HTMLElement => (x ? h('a', { class: 'btn', href: link(x), 'aria-label': `${name} : ${x.item.fr}` }, h('span', {}, name === 'Précédent' ? '‹ ' : null, jp(x.item.char), name === 'Suivant' ? ' ›' : null)) : h('span'));
-  return h('main', { class: 'page' },
+  return h('main', { class: 'page aided' },
     h('header', { class: 'lesson-head' }, h('div', {}, h('h1', {}, k.fr), k.note ? h('p', { class: 'hint' }, mixed(k.note)) : null), jp(k.char, 'emblem')),
     k.on.length + k.kun.length ? part('Lectures', read('ON', 'on', 'chinoise', k.on), read('KUN', 'kun', 'japonaise', k.kun)) : null,
     k.words?.length ? part('Mots', h('ul', { class: 'words' }, ...k.words.map((w) => h('li', {}, jp(w.jp), h('span', { class: 'hint' }, w.fr), sayButton(w.jp))))) : null,

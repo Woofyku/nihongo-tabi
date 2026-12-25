@@ -15,7 +15,7 @@ const LEFT: WearId[] = ['kaburu', 'kiru', 'motsu'], RIGHT: WearId[] = ['kakeru',
 /** `#habits` : un personnage à habiller. Les six verbes sont autour du corps, là où ils s'utilisent : « mettre » change selon l'endroit. */
 export function clothesScreen(): Screen {
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Personnage en 3D à habiller. Glisse pour le faire tourner.' }), leads = svg('leads', '0 0 1 1', []);
-  const spots = new Map(WEAR_IDS.map((w) => [w, button('spot', () => { verb = w; last = null; dresser?.look(w); draw(); }, jp(conjugate(WEAR[w], 'masu').jp), h('small', {}, WEAR[w].spot))]));
+  const spots = new Map(WEAR_IDS.map((w) => [w, button('spot', () => { verb = w; last = null; dresser?.look(w); draw(); }, jp(conjugate(WEAR[w], 'masu').jp, 'aided'), h('small', {}, WEAR[w].spot))]));
   const side = (list: WearId[], name = ''): HTMLElement => h('div', { class: `spots ${name}` }, ...list.map((w) => spots.get(w)!));
   const figure = h('div', { class: 'dresser' }, canvas, leads, h('div', { role: 'group', 'aria-label': 'Où va le vêtement', class: 'around' }, side(LEFT), side(RIGHT, 'right')));
   const now = h('div', { class: 'worn-now', 'aria-live': 'polite' }), rack = h('div', { class: 'rack', role: 'group', 'aria-label': 'Vêtements' }), more = h('div', { class: 'section' });
@@ -39,7 +39,7 @@ export function clothesScreen(): Screen {
     })).children);
   }
   function hanger(g: Garment): HTMLElement {
-    const spot = h('span', { class: 'photo' }), b = button('hanger', () => toggle(g.id), spot, jp(g.jp), h('span', { class: 'sr' }, `, ${g.fr}`));
+    const spot = h('span', { class: 'photo' }), b = button('hanger', () => toggle(g.id), spot, jp(g.jp, 'aided'), h('span', { class: 'sr' }, `, ${g.fr}`));
     b.setAttribute('aria-pressed', String(worn.includes(g.id)));
     const ready = photos.get(g.id);
     if (ready) spot.append(ready);
@@ -53,7 +53,7 @@ export function clothesScreen(): Screen {
     rack.replaceChildren(...mine.map(hanger));
     const spoken = (text: string, ...extra: Child[]): HTMLElement => h('div', { class: 'spoken-line' }, h('p', {}, jp(text), ...extra), sayButton(text));
     now.replaceChildren(g ? spoken(on ? wearing(g, 'masu') : removing(g), h('small', {}, told(g, on))) : h('p', { class: 'hint' }, 'Touche un vêtement pour l’essayer.'));
-    more.replaceChildren(...(g ? [h('section', { class: 'card gestures' }, h('h2', {}, jp(g.jp), `, ${g.fr}`),
+    more.replaceChildren(...(g ? [h('section', { class: 'card gestures' }, h('h2', {}, jp(g.jp, 'aided'), `, ${g.fr}`),
       ...[wearing(g, 'masu'), wearing(g, 'teimasu').replace(/います$/, ' います'), removing(g)].map((text, i) => h('div', {}, h('small', {}, gestures(g)[i]!), spoken(text))), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []))] : []),
       ...(worn.length > 1 ? [h('section', { class: 'card outfit' }, h('small', {}, 'La tenue en une phrase'), spoken(describe(worn)))] : []),
       h('div', { class: 'pair-buttons' }, ...(dresser ? [button('btn', () => dresser!.turn(), 'Tourner')] : []), ...(worn.length ? [button('btn', () => { worn = []; last = null; void dresser?.wear(worn); dresser?.look(); draw(); }, 'Tout enlever')] : [])));

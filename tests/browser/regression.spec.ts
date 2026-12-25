@@ -1,6 +1,6 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { countRaw, richRaw, scenesRaw } from '../helpers';
+import { countRaw, richRaw, scenesRaw, knownRaw } from '../helpers';
 import { SCREENS, giveVoice, start, tab, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
@@ -140,4 +140,16 @@ test('habits : quitter l’écran pendant que les images se fabriquent ne casse 
   await start(page, '#habits');
   await expect(page.locator('.hanger .photo canvas')).toHaveCount(5);
   expect(errors).toEqual([]);
+});
+
+test('furigana : le tableau de 来ます garde ses lectures ; toucher un mot ne fait pas sauter la page', async ({ page }) => {
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(knownRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#verbes/connus/un/kuru');
+  for (const rt of await page.locator('main ruby rt').all()) await expect(rt).toBeVisible();
+  await start(page, '#cours/connus/cinq');
+  const line = page.locator('.goals .model'), before = (await line.boundingBox())!.height;
+  await line.locator('ruby.known').first().click();
+  expect(Math.abs((await line.boundingBox())!.height - before)).toBeLessThanOrEqual(8);
 });

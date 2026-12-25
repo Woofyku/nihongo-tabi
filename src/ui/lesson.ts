@@ -1,3 +1,4 @@
+import { isWordList } from '../domain/known';
 import type { AppStore } from '../storage/store';
 import { emblem, lessonName, toneOf, type Entry, type LessonRef } from '../domain/library';
 import { verbInExamples } from '../domain/verbs';
@@ -71,15 +72,15 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
     /** Un thème : ses premiers mots, ou ses premiers dessins quand il en a assez pour remplir la ligne. */
     const themed = ([name, list]: [string, Entry<VocabItem>[]]): HTMLElement => {
       const seen = list.filter((e) => e.item.scene).slice(0, STRIP), full = seen.length === STRIP;
-      const box = fold(`mots-${name}`, h('span', { class: 'themed' }, h('strong', {}, mixed(name)), full ? h('span', { class: 'strip', 'aria-hidden': 'true' }, ...seen.map((e) => h('span', {}, sceneView(e.item.scene!), jp(taught(e.item)))))
-        : h('span', { class: 'first', 'aria-hidden': 'true' }, ...list.slice(0, 2).map((e) => jp(taught(e.item))))), String(list.length), () => listed(list));
+      const box = fold(`mots-${name}`, h('span', { class: 'themed' }, h('strong', {}, mixed(name)), full ? h('span', { class: 'strip aided', 'aria-hidden': 'true' }, ...seen.map((e) => h('span', {}, sceneView(e.item.scene!), jp(taught(e.item)))))
+        : h('span', { class: 'first aided', 'aria-hidden': 'true' }, ...list.slice(0, 2).map((e) => jp(taught(e.item))))), String(list.length), () => listed(list));
       if (full) box.classList.add('wide');
       return box;
     };
     return [...grid([
       ...[...themes].filter(([name]) => name).map(themed),
       counters.length ? fold('classificateurs', h('strong', {}, 'Classificateurs'), String(counters.length), () => counters.map((e) => entryView(e))) : null,
-      drawn.length ? fold('images', h('strong', {}, 'En images'), null, () => [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', {}, sceneView(v.scene!), h('figcaption', {}, jp(v.phrase ?? taught(v)), h('small', {}, v.fr)))))]) : null,
+      drawn.length ? fold('images', h('strong', {}, 'En images'), null, () => [h('div', { class: 'gallery' }, ...drawn.map((v) => h('figure', {}, sceneView(v.scene!), h('figcaption', {}, jp(v.phrase ?? taught(v), v.phrase ? '' : 'aided'), h('small', {}, v.fr)))))]) : null,
       adjectives.length ? goTo(`#adjectifs/${ref.key}`, h('strong', {}, 'Les adjectifs en dessins'), String(adjectives.length)) : null,
       l.clock ? goTo('#heure', h('strong', {}, 'Ouvrir l’horloge')) : null,
       l.vocab.some((v) => v.part) ? goTo('#corps', h('strong', {}, 'Le corps en 3D')) : null,
@@ -119,7 +120,7 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
     refresh();
   };
   tabs.classList.add('dividers');
-  const page = h('main', { class: 'page' },
+  const page = h('main', { class: l.sheets ? 'page aided' : 'page' }, // un chapitre de kanji enseigne leurs lectures
     h('header', { class: 'lesson-head' }, h('div', {}, h('small', {}, lessonName(l)), h('h1', {}, mixed(l.title))), h('span', { class: 'sealed' }, jp(emblem(l), 'emblem'), seal)),
     all.length > 1 ? tabs : null, body, foot);
   show(first);
@@ -168,5 +169,5 @@ function dialogueView(lines: Line[], listen: string): Node[] {
 }
 
 const tableView = (t: Table): Child[] => [t.intro ? h('p', {}, mixed(t.intro)) : null,
-  h('table', { class: t.head.length === 2 ? 'two' : '' }, h('thead', {}, h('tr', {}, ...t.head.map((c) => h('th', { scope: 'col' }, mixed(c))))),
+  h('table', { class: `${t.head.length === 2 ? 'two' : ''}${isWordList(t) ? ' aided' : ''}`.trim() }, h('thead', {}, h('tr', {}, ...t.head.map((c) => h('th', { scope: 'col' }, mixed(c))))),
     h('tbody', {}, ...t.rows.map((r) => h('tr', {}, ...r.map((c) => h('td', {}, c.jp ? jp(c.jp) : null, c.fr ? h('small', {}, mixed(c.fr)) : null))))))];

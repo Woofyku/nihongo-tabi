@@ -1,4 +1,6 @@
 import { shuffle, type Choice, type Rng } from './exercises';
+import { toHiragana } from './japanese';
+export { toHiragana };
 
 const rows = (s: string): string[][] => s.trim().split('\n').map((r) => r.trim().split(' ').map((k) => (k === '-' ? '' : k)));
 
@@ -24,7 +26,6 @@ export const EXTENDED = 'ウィ ウェ ウォ シェ チェ ジェ ツァ ツェ
 
 export type KanaSet = 'hiragana' | 'katakana';
 export const toKatakana = (s: string): string => s.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
-export const toHiragana = (s: string): string => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 /** Le même son dans l'autre écriture : c'est la seule aide à la lecture du site. */
 export const otherScript = (s: string): string => (/[\u30a1-\u30f6]/.test(s) ? toHiragana(s) : toKatakana(s));
 

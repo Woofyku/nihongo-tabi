@@ -25,10 +25,30 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
-/** Texte japonais avec furigana ; `lang` évite les variantes chinoises des kanji. */
+/** Dit si un mot se lit sans aide. Rien n'est connu tant que la page n'a pas donné ses leçons. */
+let reads: (text: string, ruby: string) => boolean = () => false;
+export const setReader = (f: typeof reads): void => { reads = f; };
+/**
+ * Toucher un mot sans furigana montre sa lecture ; le toucher encore la cache.
+ * Un bouton agit aussi, un lien garde son rôle : seul un but de leçon montre d'abord la lecture.
+ */
+export function readOnTouch(root: HTMLElement): void {
+  const under = (e: MouseEvent, line: Element | null): HTMLElement | undefined => [...line?.querySelectorAll('ruby') ?? []].find((r) => {
+    const b = r.getBoundingClientRect(); // un kanji est étroit : le doigt a droit à quelques pixels de plus
+    return e.clientX > b.left - 6 && e.clientX < b.right + 6 && e.clientY > b.top - 8 && e.clientY < b.bottom + 8;
+  });
+  root.addEventListener('click', (e) => {
+    const target = e.target as Element, link = target.closest('a'), ruby = target.closest('ruby') ?? (link ? null : under(e, target.closest('.jp')));
+    if (!ruby || (link && !ruby.closest('.goals'))) return;
+    const hidden = getComputedStyle(ruby.querySelector('rt')!).display === 'none';
+    if (link && hidden) { e.preventDefault(); e.stopPropagation(); }
+    if (hidden || !link) ruby.classList.toggle('shown', hidden);
+  }, true);
+}
+/** Texte japonais avec furigana, ceux des kanji connus à part ; `lang` évite les variantes chinoises des kanji. */
 export function jp(text: string, className = ''): HTMLElement {
   const el = h('span', { lang: 'ja', class: `jp ${className}`.trim() });
-  for (const p of parseRuby(text)) el.append(p.ruby ? h('ruby', {}, p.text, h('rt', {}, p.ruby)) : p.text);
+  for (const p of parseRuby(text)) el.append(p.ruby ? h('ruby', { class: reads(p.text, p.ruby) && 'known' }, p.text, h('rt', {}, p.ruby)) : p.text);
   return el;
 }
 
@@ -111,7 +131,7 @@ export const rows = (...items: Child[]): HTMLElement => h('div', { class: 'card 
 export const tiles = (...items: Child[]): HTMLElement => h('div', { class: 'tiles' }, ...items);
 
 /** Le nom d'une tuile fermée, puis un exemple de ce qu'elle contient. */
-export const named = (name: string, bit: string): HTMLElement => h('span', { class: 'themed' }, h('strong', {}, name), h('span', { class: 'first', 'aria-hidden': 'true' }, jp(bit)));
+export const named = (name: string, bit: string): HTMLElement => h('span', { class: 'themed' }, h('strong', {}, name), h('span', { class: 'first aided', 'aria-hidden': 'true' }, jp(bit)));
 
 /** « Forme : sens » sur deux lignes, le japonais d'abord. */
 export function twoLines(title: string): HTMLElement {

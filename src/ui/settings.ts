@@ -1,5 +1,6 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
+import { AFTER, knownCount } from '../domain/known';
 import { dayKey } from '../domain/srs';
 import { PREVIEW, button, confirmDialog, h, heading, segments, toast, type Screen } from './dom';
 import { voiceSettings } from './voice';
@@ -31,10 +32,13 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
     }
   }
 
-  function setting(key: 'furigana', text: string): HTMLElement {
-    return h('label', { class: 'switch' }, h('span', {}, text), h('input', {
-      type: 'checkbox', checked: store.save.settings[key], change: (e) => { const on = (e.target as HTMLInputElement).checked; void store.update((s) => { s.settings[key] = on; }).then(changed); },
-    }));
+  /** Tous, sauf ceux des kanji connus, ou aucun. */
+  function furigana(): HTMLElement {
+    const { settings } = store.save, names = ['Tous', 'Sauf connus', 'Aucun'] as const, { known, all } = knownCount(store.library, store.save);
+    return h('section', { class: 'card' }, h('h2', {}, 'Furigana'),
+      segments('Furigana', names, names[!settings.furigana ? 2 : settings.fade ? 1 : 0]!, (n) => { void store.update((s) => { s.settings.furigana = n !== 'Aucun'; if (n !== 'Aucun') s.settings.fade = n !== 'Tous'; }).then(changed); }),
+      h('p', { class: 'hint' }, `Un kanji est connu ${AFTER} leçons après celle où tu l’as appris${all ? ` : ${known} sur ${all} aujourd’hui` : ''}. Si tu le manques à un exercice, ses furigana reviennent.`),
+      h('p', { class: 'hint' }, 'Touche un mot pour revoir sa lecture.'));
   }
 
   function draw(): void {
@@ -47,7 +51,7 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
       h('section', { class: 'card' }, h('h2', {}, 'Leçons'),
         h('ul', { class: 'packs' }, ...store.library.packs.map((p) => h('li', {}, h('span', {}, p.title), button('close', () => void remove(p.id, p.title), 'Retirer')))),
         button('btn', () => picker.click(), 'Importer un fichier'), picker),
-      h('section', { class: 'card' }, h('h2', {}, 'Lecture'), setting('furigana', 'Afficher les furigana')),
+      furigana(),
       voiceSettings(store.save.settings.slow, (on) => { void store.update((s) => { s.settings.slow = on; }).then(changed); }, (on, pick) => segments('Vitesse de la voix', ['Normale', 'Lente'], on ? 'Lente' : 'Normale', (n) => pick(n === 'Lente'))),
       h('p', { class: 'hint' }, 'Tracés des kanji et des kana : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0.'));
   }

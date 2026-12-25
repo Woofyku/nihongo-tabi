@@ -31,7 +31,7 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
 
   function finish(r: Result): void {
     body.inert = true; judged(r.ok);
-    foot.replaceChildren(h('div', { class: `verdict ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain)), heard()),
+    foot.replaceChildren(h('div', { class: `verdict aided ${r.ok ? 'good' : 'bad'}` }, h('strong', {}, r.ok ? 'Exact !' : 'Pas encore.'), h('p', {}, mixed(r.explain)), heard()),
       button('btn primary', () => { foot.inert = true; next(r.ok); }, 'Continuer'));
     foot.querySelector('button')!.focus({ preventScroll: true });
   }
@@ -45,9 +45,11 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
     return h('div', { class: 'listen' }, h('button', { type: 'button', class: 'ear big', click: () => play() }, icon('say'), h('span', { class: 'sr' }, 'Écouter')), button('btn quiet', () => play(true), 'Plus lentement'));
   }
 
+  /** 来[き] et 来[こ] : quand deux réponses s'écrivent pareil, seule la lecture les distingue. */
+  const alike = (options: string[]): boolean => new Set(options.map(toSurface)).size < options.length;
   /** Groupe de choix exclusifs. */
   function choices(name: string, options: string[], pick: (value: string, index: number) => void, cls = ''): HTMLElement {
-    const box = h('div', { class: `choices ${cls}`, role: 'group', 'aria-label': name });
+    const box = h('div', { class: `choices ${cls}${alike(options) ? ' aided' : ''}`, role: 'group', 'aria-label': name });
     options.forEach((o, i) => box.append(h('button', {
       type: 'button', class: 'tile', 'data-value': o, 'aria-pressed': 'false',
       click: (e) => {

@@ -3,29 +3,29 @@ import demo from '../content/demo.tabi.json';
 import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
-import { lessonName } from './domain/library';
+import { reader } from './domain/known';
+import { lessonName, type Library } from './domain/library';
 import logo from './logo.svg';
-import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, toast, type Screen } from './ui/dom';
+import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, readOnTouch, setReader, toast, type Screen } from './ui/dom';
 import { homeScreen } from './ui/home';
 import { kanjiScreen } from './ui/kanji';
 import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
 import { dress, grammarScreen, referenceScreen } from './ui/reference';
-import { settingsScreen } from './ui/settings';
 import { hush, setPace, watchVoice } from './ui/voice';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
 type Make = (store: AppStore, sync: () => void) => Screen;
-/** Deux modules arrivent juste après le démarrage : l'onglet Réviser, et les pages illustrées de Repères. */
+/** Deux modules arrivent juste après le démarrage : l'onglet Réviser, et les pages illustrées de Repères, avec les réglages. */
 let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
-const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana'];
+const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'reglages'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
-  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', settingsScreen],
+  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', (store, sync) => guides!.settingsScreen(store, sync)],
   grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', kanjiScreen],
   kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', (store) => guides!.clockScreen(store)], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
   calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
@@ -46,8 +46,11 @@ async function start(): Promise<void> {
   /** Position de lecture de chaque adresse, le temps d'un aller-retour. */
   const reading = new Map<string, number>();
 
+  let taught: Library | undefined;
   function sync(): void {
-    document.documentElement.classList.toggle('no-furigana', !store.save.settings.furigana); setPace(store.save.settings.slow);
+    if (taught !== store.library) { taught = store.library; setReader(reader(taught, () => store.save)); }
+    const { furigana, fade } = store.save.settings, page = document.documentElement.classList;
+    page.toggle('no-furigana', !furigana); page.toggle('fade-furigana', furigana && fade); setPace(store.save.settings.slow);
     const late = !PREVIEW && needsBackup(store.save, store.now()) && location.hash !== '#reglages';
     reminder.replaceChildren(...(late ? [h('span', {}, 'Pense à exporter ta sauvegarde.'), h('a', { href: '#reglages' }, 'Exporter')] : []));
   }
@@ -94,7 +97,7 @@ async function start(): Promise<void> {
   }
   // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.
   addEventListener('hashchange', (e) => { if (new URL(e.newURL).hash === location.hash) route(e); });
-  route();
+  sync(); readOnTouch(view); route();
   // Une voix trouvée après coup : seuls Réviser et Réglages changent de contenu, les boutons d'écoute apparaissent d'eux-mêmes.
   watchVoice(() => { if (/^#(exercices|reglages)$/.test(location.hash)) route(); });
   setTimeout(() => { for (const load of [loadPractice, loadGuides]) void load().catch(() => undefined); }, 300);

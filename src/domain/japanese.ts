@@ -15,6 +15,8 @@ export function parseRuby(source: string): RubyPart[] {
   return parts;
 }
 
+/** Du katakana au hiragana. */
+export const toHiragana = (s: string): string => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 // Appelées des milliers de fois par la recherche : sans crochet, il n'y a rien à faire.
 export const toSurface = (s: string): string => (s.includes('[') ? s.replace(RUBY, '$1') : s);
 export const toKana = (s: string): string => (s.includes('[') ? s.replace(RUBY, '$2') : s);

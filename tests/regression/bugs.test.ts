@@ -57,5 +57,5 @@ it('l’exemple d’une règle montre le verbe de sa première phrase, malgré l
 it('une sauvegarde d’avant la voix se restaure, à vitesse normale', () => {
   const old = structuredClone(newSave(new Date())) as unknown as { settings: Record<string, unknown> };
   delete old.settings['slow'];
-  expect(SaveSchema.parse(old).settings).toEqual({ furigana: true, slow: false });
+  expect(SaveSchema.parse(old).settings).toEqual({ furigana: true, slow: false, fade: true });
 });

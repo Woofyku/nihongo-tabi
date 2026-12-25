@@ -52,17 +52,17 @@ export function entryView(e: Entry, origin = false): HTMLElement {
   if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g, `#cours/${e.lesson.key}/grammaire/${g.id}`)); }
   if (e.kind === 'kanji') {
     const k = e.item as KanjiItem;
-    return box('kanji', h('span', { class: 'sign' }, jp(k.char, 'big')), k.fr, h('p', { class: 'readings' }, jp([...k.on, ...k.kun].map(reading).join('、'))),
+    return box('kanji aided', h('span', { class: 'sign' }, jp(k.char, 'big')), k.fr, h('p', { class: 'readings' }, jp([...k.on, ...k.kun].map(reading).join('、'))),
       ...(k.words ?? []).slice(0, 2).map((w) => example(w.jp, w.fr)), more(`#kanji/${path}`, 'Voir la fiche'));
   }
   if (e.kind === 'counter') {
     const c = e.item as CounterItem;
-    return box('counter', jp(c.jp), c.fr, h('p', {}, jp(c.forms.map((f) => f.jp).slice(0, 3).join('、')), '…'), more(`#compter/${path}`, 'Voir le tableau'));
+    return box('counter aided', jp(c.jp), c.fr, h('p', {}, jp(c.forms.map((f) => f.jp).slice(0, 3).join('、')), '…'), more(`#compter/${path}`, 'Voir le tableau'));
   }
   const v = e.item as VocabItem;
   const shown = taught(v), kana = toKana(shown);
-  return box('vocab', h('span', {}, jp(shown)), v.fr, v.scene ? picture : null, h('div', { class: 'hear' }, sayButton(shown, { name: 'Écouter' }), kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null),
-    v.adj ? h('p', { class: 'example' }, jp((['desu', 'kunai', 'nom'] as const).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
-    v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp)) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
+  return box('vocab', h('span', { class: 'aided' }, jp(shown)), v.fr, v.scene ? picture : null, h('div', { class: 'hear' }, sayButton(shown, { name: 'Écouter' }), kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null),
+    v.adj ? h('p', { class: 'example aided' }, jp((['desu', 'kunai', 'nom'] as const).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
+    v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp, 'aided')) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
     v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null);
 }

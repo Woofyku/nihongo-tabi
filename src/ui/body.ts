@@ -12,11 +12,11 @@ const VIEWS: [View, string][] = [['corps', 'Corps'], ['tete', 'Tête']];
 export function bodyScreen(store: AppStore): Screen {
   const words = new Map<Part, Entry<VocabItem>>();
   for (const e of store.library.vocab) if (e.item.part) words.set(e.item.part, e);
-  if (!words.size) return { el: h('main', { class: 'page' }, heading('Le corps'), h('p', { class: 'hint' }, 'Le personnage apparaîtra ici dès qu’une leçon contiendra les parties du corps.')) };
+  if (!words.size) return { el: h('main', { class: 'page aided' }, heading('Le corps'), h('p', { class: 'hint' }, 'Le personnage apparaîtra ici dès qu’une leçon contiendra les parties du corps.')) };
   const box = h('div', { class: 'section' }, h('p', { class: 'hint', role: 'status' }, 'Le personnage arrive…'));
   // La 3D est un module à part, chargé seulement ici.
   import('../figure/viewer').then((lib) => stage(words, lib, box), () => box.replaceChildren(h('p', { class: 'hint' }, 'La 3D n’a pas pu se charger. Vérifie ta connexion, puis rouvre cette page.')));
-  return { el: h('main', { class: 'page' }, heading('Le corps'), box) };
+  return { el: h('main', { class: 'page aided' }, heading('Le corps'), box) };
 }
 
 function stage(words: Map<Part, Entry<VocabItem>>, lib: typeof import('../figure/viewer'), box: HTMLElement): void {

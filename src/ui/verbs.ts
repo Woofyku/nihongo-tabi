@@ -25,13 +25,13 @@ const masu = (v: Verb): string => conjugate(v, 'masu').jp;
 /** `#verbes` : conjuguer. `#verbes/machine` : deviner, puis voir la forme se construire. `#verbes/groupes` : les groupes et leurs exceptions. Les tableaux de sons sont dans `#formes`. */
 export function verbsScreen(store: AppStore): Screen {
   const verbs = verbEntries(store.library);
-  if (!verbs.length) return { el: h('main', { class: 'page' }, heading('Verbes'), h('p', { class: 'hint' }, 'Tes verbes apparaîtront ici dès qu’une leçon en contiendra.')) };
+  if (!verbs.length) return { el: h('main', { class: 'page aided' }, heading('Verbes'), h('p', { class: 'hint' }, 'Tes verbes apparaîtront ici dès qu’une leçon en contiendra.')) };
   const path = location.hash.slice(1).split('/').slice(1).join('/');
   const view = VIEWS.find(([id]) => id && id === path)?.[0] ?? '';
   const tabs = h('div', { class: 'segments', role: 'group', 'aria-label': 'Vue' }, ...VIEWS.map(([id, title]) =>
     h('a', { href: id ? `#verbes/${id}` : '#verbes', ...(id === view ? { 'aria-current': 'true' } : {}) }, h('span', {}, mixed(title)))));
   const content = view === 'groupes' ? groups(verbs, seenForms(store.library)) : view ? [h('section', { class: 'card' }, ...demoPlace(store.library, 'machine')), tiles(goTo('#formes/te/construire', h('strong', {}, 'Le tableau des sons')))] : conjugator(store, path);
-  return { el: h('main', { class: 'page' }, heading('Verbes', h('span', { class: 'count' }, String(verbs.length))), tabs, ...content) };
+  return { el: h('main', { class: 'page aided' }, heading('Verbes', h('span', { class: 'count' }, String(verbs.length))), tabs, ...content) };
 }
 
 /** Une base, toutes ses terminaisons. `#verbes/<lot>/<leçon>/<mot>` ouvre un verbe, `#verbes/<forme>` une forme. */
@@ -54,7 +54,7 @@ function conjugator(store: AppStore, path: string): HTMLElement[] {
     const usable = (f: FormId): boolean => makesSense(verb, f);
     if (!usable(form)) form = 'masu';
     const c = conjugate(verb, form);
-    hero.replaceChildren(...(v.scene ? [sceneView(v.scene)] : []), h('h2', {}, jp(taught(v)), ` ${v.fr}`), ...(v.phrase ? [h('p', {}, jp(v.phrase))] : []), assembled(c.stem, c.ending, 'large'),
+    hero.replaceChildren(...(v.scene ? [sceneView(v.scene)] : []), h('h2', {}, jp(taught(v)), ` ${v.fr}`), ...(v.phrase ? [h('p', {}, jp(v.phrase, 'use'))] : []), assembled(c.stem, c.ending, 'large'),
       h('p', { class: 'meaning' }, h('strong', {}, mixed(FORMS[form].label)), h('br'), FORMS[form].use), h('p', { class: 'rule' }, mixed(c.rule)));
     const tile = (f: FormId): HTMLElement => {
       const x = conjugate(verb, f);

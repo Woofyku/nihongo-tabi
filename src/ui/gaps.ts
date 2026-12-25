@@ -12,7 +12,7 @@ function missed(store: AppStore, key: string, notion: string): HTMLElement | nul
   const lib = store.library, e = lib.get(key);
   if (e) {
     const v = e.item as VocabItem;
-    if (e.kind === 'vocab') return line(jp(notion === 'forme/masu' && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : taught(v)), v.fr);
+    if (e.kind === 'vocab') return line(jp(notion === 'forme/masu' && v.group ? conjugate({ jp: v.jp, group: v.group }, 'masu').jp : taught(v), 'aided'), v.fr);
     return e.kind === 'kanji' ? line(jp((e.item as KanjiItem).char), (e.item as KanjiItem).fr) : line(mixed((e.item as GrammarItem).title ?? (e.item as CounterItem).jp), null);
   }
   const [kind, path] = key.split(':') as [string, string?], [pack, id, item] = (path ?? '').split('/'), lesson = lib.lesson(`${pack}/${id}`)?.lesson;

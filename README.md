@@ -12,7 +12,9 @@ Trois onglets, et le détail se déplie sur demande. La couleur dit où l'on est
 
 Onze animations se jouent dans la règle ou le repère qu'elles expliquent : on déplace un chat, on fait passer le temps, on transforme un verbe, et la phrase change. La voix japonaise du téléphone lit les mots, les phrases, les dialogues et les kana ; sans elle, les boutons d'écoute disparaissent.
 
-Les réglages, en haut à droite : export et restauration, import de leçons, furigana, vitesse de la voix.
+Les réglages, en haut à droite : export et restauration, import de leçons, furigana (tous, sauf ceux des kanji connus, aucun), vitesse de la voix.
+
+Un kanji appris depuis trois leçons perd ses furigana dans les phrases, les dialogues et les exercices. Toucher le mot montre sa lecture, et une erreur à un exercice les fait revenir. Les listes de mots et les fiches les gardent.
 
 ## Vie privée
 

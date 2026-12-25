@@ -10,3 +10,4 @@ export { festivalsScreen } from './festivals';
 export { formsScreen } from './forms';
 export { kanaScreen } from './kana';
 export { verbsScreen } from './verbs';
+export { settingsScreen } from './settings';

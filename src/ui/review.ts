@@ -24,16 +24,16 @@ export function reviewScreen(store: AppStore): Screen {
         h('p', {}, next ? `Prochaine carte le ${dayName(new Date(`${next}T12:00:00`))}.` : 'Importe une leçon pour créer des cartes.')));
       return;
     }
-    const back = h('div', { class: 'back', hidden: true }, ...answer(entry));
+    const front = h('div', { class: 'front' }, question(entry)), back = h('div', { class: 'back aided', hidden: true }, ...answer(entry));
     const foot = h('div', { class: 'rates' });
     foot.append(button('btn primary', () => {
-      back.hidden = false;
+      back.hidden = false; front.classList.add('aided'); // la réponse, c'est aussi la lecture
       foot.replaceChildren(...RATINGS.map(([r, text]) => button(`btn rate ${r}`, () => {
         foot.inert = true; // un double appui ne doit pas noter deux fois
         void store.rate(id, r).then(show, () => toast('Enregistrement impossible : espace insuffisant ?', true));
       }, text)));
     }, 'Voir la réponse'));
-    el.replaceChildren(head, h('section', { class: 'flash', 'data-key': id }, h('div', { class: 'front' }, question(entry)), back), foot);
+    el.replaceChildren(head, h('section', { class: 'flash', 'data-key': id }, front, back), foot);
   }
   show();
   return { el };
@@ -50,7 +50,7 @@ function question(e: Entry): Node {
 function answer(e: Entry): Node[] {
   if (e.kind === 'grammar') {
     const g = e.item as GrammarItem;
-    return [h('p', { class: 'fr' }, mixed(g.title)), h('p', {}, mixed(g.summary)), ...g.examples.slice(0, 1).map((x) => h('p', { class: 'example' }, jp(x.jp), h('span', {}, x.fr)))];
+    return [h('p', { class: 'fr' }, mixed(g.title)), h('p', {}, mixed(g.summary)), ...g.examples.slice(0, 1).map((x) => h('p', { class: 'example' }, jp(x.jp, 'use'), h('span', {}, x.fr)))];
   }
   if (e.kind === 'counter') { const c = e.item as CounterItem; return [h('p', { class: 'fr' }, c.fr), h('p', { class: 'readings' }, jp(c.forms.map((f) => toKana(f.jp)).join('、')))]; }
   if (e.kind === 'kanji') { const k = e.item as KanjiItem; return [h('p', { class: 'fr' }, k.fr), h('p', {}, jp([...k.on, ...k.kun].join('、')))]; }

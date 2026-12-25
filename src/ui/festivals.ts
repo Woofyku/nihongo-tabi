@@ -13,7 +13,7 @@ export function festivalsScreen(store: AppStore): Screen {
   const id = location.hash.split('/')[1], at = FESTIVALS.findIndex((f) => f.id === id);
   if (at >= 0) return { el: sheet(at) };
   const now = store.now(), year = now.getFullYear(), { festival, days } = nextFestival(now);
-  return { el: h('main', { class: 'page' }, heading('Fêtes et culture'),
+  return { el: h('main', { class: 'page aided' }, heading('Fêtes et culture'),
     h('a', { class: 'card next-feast', href: `#fetes/${festival.id}` }, picture(festival), h('span', {}, h('small', {}, away(days)), h('strong', {}, jp(festival.jp)), h('span', { class: 'hint' }, festival.fr))),
     h('h2', {}, 'Les fêtes de l’année'),
     h('ul', { class: 'counters feasts' }, ...FESTIVALS.map((f) => h('li', {}, h('a', { href: `#fetes/${f.id}` }, picture(f), jp(f.jp), h('small', {}, f.when))))),
@@ -30,7 +30,7 @@ export function festivalsScreen(store: AppStore): Screen {
 function sheet(at: number): HTMLElement {
   const f = FESTIVALS[at]!, exact = /^\d/.test(f.when);
   const step = (x: Festival | undefined, name: string): HTMLElement => (x ? h('a', { class: 'btn', href: `#fetes/${x.id}`, 'aria-label': `${name} : ${x.fr}` }, h('span', {}, name === 'Précédente' ? '‹ ' : null, jp(x.jp), name === 'Suivante' ? ' ›' : null)) : h('span'));
-  return h('main', { class: 'page' }, h('section', { class: 'card feast-card' }, picture(f), h('h1', {}, jp(f.jp)), h('p', { class: 'hint' }, f.fr),
+  return h('main', { class: 'page aided' }, h('section', { class: 'card feast-card' }, picture(f), h('h1', {}, jp(f.jp)), h('p', { class: 'hint' }, f.fr),
     h('p', {}, h('strong', {}, f.when), exact ? h('span', {}, ' : ', jp(`${monthJp(f.month)} ${dayJp(f.day)}`)) : null)), h('section', { class: 'card' }, h('p', {}, mixed(f.text)), words(f.words)),
   h('div', { class: 'steps-nav', role: 'group', 'aria-label': 'Autres fêtes' }, step(FESTIVALS[at - 1], 'Précédente'), step(FESTIVALS[at + 1], 'Suivante')));
 }

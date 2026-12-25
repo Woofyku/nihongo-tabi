@@ -35,7 +35,7 @@ export function calendarScreen(store: AppStore): Screen {
   const line = (word: string, fr: string, odd = false): HTMLElement => h('li', { class: odd ? 'odd' : '' }, jp(word), h('span', { class: 'hint' }, fr));
   /** Quatre listes de même forme, une à la fois. */
   const tabbed = (label: string, names: readonly string[], list: (i: number) => Child[]): Child[] => { const box = h('div', { class: 'section' }); const show = (n: string): void => box.replaceChildren(...list(names.indexOf(n)).filter((x): x is Node => !!x)); show(names[0]!); return [segments(label, names, names[0]!, show), box]; };
-  return { el: h('main', { class: 'page' }, heading('Le calendrier'),
+  return { el: h('main', { class: 'page aided' }, heading('Le calendrier'),
     h('section', { class: 'card' }, h('div', { class: 'month-head' }, button('btn step-btn', () => move(-1), h('span', { 'aria-hidden': 'true' }, '‹'), h('span', { class: 'sr' }, 'Mois précédent')), title, button('btn step-btn', () => move(1), h('span', { 'aria-hidden': 'true' }, '›'), h('span', { class: 'sr' }, 'Mois suivant'))),
       grid, info, h('p', { class: 'hint keys' }, h('span', { class: 'swatch' }), 'A son propre nom', h('span', { class: 'swatch red' }), 'Repos')),
     tiles(

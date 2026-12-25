@@ -23,7 +23,9 @@ html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body { color: var(--ink); background: var(--page); font: 16px/1.55 "Plus Jakarta Sans", system-ui, Roboto, sans-serif; word-spacing: .06em; -webkit-tap-highlight-color: transparent; }
 .jp, [lang=ja] { word-break: auto-phrase; overflow-wrap: anywhere; font-family: "Plus Jakarta Sans", var(--jp); } .tight { white-space: nowrap; }
 rt { font-size: .6em; font-weight: 400; user-select: none; }
-.no-furigana rt { display: none; }
+/* `aided` : une liste de mots ou une fiche, où l'on vient vérifier une lecture. `use` : une phrase dans une de ces pages. */
+.no-furigana ruby:not(.shown) rt, .fade-furigana ruby.known:not(.shown, .aided *) rt, .fade-furigana .use ruby.known:not(.shown) rt { display: none; }
+ruby.shown { border-radius: 6px; background: var(--deep); } ruby.shown rt { color: var(--on); font-weight: 600; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.8rem; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
 h2, h3 { font-size: 1.1rem; font-weight: 600; }

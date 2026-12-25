@@ -38,7 +38,7 @@ export function kanaScreen(store: AppStore): Screen {
       ...(set === 'katakana' ? [table('Sons étrangers', [EXTENDED], 3, 'Pour les sons qui n’existent pas en japonais.')] : []));
   }
   draw();
-  return { el: h('main', { class: 'page' }, heading('Kana'), chips, body,
+  return { el: h('main', { class: 'page aided' }, heading('Kana'), chips, body,
     h('a', { class: 'btn primary', href: '#exercices/theme/kana' }, 'S’exercer')) };
 }
 
@@ -57,7 +57,7 @@ function signPage(store: AppStore, sign: string): HTMLElement {
   const note = odd[sign] ?? (strokes ? undefined : `Un petit ${sign[1]} se lie au signe qui le précède : un seul son.`);
   // Toucher un signe dans le tableau suffit pour l'entendre.
   if (maySpeak()) say(speakableSign(sign));
-  return h('main', { class: 'page' },
+  return h('main', { class: 'page aided' },
     h('header', { class: 'lesson-head' }, h('div', {}, h('h1', { class: 'sr' }, `Le signe ${sign}`), h('p', {}, set === 'hiragana' ? 'En katakana : ' : 'En hiragana : ', jp(otherScript(sign))), note ? h('p', { class: 'hint' }, mixed(note)) : null), sayButton(sign, { text: speakableSign(sign) }), jp(sign, `emblem${sign.length > 1 ? ' two' : ''}`)),
     strokes ? part('Écriture', ...writing(strokes, () => undefined)) : part('S’écrit avec', tiles([...sign].map(big))),
     near.length ? part('À ne pas confondre', tiles(near)) : null,

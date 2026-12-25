@@ -44,7 +44,7 @@ export function board(): { el: HTMLElement; say: (line: Line, more?: Child) => v
   const el = h('div', { class: 'demo-say', 'aria-live': 'polite' });
   let old: string[] | null = null;
   return { el, say: ({ parts, fr }, more) => {
-    const text = h('p', { class: 'model' });
+    const text = h('p', { class: 'model use' });
     parts.forEach((p, i) => { if (p) text.append(old && old[i] !== p ? h('mark', {}, jp(p)) : jp(p), ' '); });
     old = parts;
     el.replaceChildren(h('div', {}, text, h('p', { class: 'fr' }, fr), more ? h('p', { class: 'hint' }, typeof more === 'string' ? mixed(more) : more) : null), sayButton(parts.filter(Boolean).join(' ')));

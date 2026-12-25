@@ -119,3 +119,20 @@ export const scenesRaw = (): any => {
   l.quiz = [];
   return p;
 };
+/** Cinq leçons : les kanji de la première et de la deuxième sont connus à la cinquième (contenu inventé). */
+export const knownRaw = (): any => {
+  const p = bareRaw(); p.id = 'connus'; p.title = 'Lot connus';
+  const kanji = (char: string, on: string[], kun: string[] = [], fr = char) => ({ id: `k${char.codePointAt(0)!.toString(16)}`, char, fr, on, kun });
+  const one = [kanji('飲', ['イン'], ['の.む'], 'boire'), kanji('食', ['ショク'], ['た.べる'], 'manger'), kanji('日', ['ニチ(ニ)', 'ジツ'], ['ひ(び)'], 'jour'), kanji('本', ['ホン'], [], 'livre'), kanji('手', ['シュ'], ['て'], 'main'), kanji('紙', ['シ'], ['かみ'], 'papier'),
+    kanji('一', ['イチ'], [], 'un'), kanji('三', ['サン'], [], 'trois'), kanji('人', ['ジン', 'ニン'], ['ひと'], 'personne'), kanji('今', ['コン'], ['いま'], 'maintenant'), kanji('来', ['ライ'], ['き.ます', 'く.る', 'こ.ない'], 'venir'), kanji('月', ['ゲツ', 'ガツ'], ['つき'], 'mois'), kanji('曜', ['ヨウ'], [], 'jour de la semaine')];
+  const words = [{ id: 'nomu', jp: '飲[の]む', fr: 'boire', group: 'godan', polite: true, phrase: 'お茶[ちゃ]を 飲[の]みます。' }, { id: 'hon', jp: '本[ほん]', fr: 'livre' }, { id: 'kyou', jp: '今日[きょう]', fr: 'aujourd’hui' }, { id: 'kuru', jp: '来[く]る', fr: 'venir', group: 'kuru', polite: true }];
+  const lesson = (n: number, more: object) => ({ ...p.lessons[0], id: ['un', 'deux', 'trois', 'quatre', 'cinq'][n - 1], order: n, title: `Étape ${n}`, emblem: '本', grammar: [], kanji: [], sentences: [], quiz: [], vocab: [], points: ['Un point.'], ...more });
+  p.lessons = [lesson(1, { kanji: one, vocab: words }), lesson(2, { kanji: [kanji('学', ['ガク']), kanji('校', ['コウ']), kanji('店', ['テン'], ['みせ'])].map((k, i) => ({ ...k, fr: ['étude', 'école', 'magasin'][i] })).slice(0, 3) }), lesson(3, {}), lesson(4, {}),
+    lesson(5, {
+      goals: [{ say: 'Dire où tu bois', jp: '店[みせ]で お茶[ちゃ]を 飲[の]みます。', key: '飲[の]みます', fr: 'Je bois du thé au café.', rule: 'de' }],
+      grammar: [{ id: 'de', title: '〜で : le lieu', summary: 'で marque le lieu de l’action.', examples: [{ jp: '学校[がっこう]で 本[ほん]を 読[よ]みます。', fr: 'Je lis à l’école.' }] }],
+      dialogue: [{ who: 'アナ', jp: '今日[きょう] 店[みせ]で 飲[の]みますか。', fr: 'On boit au café aujourd’hui ?' }, { who: 'レオ', jp: 'はい、来[き]てください。紅茶[こうちゃ]も あります。', fr: 'Oui, viens. Il y a aussi du thé noir.' }],
+      sentences: [{ id: 's1', tokens: ['店[みせ]', 'で', '飲[の]みます'], fr: 'Je bois au café.', particle: 1 }],
+    })];
+  return p;
+};

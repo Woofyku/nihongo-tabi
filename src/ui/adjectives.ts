@@ -22,7 +22,7 @@ export function adjectivesScreen(store: AppStore): Screen {
 function gallery(store: AppStore, path: string): HTMLElement {
   const lib = store.library;
   const all = lib.adjectives();
-  if (!all.length) return h('main', { class: 'page' }, heading('Adjectifs'), h('p', { class: 'hint' }, 'Tes adjectifs apparaîtront ici dès qu’une leçon en contiendra.'));
+  if (!all.length) return h('main', { class: 'page aided' }, heading('Adjectifs'), h('p', { class: 'hint' }, 'Tes adjectifs apparaîtront ici dès qu’une leçon en contiendra.'));
   const scope = lib.lesson(path);
   const filters: { name: string; keep: (e: Adj) => boolean }[] = [
     ...(scope ? [{ name: scope.lesson.order ? `Leçon ${scope.lesson.order}` : scope.lesson.title, keep: (e: Adj) => e.lesson === scope }] : []),
@@ -52,7 +52,7 @@ function gallery(store: AppStore, path: string): HTMLElement {
     body.replaceChildren(tiles(...[...themes].sort((a, b) => big(b[1]) - big(a[1])).map(([name, list], i) => fold(`${filters[active]!.name}-${name}`, cover(name, list), String(list.flat().length), () => [duos(list)], !i || (!!scope && !active)))));
   }
   draw();
-  return h('main', { class: 'page' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), segments('Filtrer', filters.map((f) => f.name), filters[0]!.name, (n) => { active = filters.findIndex((f) => f.name === n); draw(); }), body,
+  return h('main', { class: 'page aided' }, heading('Adjectifs', h('span', { class: 'count' }, String(all.length))), segments('Filtrer', filters.map((f) => f.name), filters[0]!.name, (n) => { active = filters.findIndex((f) => f.name === n); draw(); }), body,
     h('h2', {}, 'Dans une phrase'), h('div', { class: 'three' }, tiles(...SHOWS.map(([id, name]) => fold(`montre-${id}`, h('span', { class: 'staged' }, demoStill(id), h('strong', {}, name)), null, () => demoPlace(lib, id))))),
     h('a', { class: 'btn primary', href: '#exercices/theme/adjectifs' }, 'S’exercer'));
 }
@@ -73,7 +73,7 @@ function sheet(store: AppStore, e: Adj): HTMLElement {
     }));
   }
   draw();
-  return h('main', { class: 'page' }, h('section', { class: 'card hero' }, v.scene ? sceneView(v.scene) : null, h('h1', {}, jp(taught(v))), h('p', { class: 'meaning' }, h('strong', {}, v.fr), h('br'), h('span', { class: 'hint' }, mixed(`adjectif en ${v.adj === 'i' ? 'い' : 'な'}`))),
+  return h('main', { class: 'page aided' }, h('section', { class: 'card hero' }, v.scene ? sceneView(v.scene) : null, h('h1', {}, jp(taught(v))), h('p', { class: 'meaning' }, h('strong', {}, v.fr), h('br'), h('span', { class: 'hint' }, mixed(`adjectif en ${v.adj === 'i' ? 'い' : 'な'}`))),
       v.note ? h('p', { class: 'note' }, mixed(v.note)) : null),
     h('section', { class: 'card' }, h('h2', {}, 'Ses formes'), result, grid),
     other ? h('section', { class: 'section' }, h('h2', {}, 'Le contraire'), h('a', { class: 'card opposite', href: link(other) }, other.item.scene ? sceneView(other.item.scene) : null, h('span', {}, jp(taught(other.item)), french(other.item)))) : null,

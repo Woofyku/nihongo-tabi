@@ -9,7 +9,7 @@ export function scaleView(s: ScaleItem): HTMLElement {
   const steps = s.rows.map((r, i) => {
     const no = /(ません|ない|ないです)。?$/.test(toKana(r.end));
     const size = Math.round(((s.rows.length - 1 - i) / (s.rows.length - 1)) * 10);
-    const b = button(`step ${no ? 'no' : ''}`.trim(), () => show(i), r.word ? jp(r.word) : h('span', { class: 'bare' }, 'sans mot'), h('span', { class: `bar size-${size}` }));
+    const b = button(`step ${no ? 'no' : ''}`.trim(), () => show(i), r.word ? jp(r.word, 'aided') : h('span', { class: 'bare' }, 'sans mot'), h('span', { class: `bar size-${size}` }));
     b.setAttribute('aria-label', r.word ?? `sans mot : ${r.fr}`);
     return b;
   });

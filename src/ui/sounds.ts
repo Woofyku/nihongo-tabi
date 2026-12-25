@@ -36,7 +36,7 @@ export function soundTable(verbs: VerbEntry[], form: SoundForm): HTMLElement[] {
   // Au dictionnaire, la terminaison est déjà le son qui change.
   const whole = form === 'dictionary';
   let covered = false;
-  const body = h('div', { class: 'section' });
+  const body = h('div', { class: 'section aided' });
   const head = (from: string, to: string): HTMLElement => h('span', { class: 'te-head' }, jp(from, 'stem'), h('span', { 'aria-label': 'devient' }, '→'), jp(to, 'ending'));
 
   function line(v: VerbEntry): HTMLElement {

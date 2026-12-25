@@ -4,7 +4,7 @@ Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installa
 
 Le nom fond 日 (ひ, le jour) dans しおり, le marque-page. Le logo aussi : 日 coupé en ruban (`src/logo.svg`, les icônes s'en tirent avec `node tools/icones.mjs`).
 
-Trois onglets, et le détail se déplie sur demande. La couleur dit où l'on est : chaque groupe de quatre leçons et chaque famille de repères a la sienne, du haut de la page aux tuiles.
+Trois onglets, et le détail se déplie sur demande. La couleur dit où l'on est : chaque groupe de quatre leçons et chaque famille de repères a la sienne, en haut de la page et sur le japonais. Le reste est neutre.
 
 - **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis toutes les leçons sur un écran, quatre par ligne. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji. Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
 - **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana (le son et le tracé de chaque signe), classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances.

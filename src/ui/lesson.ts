@@ -5,16 +5,18 @@ import { conjugate } from '../domain/conjugation';
 import type { GoalItem, GrammarItem, LessonData, PAGES, VocabItem } from '../domain/pack';
 import type { Section } from '../domain/progress';
 import { nextSection, readingOf, sectionsOf } from '../domain/reading';
+import { toKana } from '../domain/japanese';
 import { taught } from '../domain/library';
 import { assembled, button, dayName, fold, goTo, h, jp, marked, mixed, segments, tiles, twoLines, type Child, type Screen } from './dom';
 import { demoStill, entryView, example, grammarBody } from './entry';
 import { kanjiGrid } from './kanji';
+import { also } from './reference';
 import { sceneView } from './scene';
 import { scaleView } from './scales';
 import { stamp } from './stamp';
 import { sayAll, sayButton } from './voice';
 
-const SEE: Record<(typeof PAGES)[number], string> = { formes: 'Les formes et leurs idées', calendrier: 'Le calendrier', fetes: 'Fêtes et culture', habits: 'Les habits en 3D' };
+const SEE: Record<(typeof PAGES)[number], string> = { formes: 'Formes', calendrier: 'Calendrier', fetes: 'Fêtes', habits: 'Les habits' };
 type Line = NonNullable<LessonData['dialogue']>[number];
 type Table = NonNullable<LessonData['tables']>[number];
 /** Dessins visibles sur une tuile de mots fermée. */
@@ -44,10 +46,11 @@ export function lessonScreen(store: AppStore, ref: LessonRef, asked: string, rul
   const essential = (): Child[] => [
     ...(l.goals?.length ? [h('h2', {}, 'Après cette leçon, tu sais'), h('ul', { class: 'goals' }, ...l.goals.map((g) => goalView(g, ref.key))), l.points.length ? h('h2', {}, 'Bon à savoir') : null] : [h('p', {}, mixed(l.summary))]),
     l.points.length ? h('ul', { class: 'points card' }, ...l.points.map((p) => h('li', {}, mixed(p)))) : null,
-    ...grid([l.dialogue?.length ? fold('dialogue', h('strong', {}, 'Dialogue'), null, () => dialogueView(l.dialogue!)) : null,
+    ...grid([l.dialogue?.length ? talkFold(l.dialogue) : null,
       // Avec un dialogue, les phrases feraient doublon : elles servent aux exercices.
       l.sentences.length && !l.dialogue?.length ? fold('phrases', h('strong', {}, 'Phrases'), String(l.sentences.length), () => l.sentences.map((s) => example(s.tokens.join(''), s.fr))) : null,
-      ...(l.grammar.length ? [] : [...compare, ...scales]), ...(l.see ?? []).map((p) => goTo(`#${p}`, h('strong', {}, SEE[p])))]),
+      ...(l.grammar.length ? [] : [...compare, ...scales])]),
+    ...(l.see?.length ? [h('h2', {}, 'À voir dans Repères'), tiles(...l.see.map((p) => also(p, h('strong', {}, SEE[p]))))] : []),
   ];
   /** Une tuile par règle. La première qui montre une animation en porte la scène. */
   const rules = (): Child[] => {
@@ -133,20 +136,35 @@ function goalView(g: GoalItem, key: string): HTMLElement {
 
 const grid = (items: Child[]): HTMLElement[] => (items.some(Boolean) ? [tiles(...items)] : []);
 
-function dialogueView(lines: Line[]): Node[] {
-  const who = [...new Set(lines.map((l) => l.who))];
+/** Une heure à la place du nom : c'est une journée racontée, pas un dialogue. */
+const isHour = (who: string): boolean => /^\d+:\d+$/.test(who);
+const speakers = (lines: Line[]): string[] => [...new Set(lines.map((l) => l.who))];
+/** La pastille d'un personnage : sa première lettre, dans sa couleur. */
+const face = (who: string, n: number): HTMLElement => h('span', { class: `face tone-${[0, 2, 1, 3][n % 4]}`, 'aria-hidden': 'true' }, jp(toKana(who)[0]!));
+/** La tuile du dialogue : qui parle, et de quoi. */
+function talkFold(lines: Line[]): HTMLElement {
+  const day = lines.every((l) => isHour(l.who)), titles = lines.flatMap((l) => l.title ?? []);
+  const box = fold('dialogue', h('span', { class: 'cast' }, h('span', { class: 'two-lines' }, h('strong', {}, day ? 'Une journée, heure par heure' : 'Dialogue'), h('small', {}, day ? `De ${lines[0]!.who} à ${lines.at(-1)!.who}` : mixed(titles.length ? titles.join(', puis ') : speakers(lines).join('、')))),
+    day ? null : h('span', { class: 'faces' }, ...speakers(lines).map(face))), null, () => dialogueView(lines, day ? 'Écouter la journée' : 'Écouter le dialogue'));
+  box.classList.add('wide', 'talk');
+  return box;
+}
+
+/** Comme un texte de théâtre : toutes les répliques sur la même marge, une couleur par personnage. */
+function dialogueView(lines: Line[], listen: string): Node[] {
+  const who = speakers(lines);
   const said = lines.map((l, i) => {
     // Chaque personnage a sa hauteur de voix.
-    const n = who.indexOf(l.who), pitch = [1.15, 0.8, 1.35, 0.65][n % 4]!;
-    return { jp: l.jp, pitch, el: h('div', { class: `bubble tint-${[0, 2, 1, 3][n % 4]} ${n % 2 ? 'right' : ''}`.trim() }, lines[i - 1]?.who !== l.who && h('small', {}, jp(l.who)), jp(l.jp, 'say'),
-      h('span', { class: 'fr' }, l.fr), sayButton(l.jp, { pitch })) };
+    const n = who.indexOf(l.who), hour = isHour(l.who), pitch = hour ? 1 : [1.15, 0.8, 1.35, 0.65][n % 4]!, enter = !hour && (lines[i - 1]?.who !== l.who || !!l.title);
+    return { jp: l.jp, pitch, el: h('div', { class: `reply${hour ? ' at' : enter ? ' enter' : ''}` }, hour ? h('span', { class: 'when' }, l.who) : enter ? face(l.who, n) : null, enter ? h('span', { class: `name-of tone-${[0, 2, 1, 3][n % 4]}` }, jp(l.who)) : null,
+      jp(l.jp, 'say'), h('span', { class: 'fr' }, l.fr), sayButton(l.jp, { pitch })) };
   });
   const box = h('div', { class: 'dialogue' }, ...said.flatMap((s, i) => [lines[i]!.title ? h('h3', {}, mixed(lines[i]!.title!)) : '', s.el]));
   const toggle = button('btn', () => {
     const hidden = box.classList.toggle('no-french');
     toggle.textContent = hidden ? 'Afficher le français' : 'Cacher le français';
   }, 'Cacher le français');
-  return [sayAll('Écouter le dialogue', () => said), box, toggle];
+  return [sayAll(listen, () => said), box, toggle];
 }
 
 const tableView = (t: Table): Child[] => [t.intro ? h('p', {}, mixed(t.intro)) : null,

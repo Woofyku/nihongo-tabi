@@ -31,6 +31,6 @@ function sheet(at: number): HTMLElement {
   const f = FESTIVALS[at]!, exact = /^\d/.test(f.when);
   const step = (x: Festival | undefined, name: string): HTMLElement => (x ? h('a', { class: 'btn', href: `#fetes/${x.id}`, 'aria-label': `${name} : ${x.fr}` }, h('span', {}, name === 'Précédente' ? '‹ ' : null, jp(x.jp), name === 'Suivante' ? ' ›' : null)) : h('span'));
   return h('main', { class: 'page' }, h('section', { class: 'card feast-card' }, picture(f), h('h1', {}, jp(f.jp)), h('p', { class: 'hint' }, f.fr),
-    h('p', {}, h('strong', {}, f.when), exact ? h('span', {}, ' : ', jp(`${monthJp(f.month)} ${dayJp(f.day)}`)) : null), h('p', { class: 'story' }, mixed(f.text)), words(f.words)),
+    h('p', {}, h('strong', {}, f.when), exact ? h('span', {}, ' : ', jp(`${monthJp(f.month)} ${dayJp(f.day)}`)) : null)), h('section', { class: 'card' }, h('p', {}, mixed(f.text)), words(f.words)),
   h('div', { class: 'steps-nav', role: 'group', 'aria-label': 'Autres fêtes' }, step(FESTIVALS[at - 1], 'Précédente'), step(FESTIVALS[at + 1], 'Suivante')));
 }

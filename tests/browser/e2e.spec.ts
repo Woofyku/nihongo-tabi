@@ -152,6 +152,17 @@ test('repères : les voisines d’une rubrique sont à un geste, dans la même c
   expect(await paint()).not.toBe(blue);
 });
 
+test('repères : chaque rubrique a sa tuile, détachée des autres', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '#reperes');
+  const boxes = await page.locator('.shelf a').evaluateAll((as) => as.map((a) => { const r = a.getBoundingClientRect(); return { x: r.left, end: r.right, y: Math.round(r.top), paint: getComputedStyle(a).backgroundColor, cut: a.scrollWidth > a.clientWidth }; }));
+  for (const [i, b] of boxes.entries()) {
+    expect(b.cut).toBe(false);
+    const next = boxes[i + 1];
+    if (next?.y === b.y) { expect(next.x - b.end).toBeGreaterThanOrEqual(4); expect(next.paint).toBe(b.paint); } else if (next) expect(next.paint).not.toBe(b.paint);
+  }
+});
+
 test('#verbes/<forme> ouvre une forme, les autres sont à un bouton de là', async ({ page }) => {
   await start(page, '#verbes/tewaikemasen');
   await expect(page.locator('.hero')).toContainText('il ne faut pas faire');
@@ -387,10 +398,11 @@ test('leçon riche : dialogue, tableau, thèmes, puis une série sur cette leço
   await expect(page.locator('#toast')).toContainText('Lot riche');
   await start(page, '#cours/riche/un');
   await unfold(page, 'Dialogue');
-  await expect(page.locator('.bubble')).toHaveCount(3);
-  await expect(page.locator('.bubble.right .fr')).toBeVisible();
+  await expect(page.locator('.reply')).toHaveCount(3);
+  await expect(page.locator('.reply .name-of')).toHaveText(['みせ', 'アナ', 'みせ']);
+  await expect(page.locator('.reply .fr').first()).toBeVisible();
   await page.getByRole('button', { name: 'Cacher le français' }).click();
-  await expect(page.locator('.bubble.right .fr')).toBeHidden();
+  await expect(page.locator('.reply .fr').first()).toBeHidden();
   await part(page, 'Grammaire');
   await unfold(page, 'Long ou court');
   await expect(page.getByRole('table')).toContainText('immeuble');

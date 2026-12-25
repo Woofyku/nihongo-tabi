@@ -10,7 +10,7 @@ const contrast = (a: string, b: string): number => { const [x, y] = [light(a), l
 describe('couleurs des lieux : le texte reste lisible partout', () => {
   it('cinq couleurs', () => { expect(tones.map((t) => t[1])).toEqual(['0', '1', '2', '3', '4']); });
   it.each(tones.map((t) => [t[1]!, t[2]!]))('couleur %s', (_, tone) => {
-    const page = value(root, 'page'), [on, tint, deep, soft] = ['on', 'tint', 'deep', 'soft'].map((n) => value(tone, n)) as [string, string, string, string];
+    const page = value(root, 'page'), soft = value(root, 'card'), [on, tint, deep] = ['on', 'tint', 'deep'].map((n) => value(tone, n)) as [string, string, string];
     for (const back of [page, soft, tint, deep]) expect(contrast(on, back), `on sur ${back}`).toBeGreaterThanOrEqual(4.5);
     for (const [name, backs] of [['ink', [page, soft, tint, deep]], ['quiet', [page, soft, tint, deep]], ['muted', [page, soft, tint]]] as const) for (const back of backs) expect(contrast(value(root, name), back), `${name} sur ${back}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(value(root, 'accent'), tint), 'lien de retour').toBeGreaterThanOrEqual(4.5);

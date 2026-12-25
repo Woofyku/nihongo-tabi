@@ -88,3 +88,42 @@ test('une règle ouverte depuis le résumé ne se cache pas sous les intercalair
   const [tabs, rule] = await Promise.all(['.dividers', '.fold[open] > summary'].map((s) => page.locator(s).boundingBox()));
   expect(rule!.y).toBeGreaterThanOrEqual(tabs!.y + tabs!.height);
 });
+
+test('dialogue : un personnage, une couleur ; toutes les répliques sur la même marge, sur toute la largeur', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '#reglages');
+  await upload(page, JSON.stringify(richRaw()));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/riche/un');
+  await page.locator('.talk > summary').click();
+  const faces = await page.locator('.reply .face').evaluateAll((es) => es.map((e) => getComputedStyle(e).backgroundColor));
+  expect(faces).toHaveLength(3);
+  expect(faces[0]).toBe(faces[2]);
+  expect(faces[0]).not.toBe(faces[1]);
+  expect(faces).not.toContain('rgba(0, 0, 0, 0)');
+  const lines = await page.locator('.reply .say').evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width]; }));
+  expect(new Set(lines.map(([x]) => x)).size).toBe(1);
+  expect(lines[0]![1]).toBeGreaterThan(250);
+});
+
+test('dialogue : une journée racontée se lit heure par heure, sans personnage', async ({ page }) => {
+  await start(page, '#reglages');
+  const p = richRaw(); p.lessons[0].dialogue = [{ who: '9:00', jp: 'おきました。', fr: 'Je me suis levé.' }, { who: '9:30', jp: 'たべました。', fr: 'J’ai mangé.' }];
+  await upload(page, JSON.stringify(p));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await start(page, '#cours/riche/un');
+  await page.locator('.talk > summary').click();
+  await expect(page.locator('.talk > summary strong')).toBeVisible();
+  await expect(page.locator('.talk > summary')).toContainText('Une journée, heure par heure');
+  await expect(page.locator('.reply .when')).toHaveText(['9:00', '9:30']);
+  await expect(page.locator('.face')).toHaveCount(0);
+});
+
+test('couleur : le haut de page dit le lieu, les tuiles restent neutres', async ({ page }) => {
+  const paint = (s: string) => page.locator(s).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  await start(page, '#formes');
+  const [top, tile] = [await paint('#top'), await paint('.tiles > *')];
+  await start(page, '#fetes');
+  expect(await paint('#top')).not.toBe(top);
+  expect(await paint('.tiles > *')).toBe(tile);
+});

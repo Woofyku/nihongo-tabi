@@ -29,6 +29,12 @@ function families(store: AppStore): { title: string; tone: Tone; rows: Row[] }[]
   return all.map(([title, tone, list]) => ({ title, tone, rows: list.filter((r) => r[3]) })).filter((f) => f.rows.length);
 }
 
+/** Un renvoi depuis une leçon : le nom de la rubrique, et le signe qu'elle porte dans Repères. */
+export function also(id: string, name: Child): HTMLElement {
+  const bit = { formes: () => jp('て'), calendrier: calendar, fetes: lantern, habits: shirt }[id];
+  return h('a', { class: 'fold go also', href: `#${id}` }, bit ? h('span', { class: 'bit', 'aria-hidden': 'true' }, bit()) : null, h('span', { class: 'fold-title' }, name));
+}
+
 /** `#reperes` : tout ce qui ne dépend pas d'une leçon, sur quatre étagères de couleur. */
 export function referenceScreen(store: AppStore): Screen {
   return { el: h('main', { class: 'page' }, heading('Repères'), ...families(store).map(({ title, tone, rows }) =>

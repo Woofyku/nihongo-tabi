@@ -16,6 +16,8 @@ export interface Stage {
   /** De près, l'avant-bras levé passerait devant le visage : on ne dessine rien au-delà. */
   edge: number;
   camera(): Camera; draw(): void; reach(yaw: number): void;
+  /** L'image d'un maillage seul, centré dans un carré de `size` pixels, vu sous l'angle `yaw` ; `room` : la marge autour. `null` si l'écran a été quitté entre-temps. */
+  photo(mesh: Mesh, size: number, yaw: number, room: number): HTMLCanvasElement | null;
   add(mesh: Mesh, from?: V3): Layer; drop(layer: Layer): void; weigh(layer: Layer, weights: Float32Array): void;
 }
 
@@ -59,10 +61,39 @@ export function createStage(canvas: HTMLCanvasElement, frameOf: { y: number; hei
       const layer: Layer = { mesh, weights: new Float32Array(mesh.position.length / 3), shift: from && !calm ? [...from] : [0, 0, 0], show: from && !calm ? 0 : 1, goal: { shift: [0, 0, 0], show: 1 } };
       layers.set(layer, upload(layer)); stage.draw(); return layer;
     },
-    drop(layer) { const slot = layers.get(layer); layers.delete(layer); if (slot) Object.values(slot).forEach((b) => gl.deleteBuffer(b)); stage.draw(); },
+    drop(layer) { const slot = layers.get(layer); layers.delete(layer); if (slot) free(slot); stage.draw(); },
+    photo(mesh, size, yaw, room) {
+      if (!canvas.clientWidth || !canvas.clientHeight || gl.isContextLost()) return null;
+      const lo: V3 = [9, 9, 9], hi: V3 = [-9, -9, -9];
+      for (let i = 0; i < mesh.position.length; i++) { const a = i % 3, v = mesh.position[i]!; lo[a] = Math.min(lo[a]!, v); hi[a] = Math.max(hi[a]!, v); }
+      const middle = (a: number): number => (lo[a]! + hi[a]!) / 2, [w, h, d] = hi.map((v, a) => v - lo[a]!) as V3, shift: V3 = [-middle(0), 0, -middle(2)];
+      const layer: Layer = { mesh, weights: new Float32Array(mesh.position.length / 3), shift, show: 1, goal: { shift, show: 1 } }, slot = upload(layer);
+      fit();
+      // On dessine dans un coin de la scène, on recopie, puis la scène se redessine aussitôt : rien ne se voit.
+      const side = Math.min(size, canvas.width, canvas.height), shot = document.createElement('canvas'); shot.width = shot.height = side;
+      paint({ yaw, pitch: PITCH * 2, y: middle(1), height: Math.max(h, w * Math.cos(yaw) + d * Math.abs(Math.sin(yaw))) * room, aspect: 1 }, side, side, [[layer, slot]], 0, 9);
+      shot.getContext('2d')!.drawImage(canvas, 0, canvas.height - side, side, side, 0, 0, side, side);
+      free(slot); frame(); return shot;
+    },
     weigh(layer, weights) { layer.weights = weights; gl.bindBuffer(gl.ARRAY_BUFFER, layers.get(layer)!.w); gl.bufferData(gl.ARRAY_BUFFER, weights as Float32Array<ArrayBuffer>, gl.STATIC_DRAW); },
   };
 
+  const free = (slot: Slot): void => Object.values(slot).forEach((b) => gl.deleteBuffer(b));
+  function fit(): void {
+    const ratio = Math.min(2, devicePixelRatio), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  function paint(c: Camera, w: number, h: number, list: [Layer, Slot][], glow: number, edge: number): void {
+    gl!.viewport(0, 0, w, h); gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
+    gl!.uniform4f(u.turn, Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(c.pitch), Math.sin(c.pitch));
+    gl!.uniform4f(u.lens, c.y, c.height / 2, c.aspect, CAMERA_DEPTH); gl!.uniform1f(u.glow, glow); gl!.uniform1f(u.edge, edge);
+    // Ce qui est transparent se dessine en dernier, par-dessus le reste.
+    for (const [l, slot] of list.sort(([a], [b]) => b.show - a.show)) {
+      for (const [k, size] of [['p', 3], ['n', 3], ['c', 3], ['w', 1]] as const) { gl!.bindBuffer(gl!.ARRAY_BUFFER, slot[k]); gl!.vertexAttribPointer(at[k], size, gl!.FLOAT, false, 0, 0); }
+      gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, slot.index); gl!.uniform3f(u.shift, ...l.shift); gl!.uniform1f(u.show, l.show);
+      gl!.drawElements(gl!.TRIANGLES, l.mesh.index.length, gl!.UNSIGNED_SHORT, 0);
+    }
+  }
   function frame(): void {
     pending = 0;
     if (!canvas.isConnected || gl!.isContextLost()) return;
@@ -74,18 +105,9 @@ export function createStage(canvas: HTMLCanvasElement, frameOf: { y: number; hei
       l.shift = l.shift.map((v, i) => near(v, l.goal.shift[i]!, 0.14)) as V3; l.show = near(l.show, l.goal.show, 0.14);
       if (l.show === 0 && l.goal.show === 0) stage.drop(l);
     }
-    const ratio = Math.min(2, devicePixelRatio), w = Math.round(canvas.clientWidth * ratio), hgt = Math.round(canvas.clientHeight * ratio);
-    if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+    fit();
     const c = stage.camera();
-    gl!.viewport(0, 0, w, hgt); gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
-    gl!.uniform4f(u.turn, Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(c.pitch), Math.sin(c.pitch));
-    gl!.uniform4f(u.lens, c.y, c.height / 2, c.aspect, CAMERA_DEPTH); gl!.uniform1f(u.glow, now.glow); gl!.uniform1f(u.edge, stage.edge);
-    // Ce qui est transparent se dessine en dernier, par-dessus le reste.
-    for (const [l, slot] of [...layers].sort(([a], [b]) => b.show - a.show)) {
-      for (const [k, size] of [['p', 3], ['n', 3], ['c', 3], ['w', 1]] as const) { gl!.bindBuffer(gl!.ARRAY_BUFFER, slot[k]); gl!.vertexAttribPointer(at[k], size, gl!.FLOAT, false, 0, 0); }
-      gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, slot.index); gl!.uniform3f(u.shift, ...l.shift); gl!.uniform1f(u.show, l.show);
-      gl!.drawElements(gl!.TRIANGLES, l.mesh.index.length, gl!.UNSIGNED_SHORT, 0);
-    }
+    paint(c, canvas.width, canvas.height, [...layers], now.glow, stage.edge);
     onFrame?.(c);
     if (moving) stage.draw();
   }

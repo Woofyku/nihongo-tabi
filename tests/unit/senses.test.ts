@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FORM_IDS, FORMS } from '../../src/domain/conjugation';
-import { GARMENTS, GARMENT_IDS, garment, makeGarmentQuiz, makeWearQuiz, makeWornQuiz, putOn, removing, wearing } from '../../src/domain/clothes';
+import { GARMENTS, GARMENT_IDS, WEAR, WEAR_IDS, garment, makeGarmentQuiz, makeWearQuiz, makeWornQuiz, putOn, removing, takeOff, told, wearing } from '../../src/domain/clothes';
 import { seededRng } from '../../src/domain/exercises';
 import { toKana, toSurface } from '../../src/domain/japanese';
 import { SHEETS, makeSenseQuiz } from '../../src/domain/senses';
@@ -53,6 +53,16 @@ describe('habits', () => {
     expect(putOn(['kimono'], 'zubon')).toEqual(['zubon']); expect(putOn(['shatsu'], 'nekutai')).toEqual(['shatsu', 'nekutai']); expect(putOn(['shatsu'], 'shatsu')).toEqual(['shatsu']);
     expect(putOn(['boushi', 'megane'], 'herumetto')).toEqual(['megane', 'herumetto']); expect(putOn(['shatsu', 'nekutai', 'zubon'], 'suutsu')).toEqual(['shatsu', 'nekutai', 'suutsu']); expect(putOn(['suutsu'], 'kimono')).toEqual(['kimono']);
   });
+  it('une cravate se noue sur une chemise, et part avec elle', () => {
+    expect(putOn(['zubon'], 'nekutai')).toEqual(['zubon', 'shatsu', 'nekutai']); expect(putOn(['seetaa'], 'nekutai')).toEqual(['shatsu', 'nekutai']); expect(putOn(['kimono', 'kutsu'], 'nekutai')).toEqual(['kutsu', 'shatsu', 'nekutai']);
+    expect(takeOff(['shatsu', 'nekutai', 'zubon'], 'shatsu')).toEqual(['zubon']); expect(takeOff(['shatsu', 'nekutai'], 'nekutai')).toEqual(['shatsu']); expect(takeOff(['kutsu'], 'kutsu')).toEqual([]);
+  });
+  it('dit en français ce qui vient de se passer', () => {
+    const say = (id: (typeof GARMENT_IDS)[number]) => [told(garment(id), true), told(garment(id), false)];
+    expect(say('kooto')).toEqual(['mettre un manteau', 'enlever le manteau']); expect(say('mafuraa')).toEqual(['mettre une écharpe', 'enlever l’écharpe']); expect(say('suutsu')).toEqual(['mettre un costume', 'enlever le costume']);
+    expect(say('iyaringu')).toEqual(['mettre des boucles d’oreilles', 'enlever les boucles d’oreilles']); expect(say('kasa')).toEqual(['prendre un parapluie', 'poser le parapluie']);
+  });
+  it('chaque verbe dit son endroit en deux ou trois mots', () => { for (const w of WEAR_IDS) expect(WEAR[w].spot.length, w).toBeLessThan(15); });
   it('exercices : réponses distinctes, une seule juste', () => {
     for (const g of GARMENTS) for (let i = 0; i < 6; i++) for (const q of [makeWearQuiz(g, seededRng(i)), makeWornQuiz(g, seededRng(i)), makeGarmentQuiz(g, 'jp', seededRng(i)), makeGarmentQuiz(g, 'fr', seededRng(i))]) {
       expect(new Set(q.options).size).toBe(q.options.length); expect(q.options).toContain(q.answer); expect(q.options.length).toBeGreaterThan(2);

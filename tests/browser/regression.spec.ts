@@ -1,7 +1,7 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
 import { countRaw, richRaw, scenesRaw } from '../helpers';
-import { SCREENS, giveVoice, start, upload } from './helpers';
+import { SCREENS, giveVoice, start, tab, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
   // Chaque écriture dure 300 ms de plus.
@@ -126,4 +126,17 @@ test('couleur : le haut de page dit le lieu, les tuiles restent neutres', async 
   await start(page, '#fetes');
   expect(await paint('#top')).not.toBe(top);
   expect(await paint('.tiles > *')).toBe(tile);
+});
+
+test('habits : quitter l’écran pendant que les images se fabriquent ne casse rien', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await start(page, '#habits');
+  await page.locator('.dresser.ready').waitFor();
+  await page.locator('.spot', { hasText: 'つけます' }).click();
+  await tab(page, 'Cours');
+  await page.waitForTimeout(900);
+  await start(page, '#habits');
+  await expect(page.locator('.hanger .photo canvas')).toHaveCount(5);
+  expect(errors).toEqual([]);
 });

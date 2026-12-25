@@ -1,30 +1,30 @@
 import { conjugate, type FormId, type Verb } from './conjugation';
 import { shuffle, type Choice, type Rng } from './exercises';
 
-/** En japonais, le verbe « mettre » dépend de l'endroit où va le vêtement. */
+/** En japonais, le verbe « mettre » dépend de l'endroit où va le vêtement. `spot` : l'endroit, assez court pour une étiquette. */
 export const WEAR_IDS = ['kiru', 'haku', 'kaburu', 'kakeru', 'tsukeru', 'motsu'] as const;
 export type WearId = (typeof WEAR_IDS)[number];
-export const WEAR: Record<WearId, Verb & { where: string }> = {
-  kiru: { jp: '着[き]る', group: 'ichidan', where: 'Le haut du corps, ou le corps entier' }, haku: { jp: 'はく', group: 'godan', where: 'Les jambes et les pieds' },
-  kaburu: { jp: 'かぶる', group: 'godan', where: 'Sur la tête' }, kakeru: { jp: 'かける', group: 'ichidan', where: 'Posé sur le nez' }, tsukeru: { jp: 'つける', group: 'ichidan', where: 'Les accessoires' },
-  motsu: { jp: '持[も]つ', group: 'godan', where: 'À la main' },
+export const WEAR: Record<WearId, Verb & { where: string; spot: string }> = {
+  kiru: { jp: '着[き]る', group: 'ichidan', where: 'Le haut du corps, ou le corps entier', spot: 'Haut du corps' }, haku: { jp: 'はく', group: 'godan', where: 'Les jambes et les pieds', spot: 'Jambes, pieds' },
+  kaburu: { jp: 'かぶる', group: 'godan', where: 'Sur la tête', spot: 'Sur la tête' }, kakeru: { jp: 'かける', group: 'ichidan', where: 'Posé sur le nez', spot: 'Sur le nez' }, tsukeru: { jp: 'つける', group: 'ichidan', where: 'Les accessoires', spot: 'Accessoires' },
+  motsu: { jp: '持[も]つ', group: 'godan', where: 'À la main', spot: 'À la main' },
 };
 const NUGU: Verb = { jp: '脱[ぬ]ぐ', group: 'godan' }, TORU: Verb = { jp: '取[と]る', group: 'godan' }, OKU: Verb = { jp: '置[お]く', group: 'godan' };
 const OFF: Partial<Record<WearId, Verb>> = { kakeru: TORU, tsukeru: TORU, motsu: OKU };
 
 export const GARMENT_IDS = ['boushi', 'megane', 'mafuraa', 'nekutai', 'shatsu', 'seetaa', 'kooto', 'kimono', 'zubon', 'sukaato', 'kutsushita', 'kutsu', 'tebukuro', 'tokei', 'suutsu', 'herumetto', 'iyaringu', 'kasa'] as const;
 export type GarmentId = (typeof GARMENT_IDS)[number];
-export interface Garment { id: GarmentId; jp: string; fr: string; wear: WearId; note?: string }
+export interface Garment { id: GarmentId; jp: string; un: 'un' | 'une' | 'des'; fr: string; wear: WearId; note?: string }
 export const GARMENTS: readonly Garment[] = [
-  { id: 'shatsu', jp: 'シャツ', fr: 'chemise', wear: 'kiru', note: 'Un t-shirt : ティーシャツ.' }, { id: 'seetaa', jp: 'セーター', fr: 'pull', wear: 'kiru' }, { id: 'kooto', jp: 'コート', fr: 'manteau', wear: 'kiru', note: 'Une veste : 上着[うわぎ].' },
-  { id: 'suutsu', jp: 'スーツ', fr: 'costume, tailleur', wear: 'kiru', note: 'Veste et pantalon ensemble : un seul verbe, 着[き]ます.' },
-  { id: 'kimono', jp: '着物[きもの]', fr: 'kimono', wear: 'kiru', note: 'Le côté gauche passe par-dessus le droit. L’inverse est réservé aux morts.' },
-  { id: 'zubon', jp: 'ズボン', fr: 'pantalon', wear: 'haku' }, { id: 'sukaato', jp: 'スカート', fr: 'jupe', wear: 'haku' }, { id: 'kutsushita', jp: '靴下[くつした]', fr: 'chaussettes', wear: 'haku', note: 'Mot à mot : « sous les chaussures ».' },
-  { id: 'kutsu', jp: '靴[くつ]', fr: 'chaussures', wear: 'haku', note: 'On les enlève en entrant dans une maison : 靴[くつ]を 脱[ぬ]いで ください.' },
-  { id: 'boushi', jp: '帽子[ぼうし]', fr: 'chapeau', wear: 'kaburu' }, { id: 'herumetto', jp: 'ヘルメット', fr: 'casque', wear: 'kaburu' }, { id: 'megane', jp: 'めがね', fr: 'lunettes', wear: 'kakeru' },
-  { id: 'nekutai', jp: 'ネクタイ', fr: 'cravate', wear: 'tsukeru', note: 'On dit aussi ネクタイを しめます, « serrer ».' }, { id: 'mafuraa', jp: 'マフラー', fr: 'écharpe', wear: 'tsukeru' }, { id: 'iyaringu', jp: 'イヤリング', fr: 'boucles d’oreilles', wear: 'tsukeru', note: 'Pour des oreilles percées : ピアス.' },
-  { id: 'tebukuro', jp: '手袋[てぶくろ]', fr: 'gants', wear: 'tsukeru', note: 'Mot à mot : « sacs à mains ».' }, { id: 'tokei', jp: '時計[とけい]', fr: 'montre', wear: 'tsukeru', note: '時計[とけい] veut dire aussi « horloge ».' },
-  { id: 'kasa', jp: '傘[かさ]', fr: 'parapluie', wear: 'motsu', note: 'Ouvert au-dessus de soi, on dit 傘[かさ]を さします.' },
+  { id: 'shatsu', jp: 'シャツ', un: 'une', fr: 'chemise', wear: 'kiru', note: 'Un t-shirt : ティーシャツ.' }, { id: 'seetaa', jp: 'セーター', un: 'un', fr: 'pull', wear: 'kiru' }, { id: 'kooto', jp: 'コート', un: 'un', fr: 'manteau', wear: 'kiru', note: 'Une veste : 上着[うわぎ].' },
+  { id: 'suutsu', jp: 'スーツ', un: 'un', fr: 'costume, tailleur', wear: 'kiru', note: 'Veste et pantalon ensemble : un seul verbe, 着[き]ます.' },
+  { id: 'kimono', jp: '着物[きもの]', un: 'un', fr: 'kimono', wear: 'kiru', note: 'Le côté gauche passe par-dessus le droit. L’inverse est réservé aux morts.' },
+  { id: 'zubon', jp: 'ズボン', un: 'un', fr: 'pantalon', wear: 'haku' }, { id: 'sukaato', jp: 'スカート', un: 'une', fr: 'jupe', wear: 'haku' }, { id: 'kutsushita', jp: '靴下[くつした]', un: 'des', fr: 'chaussettes', wear: 'haku', note: 'Mot à mot : « sous les chaussures ».' },
+  { id: 'kutsu', jp: '靴[くつ]', un: 'des', fr: 'chaussures', wear: 'haku', note: 'On les enlève en entrant dans une maison : 靴[くつ]を 脱[ぬ]いで ください.' },
+  { id: 'boushi', jp: '帽子[ぼうし]', un: 'un', fr: 'chapeau', wear: 'kaburu' }, { id: 'herumetto', jp: 'ヘルメット', un: 'un', fr: 'casque', wear: 'kaburu' }, { id: 'megane', jp: 'めがね', un: 'des', fr: 'lunettes', wear: 'kakeru' },
+  { id: 'nekutai', jp: 'ネクタイ', un: 'une', fr: 'cravate', wear: 'tsukeru', note: 'On dit aussi ネクタイを しめます, « serrer ».' }, { id: 'mafuraa', jp: 'マフラー', un: 'une', fr: 'écharpe', wear: 'tsukeru' }, { id: 'iyaringu', jp: 'イヤリング', un: 'des', fr: 'boucles d’oreilles', wear: 'tsukeru', note: 'Pour des oreilles percées : ピアス.' },
+  { id: 'tebukuro', jp: '手袋[てぶくろ]', un: 'des', fr: 'gants', wear: 'tsukeru', note: 'Mot à mot : « sacs à mains ».' }, { id: 'tokei', jp: '時計[とけい]', un: 'une', fr: 'montre', wear: 'tsukeru', note: '時計[とけい] veut dire aussi « horloge ».' },
+  { id: 'kasa', jp: '傘[かさ]', un: 'un', fr: 'parapluie', wear: 'motsu', note: 'Ouvert au-dessus de soi, on dit 傘[かさ]を さします.' },
 ];
 export const garment = (id: GarmentId): Garment => GARMENTS.find((g) => g.id === id)!;
 
@@ -35,12 +35,22 @@ export const gestures = (g: Garment): [on: string, worn: string, off: string] =>
 export const wearing = (g: Garment, form: FormId): string => `${g.jp}を ${conjugate(WEAR[g.wear], form).jp}`;
 export const removing = (g: Garment): string => `${g.jp}を ${conjugate(offVerb(g), 'masu').jp}`;
 
+/** Le geste en français : « mettre un manteau », « enlever l'écharpe ». */
+export function told(g: Garment, on: boolean): string {
+  const [put, , off] = gestures(g), name = g.fr.split(',')[0]!, the = /^[aeéiou]/.test(name) ? 'l’' : { un: 'le ', une: 'la ', des: 'les ' }[g.un];
+  return on ? `${g.wear === 'motsu' ? 'prendre' : put.toLowerCase()} ${g.un} ${name}` : `${off.toLowerCase()} ${the}${name}`;
+}
+
 /** Ce qui ne se porte pas ensemble : le dernier mis chasse les autres. */
 const CLASH: readonly (readonly GarmentId[])[] = [['zubon', 'sukaato', 'kimono'], ['kimono', 'kooto'], ['kimono', 'seetaa'], ['kimono', 'shatsu'], ['kimono', 'nekutai'], ['mafuraa', 'nekutai'], ['seetaa', 'nekutai'],
   ['boushi', 'herumetto'], ...(['zubon', 'sukaato', 'kimono', 'seetaa'] as const).map((x): readonly GarmentId[] => ['suutsu', x])];
 export function putOn(worn: readonly GarmentId[], id: GarmentId): GarmentId[] {
+  // Une cravate se noue sur une chemise : elle vient avec, si elle manque.
+  if (id === 'nekutai' && !worn.includes('shatsu')) worn = putOn(worn, 'shatsu');
   return [...worn.filter((x) => x !== id && !CLASH.some((c) => c.includes(x) && c.includes(id))), id];
 }
+
+export const takeOff = (worn: readonly GarmentId[], id: GarmentId): GarmentId[] => worn.filter((x) => x !== id && !(id === 'shatsu' && x === 'nekutai'));
 
 /** Quel verbe pour ce vêtement ? */
 export function makeWearQuiz(g: Garment, rng: Rng): Choice {

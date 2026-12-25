@@ -864,25 +864,62 @@ test('fêtes : la prochaine d’abord, une fiche par fête, les usages de tous l
   await expect(page.locator('.fold[open]')).toContainText('いただきます');
 });
 
-test('habits : le personnage s’habille, le verbe change avec l’endroit', async ({ page }) => {
+test('habits : on touche un verbe autour du corps, puis un vêtement', async ({ page }) => {
   await start(page, '#habits');
   await page.locator('.dresser.ready').waitFor();
-  const chip = (name: string) => page.locator('.closet .chip', { hasText: name });
-  await chip('帽').click();
-  await expect(page.locator('.worn-info')).toContainText('かぶります');
-  await chip('ズボン').click();
-  await expect(page.locator('.worn-info')).toContainText('はいて います');
+  const verb = (name: string) => page.locator('.spot', { hasText: name }), item = (name: string) => page.locator('.hanger', { hasText: name });
+  await expect(page.locator('.spot')).toHaveCount(6);
+  await expect(page.locator('.hanger')).toHaveText([/シャツ/, /セーター/, /コート/, /スーツ/, /kimono/]);
+  await expect(page.locator('.hanger .photo canvas')).toHaveCount(5); // chaque vêtement est montré en image
+  await verb('かぶります').click();
+  await item('chapeau').click();
+  await expect(page.locator('.worn-now')).toContainText('mettre un chapeau');
+  await expect(page.locator('.worn-now')).toContainText('かぶります');
+  await verb('はきます').click();
+  await item('ズボン').click();
+  await expect(page.locator('.gestures')).toContainText('はいて います');
   await expect(page.locator('.outfit')).toContainText('はいて、');
-  await chip('スカート').click(); // la jupe remplace le pantalon
-  await expect(chip('ズボン')).toHaveAttribute('aria-pressed', 'false');
-  await chip('傘').click(); // un parapluie se tient à la main
-  await expect(page.locator('.worn-info')).toContainText('持');
+  await item('スカート').click(); // la jupe remplace le pantalon
+  await expect(item('ズボン')).toHaveAttribute('aria-pressed', 'false');
+  await item('スカート').click(); // la toucher encore l'enlève
+  await expect(page.locator('.worn-now')).toContainText('enlever la jupe');
+  await verb('つけます').click();
+  await item('ネクタイ').click(); // la chemise vient avec la cravate
+  await expect(page.locator('.outfit')).toContainText('シャツ');
+  await verb('ちます').click(); // un parapluie se tient à la main
+  await item('parapluie').click();
+  await expect(page.locator('.worn-now')).toContainText('prendre un parapluie');
   await page.getByRole('button', { name: 'Tout enlever' }).click();
-  await expect(page.locator('.closet [aria-pressed=true]')).toHaveCount(0);
+  await expect(page.locator('.hanger[aria-pressed=true]')).toHaveCount(0);
   await page.getByRole('link', { name: 'M’exercer' }).click();
   await expect(page.locator('.choices .tile').first()).toBeVisible();
   await back(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Les habits');
+});
+
+test('habits : tout tient sur un écran, aucune étiquette n’en touche une autre', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '#habits');
+  await page.locator('.dresser.ready').waitFor();
+  for (const name of ['着', 'つけます', 'はきます']) {
+    await page.locator('.spot', { hasText: name }).click();
+    const boxes = await page.locator('.spot').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] as const; }));
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]).toBe(false);
+    const cut = await page.locator('.hanger').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth).length);
+    expect(cut).toBe(0);
+    const [rack, bar] = await Promise.all([page.locator('.rack').boundingBox(), page.locator('#tabs').boundingBox()]);
+    expect(rack!.y + rack!.height).toBeLessThanOrEqual(bar!.y);
+  }
+});
+
+test('habits : sans 3D, les mots et les verbes restent là', async ({ page }) => {
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: Parameters<typeof real>) { return a[0] === 'webgl' ? null : real.apply(this, a); } as typeof real; });
+  await start(page, '#habits');
+  await page.locator('.dresser.flat').waitFor();
+  await page.locator('.spot', { hasText: 'はきます' }).click();
+  await page.locator('.hanger', { hasText: 'chaussures' }).click();
+  await expect(page.locator('.worn-now')).toContainText('mettre des chaussures');
+  await expect(page.getByRole('button', { name: 'Tourner' })).toHaveCount(0);
 });
 
 test('voix : sans voix japonaise, aucun bouton d’écoute, et les réglages expliquent', async ({ page }) => {

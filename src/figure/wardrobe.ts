@@ -1,4 +1,4 @@
-import type { GarmentId } from '../domain/clothes';
+import type { GarmentId, WearId } from '../domain/clothes';
 import { add, around, ball, behind, blend, both, cross, either, flip, grow, limb, mirrored, mix, solid, sub, unit, type Field, type Solid, type V3 } from './fields';
 import { ANKLE, ARMS, EYE, HANDS, HIP, INK, KNEE, WHITE, arm, dressed, foot, leg, torso, type Hand } from './shape';
 
@@ -30,21 +30,28 @@ type Area = (x: number, y: number) => number;
 const disc = (x: number, y: number, r: number): Area => (a, b) => Math.hypot(a - x, b - y) - r;
 const band = (from: number, to: number): Area => (_, y) => Math.max(from - y, y - to);
 const stroke = (a: [number, number], b: [number, number], ra: number, rb = ra): Area => { const f = limb([a[0], a[1], 0], [b[0], b[1], 0], ra, rb); return (x, y) => f([x, y, 0]); };
+/** Un polygone convexe, sommets dans le sens inverse des aiguilles d'une montre ; `pair` le répète de l'autre côté. */
+const poly = (...pts: [number, number][]): Area => (x, y) => Math.max(...pts.map(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]!, dx = bx - ax, dy = by - ay; return ((x - ax) * dy - (y - ay) * dx) / Math.hypot(dx, dy); }));
+const pair = (f: Area): Area => (x, y) => f(Math.abs(x), y);
+/** Ouvre le devant d'un vêtement : on voit ce qu'il y a dessous. */
+const open = (cloth: Field, area: Area): Field => (p) => Math.max(cloth(p), -Math.max(area(p[0], p[1]), 0.02 - p[2]));
 const any = (...all: Area[]): Area => (x, y) => Math.min(...all.map((f) => f(x, y)));
 
 const BODY_MIN: V3 = [-0.52, 0.8, -0.25], BODY_MAX: V3 = [0.52, 1.56, 0.28], LEGS_MIN: V3 = [-0.34, -0.03, -0.28], LEGS_MAX: V3 = [0.34, 1.04, 0.28], FRONT_MIN: V3 = [-0.2, 0.78, 0.03], FRONT_MAX: V3 = [0.2, 1.56, 0.26];
 const CLOTH = 0.0165, FINE = 0.0085;
 const c = (hex: number): V3 => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 
-const shirt = top(0.025, 0.85, sleeves(1.86, 0.074, 0.052));
-const sweater = top(0.036, 0.87, sleeves(1.88, 0.082, 0.058), ball([0, 1.52, 0.012], [0.076, 0.07, 0.08]));
-const coat = both(both(blend(0.05, grow(torso, 0.054), sleeves(1.9, 0.094, 0.074), flare(1.0, 0.56, [0.2, 0.16], [0.262, 0.2])), above(0.57)), (p) => -blend(0.02, ball([0, 1.5, 0.03], [0.085, 0.1, 0.12]), limb([0, 1.42, 0.2], [0, 1.3, 0.22], 0.07, 0.02))(p), 0.02);
+const shirt = blend(0.02, top(0.025, 0.85, sleeves(1.86, 0.074, 0.052)), flare(0.99, 0.85, [0.188, 0.14], [0.221, 0.15]));
+const sweater = blend(0.03, top(0.036, 0.87, sleeves(1.88, 0.082, 0.058), ball([0, 1.52, 0.012], [0.076, 0.07, 0.08])), flare(1.07, 0.862, [0.218, 0.178], [0.246, 0.202]));
+const coat = both(both(blend(0.05, grow(torso, 0.054), sleeves(1.9, 0.094, 0.074), flare(1.08, 0.56, [0.216, 0.176], [0.296, 0.252])), above(0.57)), (p) => -ball([0, 1.505, 0.02], [0.092, 0.075, 0.1])(p), 0.02);
 const TRUNK = blend(0.045, grow(torso, 0.044), flare(1.1, 0.13, [0.232, 0.176], [0.215, 0.178]));
 const robe = both(both(blend(0.045, grow(torso, 0.044), sleeves(1.72, 0.094, 0.13), flare(1.1, 0.13, [0.232, 0.176], [0.215, 0.178])), above(0.135)), (p) => -blend(0.02, ball([0, 1.51, 0.03], [0.078, 0.08, 0.1]), limb([0, 1.44, 0.2], [0, 1.34, 0.22], 0.055, 0.014))(p), 0.02);
-const trousers = both(both(blend(0.03, grow(torso, 0.038), mirrored(blend(0.03, limb(HIP, KNEE, 0.123, 0.094), limb(KNEE, ANKLE, 0.094, 0.082)))), below(0.965)), above(0.085));
-const skirt = both(blend(0.02, flare(0.985, 0.52, [0.2, 0.156], [0.3, 0.255], 14), both(grow(torso, 0.036), above(0.8))), below(0.985));
-const sock = grow(blend(0.03, leg, foot), 0.009), shoe = grow(foot, 0.021);
-const jacket = both(both(blend(0.04, grow(torso, 0.045), sleeves(1.8, 0.086, 0.062)), above(0.8)), (p) => -blend(0.02, ball([0, 1.5, 0.03], [0.082, 0.085, 0.11]), limb([0, 1.45, 0.2], [0, 1.18, 0.22], 0.084, 0.01))(p), 0.02);
+const trousers = both(both(blend(0.03, grow(torso, 0.038), mirrored(blend(0.03, limb(HIP, KNEE, 0.13, 0.108), limb(KNEE, ANKLE, 0.108, 0.086)))), below(0.965)), above(0.085));
+const skirt = both(blend(0.02, flare(0.985, 0.52, [0.2, 0.156], [0.264, 0.224], 14), both(grow(torso, 0.036), above(0.8))), below(0.985));
+const sock = grow(blend(0.03, leg, foot), 0.009);
+/** La chaussure s'ouvre à la cheville, et son bout est rond. */
+const shoe = both(blend(0.03, grow(foot, 0.02), ball([0.134, 0.036, 0.112], [0.062, 0.05, 0.066])), (p) => -limb([ANKLE[0], 0.07, ANKLE[2] - 0.006], [ANKLE[0], 0.2, ANKLE[2] - 0.006], 0.043, 0.05)(p), 0.012);
+const jacket = open(both(both(blend(0.04, grow(torso, 0.05), sleeves(1.8, 0.086, 0.062), flare(1.02, 0.8, [0.205, 0.16], [0.244, 0.186])), above(0.8)), (p) => -ball([0, 1.505, 0.02], [0.088, 0.075, 0.1])(p), 0.02), pair(poly([-0.09, 1.52], [0, 1.16], [0.074, 1.52])));
 /** Le parapluie fermé pend de la main, un peu devant la paume. */
 const GRIP = add(LEFT_HAND.centre, LEFT_HAND.out, 0.012), [KX, , KZ] = GRIP;
 const rolled: Field = (p) => { const x = p[0] - KX, z = p[2] - KZ, t = Math.min(1, Math.max(0, (p[1] - 0.09) / 0.58)); return Math.max((Math.hypot(x, z) - (0.014 + 0.036 * t) * (1 + 0.13 * Math.cos(6 * Math.atan2(x, z) + 5 * t))) * 0.8, p[1] - 0.67, 0.09 - p[1]); };
@@ -53,10 +60,13 @@ const FINGERS = add(LEFT_HAND.centre, LEFT_HAND.out, -0.02);
 const scarfArea = any(stroke([0.055, 1.46], [0.075, 1.17], 0.038));
 const cherry: [number, number, number][] = [[0.09, 0.32, 0.026], [0.13, 0.42, 0.019], [-0.09, 0.27, 0.021], [0.03, 0.22, 0.016], [-0.12, 0.52, 0.017], [0.11, 0.66, 0.018], [-0.08, 1.24, 0.016]];
 
+/** La calotte du chapeau, assez haute pour les cheveux. */
+const CROWN = flare(2.035, 1.85, [0.168, 0.168], [0.206, 0.206]);
+
 const WARDROBE: Record<GarmentId, () => Solid[]> = {
   boushi: () => [
-    solid('chapeau', blend(0.02, both(ball([0, 1.8, -0.008], [0.205, 0.235, 0.212]), above(1.862), 0.02), ball([0, 1.868, 0], [0.315, 0.018, 0.315])), [-0.34, 1.83, -0.34], [0.34, 2.06, 0.34], 0.0125, c(0xf3d9a0)),
-    solid('ruban', both(both(ball([0, 1.8, -0.008], [0.213, 0.243, 0.22]), above(1.872)), below(1.915)), [-0.24, 1.86, -0.24], [0.24, 1.93, 0.24], 0.01, c(0xe0665c)),
+    solid('chapeau', blend(0.02, grow(CROWN, 0.02), ball([0, 1.868, 0], [0.335, 0.018, 0.335])), [-0.37, 1.8, -0.37], [0.37, 2.1, 0.37], 0.0125, c(0xf3d9a0)),
+    solid('ruban', both(both(grow(CROWN, 0.028), above(1.872)), below(1.918)), [-0.27, 1.85, -0.27], [0.27, 1.94, 0.27], 0.01, c(0xe0665c)),
   ],
   megane: () => [around('lunettes', mirrored(either(
     (p) => { const x = p[0] - EYE[0], y = p[1] - EYE[1], z = p[2] - EYE[2] - 0.024; return Math.hypot(Math.hypot(x, y) - 0.045, z) - 0.0068; },
@@ -68,7 +78,7 @@ const WARDROBE: Record<GarmentId, () => Solid[]> = {
   nekutai: () => [solid('cravate', either(patch(grow(torso, 0.022), 0.022, any(stroke([0, 1.445], [0, 1.43], 0.03, 0.018), (x, y) => Math.max(Math.abs(x) - (0.017 + (1.42 - y) * 0.075), y - 1.43, 1.13 - y + Math.abs(x) * 0.8))), both(ring([0, 1.478, 0.004], [0.084, 0.084], 0.0105, 0.16), (p) => 0.03 - p[1] + 1.4)), FRONT_MIN.map((v, i) => (i === 2 ? -0.12 : v)) as V3, FRONT_MAX, FINE, c(0xd9574f))],
   shatsu: () => [
     solid('chemise', shirt, BODY_MIN, BODY_MAX, CLOTH, c(0xf4f6ff)),
-    solid('col', both(blend(0.012, ring([0, 1.478, 0.002], [0.083, 0.08], 0.017, 0.12), mirrored(limb([0.03, 1.452, 0.094], [0.072, 1.408, 0.128], 0.017, 0.011))), (p) => 0.014 - Math.hypot(p[0], Math.max(0, p[2] < 0 ? 1 : 0))), [-0.13, 1.37, -0.12], [0.13, 1.53, 0.17], FINE, c(0xdfe5fb)),
+    solid('col', blend(0.008, ring([0, 1.478, 0.002], [0.083, 0.08], 0.015, 0.12), patch(shirt, 0.013, pair(poly([0.004, 1.436], [0.062, 1.366], [0.104, 1.452], [0.07, 1.5])))), [-0.13, 1.34, -0.12], [0.13, 1.53, 0.2], FINE, c(0xdfe5fb)),
     solid('boutons', patch(shirt, 0.008, any(...[1.33, 1.22, 1.11, 1.0, 0.9].map((y) => disc(0, y, 0.0105)))), [-0.03, 0.87, 0.06], [0.03, 1.36, 0.2], 0.0058, c(0x8c97d6)),
   ],
   seetaa: () => [
@@ -77,23 +87,23 @@ const WARDROBE: Record<GarmentId, () => Solid[]> = {
   ],
   kooto: () => [
     solid('manteau', coat, [-0.54, 0.54, -0.26], [0.54, 1.56, 0.29], 0.018, c(0xd3a878)),
-solid('revers', blend(0.015, ring([0, 1.475, 0], [0.106, 0.1], 0.025, 0.16), mirrored(limb([0.045, 1.452, 0.118], [0.105, 1.385, 0.155], 0.028, 0.016))), [-0.18, 1.33, -0.17], [0.18, 1.56, 0.22], 0.0105, c(0xbf9161)),
+    solid('revers', blend(0.012, ring([0, 1.475, 0], [0.106, 0.1], 0.022, 0.16), patch(coat, 0.016, pair(poly([0.002, 1.42], [0.088, 1.316], [0.15, 1.43], [0.09, 1.5])))), [-0.18, 1.28, -0.17], [0.18, 1.56, 0.26], 0.0105, c(0xbf9161)),
     solid('fermeture', patch(coat, 0.004, (x, y) => Math.max(Math.abs(x) - 0.005, y - 1.24)), [-0.02, 0.56, 0.08], [0.02, 1.26, 0.28], 0.0075, c(0xb0855a)),
     solid('boutons', patch(coat, 0.013, any(...[1.17, 1.02, 0.87, 0.72].map((y) => disc(-0.045, y, 0.0165)))), [-0.08, 0.68, 0.08], [-0.01, 1.2, 0.28], 0.007, c(0x6d5342)),
   ],
   suutsu: () => [
     solid('pantalon', trousers, LEGS_MIN, LEGS_MAX, CLOTH, c(0x46507f)),
     solid('veste', jacket, [-0.53, 0.77, -0.25], [0.53, 1.56, 0.28], CLOTH, c(0x4d588c)),
-    solid('revers', patch(jacket, 0.004, any(stroke([0.096, 1.41], [0.024, 1.17], 0.026, 0.013), stroke([-0.096, 1.41], [-0.024, 1.17], 0.026, 0.013))), [-0.16, 1.12, -0.04], [0.16, 1.48, 0.25], FINE, c(0x3c4570)),
-    solid('fermeture', patch(jacket, 0.003, (x, y) => Math.max(Math.abs(x) - 0.0045, y - 1.14, 0.832 - y)), [-0.02, 0.8, 0.03], [0.02, 1.18, 0.24], 0.0068, c(0x3c4570)),
+    solid('revers', patch(jacket, 0.004, pair(any(poly([0, 1.16], [0.118, 1.352], [0.074, 1.376], [0.044, 1.36]), poly([0.044, 1.36], [0.124, 1.392], [0.128, 1.44], [0.08, 1.5])))), [-0.17, 1.12, -0.04], [0.17, 1.52, 0.25], FINE, c(0x3c4570)),
+    solid('fermeture', patch(jacket, 0.003, (x, y) => Math.max(Math.abs(x) - 0.0045, y - 1.06, 0.832 - y)), [-0.02, 0.8, 0.08], [0.02, 1.1, 0.24], 0.0068, c(0x3c4570)),
     solid('boutons', patch(jacket, 0.009, any(disc(-0.022, 1.09, 0.0125), disc(-0.022, 0.99, 0.0125))), [-0.05, 0.96, 0.08], [0.005, 1.12, 0.24], 0.0058, c(0xf2c766)),
     solid('pochette', patch(jacket, 0.006, (x, y) => Math.max(Math.abs(x - 0.108) - 0.026, Math.abs(y - 1.262) - 0.01)), [0.06, 1.23, 0.06], [0.155, 1.29, 0.22], 0.0058, WHITE),
   ],
   herumetto: () => {
-    const shell = both(ball([0, 1.785, -0.012], [0.216, 0.252, 0.226]), behind([0, 1.815, 0], [0, -1, 0.36]), 0.02);
+    const shell = both(ball([0, 1.785, 0], [0.232, 0.272, 0.244]), behind([0, 1.815, 0], [0, -1, 0.36]), 0.02);
     return [
-      solid('casque', either(shell, both(both(ball([0, 1.785, -0.012], [0.228, 0.264, 0.238]), behind([0, 1.812, 0], [0, -1, 0.36])), behind([0, 1.838, 0], [0, 1, -0.36]))), [-0.26, 1.66, -0.28], [0.26, 2.08, 0.26], 0.0125, c(0xf2c766)),
-      solid('bande', both(patch(shell, 0.005, (x) => Math.abs(x) - 0.03, false), behind([0, 1.85, 0], [0, -1, 0.36])), [-0.05, 1.7, -0.27], [0.05, 2.07, 0.25], 0.0085, c(0xfdf6ec)),
+      solid('casque', either(shell, both(both(ball([0, 1.785, 0], [0.244, 0.284, 0.256]), behind([0, 1.812, 0], [0, -1, 0.36])), behind([0, 1.838, 0], [0, 1, -0.36]))), [-0.28, 1.64, -0.29], [0.28, 2.1, 0.29], 0.0125, c(0xf2c766)),
+      solid('bande', both(patch(shell, 0.005, (x) => Math.abs(x) - 0.03, false), behind([0, 1.85, 0], [0, -1, 0.36])), [-0.05, 1.68, -0.28], [0.05, 2.09, 0.28], 0.0085, c(0xfdf6ec)),
       solid('jugulaire', mirrored(either(limb([0.19, 1.8, 0.012], [0.158, 1.655, 0.03], 0.0075, 0.0075), limb([0.158, 1.655, 0.03], [0.078, 1.578, 0.058], 0.0075, 0.0075), limb([0.078, 1.578, 0.058], [0, 1.562, 0.066], 0.0075, 0.0075))), [-0.22, 1.53, -0.02], [0.22, 1.83, 0.1], 0.0068, c(0x6d5342)),
     ];
   },
@@ -125,8 +135,8 @@ solid('revers', blend(0.015, ring([0, 1.475, 0], [0.106, 0.1], 0.025, 0.16), mir
   ],
   kutsu: () => [
     solid('chaussures', mirrored(both(shoe, below(0.112))), [-0.23, -0.04, -0.13], [0.23, 0.14, 0.21], 0.0115, c(0x8a5f49)),
-    solid('semelles', mirrored(both(grow(foot, 0.027), below(0.012))), [-0.24, -0.06, -0.14], [0.24, 0.03, 0.22], 0.0105, c(0xfdf6ec)),
-    solid('lacets', mirrored(either(limb([0.108, 0.098, 0.066], [0.152, 0.098, 0.066], 0.0075, 0.0075), limb([0.11, 0.09, 0.094], [0.154, 0.09, 0.094], 0.0075, 0.0075))), [-0.18, 0.06, 0.03], [0.18, 0.12, 0.12], 0.0062, c(0xfdf6ec)),
+    solid('semelles', mirrored(both(grow(shoe, 0.008), below(0.014))), [-0.25, -0.06, -0.14], [0.25, 0.04, 0.24], 0.0095, c(0xfdf6ec)),
+    solid('lacets', mirrored((p) => Math.max(shoe(p) - 0.007, -shoe(p) - 0.012, 0.05 - p[1], p[1] - 0.118, Math.abs(p[0] - 0.13) - 0.026, Math.abs(Math.abs(p[2] - 0.088) - 0.012) - 0.005)), [-0.18, 0.04, 0.03], [0.18, 0.14, 0.12], 0.0058, c(0xfdf6ec)),
   ],
   tebukuro: () => {
     const u = unit(sub(LEFT.wrist, LEFT.elbow)), cuff = limb(add(LEFT.wrist, u, -0.052), add(LEFT.wrist, u, 0.01), 0.047, 0.04), glove = blend(0.02, grow(LEFT_HAND.palm, 0.011), cuff), whole = either(blend(0.012, glove, grow(LEFT_HAND.fingers, 0.0085)));
@@ -143,6 +153,11 @@ solid('revers', blend(0.015, ring([0, 1.475, 0], [0.106, 0.1], 0.025, 0.16), mir
   },
 };
 export const garmentSolids = (id: GarmentId): Solid[] => WARDROBE[id]();
+
+/** L'endroit de chaque verbe, au bout de la ligne qui part de son étiquette, et celui des vêtements qui vont ailleurs. */
+export const POINTS: Record<WearId, V3> & Partial<Record<GarmentId, V3>> = {
+  nekutai: [0.03, 1.3, 0.17], mafuraa: [0.09, 1.3, 0.2], iyaringu: [0.19, 1.655, 0.02], kutsu: [0.15, 0.06, 0.13], kutsushita: [0.15, 0.2, 0.05],
+  kaburu: [-0.08, 1.95, 0.08], kakeru: [0.112, 1.77, 0.15], kiru: [-0.13, 1.28, 0.12], tsukeru: [0.42, 0.93, 0.07], motsu: [-0.44, 0.82, 0.07], haku: [0.12, 0.5, 0.09] };
 
 /** D'où arrive chaque vêtement. */
 export const ENTRY: Record<GarmentId, V3> = {

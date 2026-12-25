@@ -34,8 +34,13 @@ export const HANDS = [hand(ARMS[0]!, 1), hand(ARMS[1]!, 1)];
 const skull = blend(0.05, ball(HEAD, [0.168, 0.196, 0.176]), ball([0, 1.67, 0.03], [0.115, 0.1, 0.11]));
 const ears = mirrored(ball([0.168, 1.735, -0.008], [0.026, 0.046, 0.034]));
 const nose = ball([0, 1.722, 0.18], [0.022, 0.03, 0.03]);
-const cap = both(both(grow(blend(0.05, ball([0, 1.768, -0.012], [0.172, 0.198, 0.18])), 0.012), behind([0, 1.745, 0], [0, -1, 0.62]), 0.02), (p) => -(skull(p) + 0.03));
-const tuft = blend(0.04, limb([-0.05, 1.955, 0.06], [0.05, 1.965, 0.1], 0.036, 0.018), limb([0.03, 1.965, 0.02], [0.1, 1.93, 0.08], 0.034, 0.014), limb([-0.1, 1.9, 0.09], [-0.01, 1.935, 0.13], 0.03, 0.016));
+/** Les cheveux : le front dégagé, une raie sur le côté, des mèches peignées. La nuque descend, les tempes s'arrêtent à l'oreille. */
+const hairline: Field = ([x, y, z]) => { const t = Math.min(1, Math.max(0, (z + 0.1) / 0.24)); return 1.625 + 0.272 * t * t * (3 - 2 * t) - 0.05 * Math.max(0, 1 - Math.abs(z - 0.045) / 0.035) * (Math.abs(x) > 0.1 ? 1 : 0) - y; };
+const PART = 0.075;
+const combed: Field = (p) => ball([0, 1.768, -0.012], [0.186, 0.212, 0.194])(p) + 0.0035 * Math.cos(Math.atan2(p[1] - 1.72, p[0] - PART) * 22 + p[2] * 9);
+const cap = both(both(combed, hairline, 0.02), (p) => -(skull(p) + 0.03));
+const lock = (a: V3, b: V3, d: V3, r: number): Field => blend(0.02, limb(a, b, r * 0.8, r), limb(b, d, r, r * 0.35));
+const tuft = blend(0.014, lock([0.07, 1.95, 0.07], [-0.02, 1.965, 0.12], [-0.125, 1.872, 0.135], 0.036), lock([0.075, 1.94, 0.1], [0.01, 1.935, 0.15], [-0.075, 1.866, 0.162], 0.03), lock([0.06, 1.965, 0.02], [-0.06, 1.965, 0.06], [-0.155, 1.86, 0.09], 0.034), lock([0.085, 1.945, 0.08], [0.125, 1.915, 0.1], [0.15, 1.855, 0.1], 0.026));
 
 const sleeve = (a: Arm): Field => { const end = mix(a.shoulder, a.elbow, 0.56); return both(limb(a.shoulder, a.elbow, 0.076, 0.069), behind(end, sub(a.elbow, a.shoulder))); };
 const shorts = both(both(blend(0.03, grow(ball([0, 0.9, -0.004], [0.178, 0.13, 0.122]), 0.012), mirrored(limb(HIP, KNEE, 0.116, 0.098))), behind([0, 0.955, 0], [0, 1, 0])), behind([0, 0.665, 0], [0, -1, 0]));

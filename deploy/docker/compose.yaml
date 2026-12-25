@@ -1,5 +1,5 @@
-# Hiori dans son propre conteneur, derrière un Caddy qui tourne déjà.
-# Le fichier .env, à côté, donne la clé et le réseau de ce Caddy.
+# Hiori dans son propre conteneur, sur un port que seule cette machine peut joindre.
+# Le fichier .env, à côté, donne la clé et ce port.
 name: hiori
 services:
   hiori:
@@ -12,8 +12,5 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv/hiori:ro
-    networks: [entree]
-networks:
-  entree:
-    external: true
-    name: ${HIORI_RESEAU:?le réseau manque dans .env}
+    ports:
+      - "${HIORI_ECOUTE:?l'adresse et le port manquent dans .env}:80"

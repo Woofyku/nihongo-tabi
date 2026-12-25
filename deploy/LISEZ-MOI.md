@@ -7,7 +7,7 @@ L'accès se fait par un **lien d'invitation** qui contient une clé. Sans elle, 
 Il te faut :
 
 - un VPS sous Debian ou Ubuntu, avec un accès SSH ;
-- une adresse, par exemple `hiori.exemple.fr`, dont l'enregistrement DNS de type A pointe vers l'IP du VPS. HTTPS est obligatoire pour installer le site sur un téléphone et l'utiliser hors ligne, et HTTPS demande une adresse.
+- une adresse, par exemple `hiori.exemple.fr`, dont l'enregistrement DNS de type A pointe vers l'IP du VPS (inutile avec un tunnel Cloudflare). HTTPS est obligatoire pour installer le site sur un téléphone et l'utiliser hors ligne, et HTTPS demande une adresse.
 
 Dans les commandes, remplace `hiori.exemple.fr` et `utilisateur@IP` par les tiens.
 
@@ -26,40 +26,36 @@ Puis, sur le serveur, regarde ce qui reçoit déjà les visites :
 sudo ss -tlnp | grep -E ':(80|443) '
 ```
 
-- `docker-proxy` : un conteneur tient déjà les ports. Si c'est un Caddy, suis la partie A.
+- `docker-proxy` : un conteneur tient déjà les ports. Avec un tunnel Cloudflare, suis la partie A.
 - Rien : partie B. `nginx` : partie C.
 
-## A. Un Caddy tourne déjà dans Docker
+## A. Docker et un tunnel Cloudflare
 
-Hiori a son propre conteneur, sans port ouvert, dans le réseau de ce Caddy. `sudo docker ps` donne le nom du conteneur Caddy, et `sudo docker network ls` celui de son réseau.
+Hiori a son propre conteneur. Il écoute sur un port que seuls la machine et ses conteneurs peuvent joindre, donc rien ne s'ouvre sur Internet et rien d'autre n'est modifié. Le tunnel y mène.
 
 ```sh
 SITE=hiori.exemple.fr
-CADDY=nom-du-conteneur-caddy
-RESEAU=nom-du-reseau
 
 cd ~
 tar -xzf hiori-serveur.tar.gz
 sudo mkdir -p /srv/hiori
 sudo cp -r hiori/. /srv/hiori/
+PONT=$(sudo docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
 CLE=$(openssl rand -hex 12)
-printf 'HIORI_CLE=%s\nHIORI_RESEAU=%s\n' "$CLE" "$RESEAU" | sudo tee /srv/hiori/.env > /dev/null
+printf 'HIORI_CLE=%s\nHIORI_ECOUTE=%s:8090\n' "$CLE" "$PONT" | sudo tee /srv/hiori/.env > /dev/null
 sudo chmod 600 /srv/hiori/.env
 sudo docker compose --project-directory /srv/hiori up -d
+echo "Adresse pour Cloudflare : http://$PONT:8090"
+echo "Lien d'invitation : https://$SITE/entrer?cle=$CLE"
 ```
 
-Ce Caddy doit ensuite connaître la nouvelle adresse. On garde une copie de sa configuration, et on la remet si la nouvelle n'est pas valable :
+Pour vérifier que le tunnel voit bien Hiori, avec le nom du conteneur `cloudflared` (la réponse attendue est `401 Unauthorized`) :
 
 ```sh
-CF=$(sudo docker inspect "$CADDY" --format '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{if eq .Destination "/etc/caddy"}}{{.Source}}/Caddyfile{{end}}{{end}}')
-echo "Configuration : $CF"
-sudo cp "$CF" ~/Caddyfile.avant-hiori
-printf '\n%s {\n\treverse_proxy hiori:80\n}\n' "$SITE" | sudo tee -a "$CF" > /dev/null
-if sudo docker exec "$CADDY" caddy validate --config /etc/caddy/Caddyfile && sudo docker exec "$CADDY" caddy reload --config /etc/caddy/Caddyfile
-then echo "C'est en ligne : https://$SITE/entrer?cle=$CLE"
-else sudo tee "$CF" < ~/Caddyfile.avant-hiori > /dev/null; echo "Rien n'a changé, l'ancienne configuration est remise."
-fi
+sudo docker run --rm --network container:NOM_DU_TUNNEL caddy:2.11.9-alpine wget -O /dev/null http://$PONT:8090/
 ```
+
+Puis, dans le tableau de bord Cloudflare, ouvre le tunnel et ajoute une route « Published application » : le sous-domaine, le domaine, et l'adresse affichée plus haut comme service HTTP. Cloudflare crée le DNS lui-même : s'il existe déjà un enregistrement à ce nom, supprime-le d'abord.
 
 ## B. Rien ne tourne : Caddy
 

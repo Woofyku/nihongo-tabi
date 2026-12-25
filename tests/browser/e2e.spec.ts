@@ -1102,7 +1102,7 @@ test('furigana : un kanji connu les perd dans les phrases, le toucher les rend',
   await goal.click();
   await expect(goal.locator('rt')).toBeVisible();
   await goal.click();
-  await expect(page).toHaveURL(/grammaire\/de$/);
+  await expect(page.locator('[data-fold="regle-de"]')).toHaveAttribute('open', '');
 });
 
 test('furigana : les listes de mots, les fiches et la carte retournée les gardent', async ({ page }) => {

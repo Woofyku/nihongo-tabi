@@ -32,7 +32,7 @@ export function parseFile(text: string): ImportedFile {
   const format = data && typeof data === 'object' ? (data as { format?: unknown }).format : undefined;
   if (format === PACK_FORMAT) return { kind: 'pack', pack: check(PackSchema, data) };
   if (format === BACKUP_FORMAT) return { kind: 'backup', backup: check(BackupSchema, data) };
-  throw new FileError('Ce n’est ni une leçon ni une sauvegarde Nihongo Tabi.');
+  throw new FileError('Ce n’est ni une leçon ni une sauvegarde Hiori.');
 }
 
 function check<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {

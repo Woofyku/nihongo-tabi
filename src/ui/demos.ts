@@ -1,3 +1,4 @@
+import './demos.css';
 import type { AppStore } from '../storage/store';
 import { ACTS, BUILDS, DEMOS, GOING, SEASONS, SPOTS, TASTES, TRIPS, VERBS, WHEN, actLine, buildSteps, compareLine, demoOf, durationLine, goingLine, seasonLine, spotLine, tasteLine, thingLine, tripLine, whenLine, type Act, type Build, type Demo, type Family, type Goal, type Going, type How, type Season, type Spot, type Taste, type When, type Where } from '../domain/demos';
 import { conjugate } from '../domain/conjugation';

@@ -6,7 +6,7 @@ import { voiceSettings } from './voice';
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
-  h('a', { href: url, download: `nihongo-tabi-${dayKey(store.now())}.json` }).click();
+  h('a', { href: url, download: `hiori-${dayKey(store.now())}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 

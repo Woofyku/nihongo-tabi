@@ -1,6 +1,6 @@
 {
-  "name": "Nihongo Tabi",
-  "short_name": "Nihongo Tabi",
+  "name": "Hiori",
+  "short_name": "Hiori",
   "description": "Mes cours de japonais, résumés pour ne rien oublier.",
   "lang": "fr",
   "start_url": "./",
@@ -12,6 +12,6 @@
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-plein-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

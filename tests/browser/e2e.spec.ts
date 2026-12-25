@@ -265,7 +265,7 @@ test('exporter, tout effacer, restaurer', async ({ page, browser, baseURL }) => 
   const wait = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exporter ma sauvegarde' }).click();
   const file = await wait;
-  expect(file.suggestedFilename()).toMatch(/^nihongo-tabi-\d{4}-\d\d-\d\d\.json$/);
+  expect(file.suggestedFilename()).toMatch(/^hiori-\d{4}-\d\d-\d\d\.json$/);
   const text = readFileSync(await file.path(), 'utf8');
 
   // Un autre téléphone, vide.

@@ -1,4 +1,6 @@
-# Nihongo Tabi
+# Hiori
+
+Nom et logo choisis par l'utilisateur (Hibi + Shiori : 日 en marque-page, `src/logo.svg`, icônes par `node tools/icones.mjs`). L'ancien nom, Nihongo Tabi, reste dans ce qui ne se voit pas et ne doit pas changer, sous peine de perdre les données : `nihongo-tabi-pack`, `nihongo-tabi-save`, la base IndexedDB, le cache, le dépôt.
 
 Site PWA (TypeScript, Vite, sans framework) qui résume des cours de japonais N5. L'idée de jeu d'aventure a été abandonnée à la demande de l'utilisateur. Interface et échanges en français.
 
@@ -36,7 +38,7 @@ Site PWA (TypeScript, Vite, sans framework) qui résume des cours de japonais N5
 - Voix (`src/ui/voice.ts`, `src/domain/speech.ts`) : la synthèse vocale du téléphone, rien n'est envoyé. `sayButton()` pour un texte, `sayAll()` pour une suite ; masqués tant qu'aucune voix japonaise n'est trouvée. `speakable()` garde les kanji (accent plus juste) sauf ceux que la voix lirait mal : y ajouter tout nouveau mot ambigu. Exercices : `ecoute/sons`, `ecoute/mots`, `ecoute/phrases`.
 - Kana (`#kana/<signe>`) : son, tracé animé, dessin au doigt. Tracés de KanjiVG dans `src/domain/kana-strokes.ts`.
 - Animations (`#animations`, `src/domain/demos.ts` pour les phrases, `src/ui/demos.ts` pour les scènes, `src/ui/motion.ts` pour les outils) : on manipule, la phrase change, le morceau changé est surligné. Une règle de leçon s'y relie par `demo` (`DEMO_IDS` dans `pack.ts` ; ici `private/liens.py`) et la montre une fois ouverte. Pas de vidéo : trop lourd hors ligne, et rien à manipuler. Tout doit rester lisible sans mouvement (`calm()`).
-- Serveur : `tools/serveur.sh` construit le site avec les vraies leçons (`PACK=… npx vite build`, sortie dans `private/serveur`, jamais `dist`) et l'archive `private/nihongo-tabi-serveur.tar.gz`. Accès par lien d'invitation (cookie), configurations Caddy et nginx et guide dans `deploy/`. Une nouvelle archive met les leçons à jour sans toucher à la progression (`BUNDLED`).
+- Serveur : `tools/serveur.sh` construit le site avec les vraies leçons (`PACK=… npx vite build`, sortie dans `private/serveur`, jamais `dist`) et l'archive `private/hiori-serveur.tar.gz`. Accès par lien d'invitation (cookie), configurations Docker, Caddy et nginx et guide dans `deploy/`.. Une nouvelle archive met les leçons à jour sans toucher à la progression (`BUNDLED`).
 - Les onglets et pages secondaires (`workshop`, `guides`), les dessins et la 3D sont des modules chargés à la demande : ne pas les importer depuis le code de démarrage (budget vérifié par `perf.spec.ts`).
 - Fin de leçon, partie kanji : lectures, sens, explication du cours dans `note`, mots dans `words`.
 - Pages manquantes ou note manuscrite illisible : ignorer, sans redemander.

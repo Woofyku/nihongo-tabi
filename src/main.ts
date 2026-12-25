@@ -4,6 +4,7 @@ import type { Pack } from './domain/pack';
 import { needsBackup } from './domain/files';
 import { AppStore } from './storage/store';
 import { lessonName } from './domain/library';
+import logo from './logo.svg';
 import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, toast, type Screen } from './ui/dom';
 import { homeScreen } from './ui/home';
 import { kanjiScreen } from './ui/kanji';
@@ -80,9 +81,9 @@ async function start(): Promise<void> {
     if (screen.focus) screen.focus.scrollIntoView(); else screen.el.scrollTop = reading.get(hash) ?? 0;
     // Une règle ouverte depuis le résumé y ramène, là où on l'avait laissé.
     const back = screen.back ?? (screen.focus && lesson ? [old.startsWith(`#cours/${lesson.key}`) ? old : `#cours/${lesson.key}`, 'Essentiel'] as [string, string] : null) ?? backTo(id, lesson ? 2 : id === 'cours' ? 1 : path.length);
-    place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, 'Nihongo Tabi'));
+    place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, h('img', { src: logo, alt: '' }), 'Hiori'));
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (SCREENS[id]![0] || id)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.title = `${SCREENS[id]![1]} · Nihongo Tabi`;
+    document.title = `${SCREENS[id]![1]} · Hiori`;
     sync();
   }
   // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.

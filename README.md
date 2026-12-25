@@ -1,6 +1,8 @@
-# Nihongo Tabi 日本語の旅
+# Hiori ひおり
 
 Mes cours de japonais (niveau N5), résumés pour ne rien oublier. Site installable sur Android, utilisable hors ligne.
+
+Le nom fond 日 (ひ, le jour) dans しおり, le marque-page. Le logo aussi : 日 coupé en ruban (`src/logo.svg`, les icônes s'en tirent avec `node tools/icones.mjs`).
 
 Trois onglets, et le détail se déplie sur demande :
 
@@ -38,7 +40,7 @@ Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le w
 
 ### Sur un serveur, avec les vraies leçons
 
-`tools/serveur.sh` construit le site avec un fichier de leçons privé et prépare une archive dans `/private`. L'accès se fait par un lien d'invitation. Tout est expliqué dans [`deploy/LISEZ-MOI.md`](deploy/LISEZ-MOI.md) (Caddy ou nginx).
+`tools/serveur.sh` construit le site avec un fichier de leçons privé et prépare une archive dans `/private`. L'accès se fait par un lien d'invitation. Tout est expliqué dans [`deploy/LISEZ-MOI.md`](deploy/LISEZ-MOI.md) (Docker, Caddy ou nginx).
 
 ## Format des leçons
 

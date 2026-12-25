@@ -18,6 +18,20 @@ describe('carnet', () => {
     expect(ids('飲んで')).toContain('nomu');
     expect(ids('たべました')).toContain('taberu');
   });
+  it('met le mot cherché en premier, avant les règles et les phrases qui le contiennent', () => {
+    const first = (q: string) => lib.search(q)[0]?.key;
+    for (const q of ['boire', 'Boire', '飲む', 'のむ', 'nomu', 'のみます', '飲んで', 'nonde', 'のまない']) expect(first(q), q).toBe('vocab:demo/gare/nomu');
+    expect(first('飲')).toBe('kanji:demo/gare/k-nomu');
+    expect(first('〜たい')).toBe('grammar:demo/gare/tai'); expect(first('たい')).toBe('grammar:demo/gare/tai');
+    expect(first('raconter au passé')).toBe('grammar:demo/gare/mashita');
+    expect(ids('boire').length).toBeGreaterThan(2); // le reste suit
+  });
+  it('un sens parmi plusieurs vaut mieux qu’un morceau de mot', () => {
+    const p = demoPack(), l = p.lessons[0]!, v = (id: string, jp: string, fr: string) => ({ id, jp, fr });
+    l.vocab = [v('a', 'あ', 'portefeuille'), v('b', 'い', 'ouvrir une porte'), v('c', 'う', 'entrée, porte (d’un lieu)'), v('d', 'え', 'porte')];
+    const own = new Library([p]).search('porte').filter((e) => e.kind === 'vocab').map((e) => e.item.id);
+    expect(own).toEqual(['d', 'c', 'b', 'a']);
+  });
   it('crée une carte par mot, kanji et notion', () => {
     expect(lib.cardIds()).toHaveLength(15 + 4 + 4);
     expect(new Set(lib.cardIds()).size).toBe(23);

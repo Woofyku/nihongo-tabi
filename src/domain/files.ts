@@ -46,7 +46,10 @@ export function serializeBackup(save: Save, packs: Pack[], now: Date): string {
   return JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: now.toISOString(), save, packs } satisfies Backup);
 }
 
+/** Rien à perdre : aucune carte, lecture, réponse, ni mot noté. */
+export const isBlank = (save: Save): boolean => ![save.cards, save.read, save.answers, save.words].some((x) => Object.keys(x).length);
+
 export function needsBackup(save: Save, now: Date): boolean {
-  if (!Object.keys(save.cards).length && !Object.keys(save.read).length && !Object.keys(save.answers).length) return false;
+  if (isBlank(save)) return false;
   return now.getTime() - Date.parse(save.lastExport ?? save.createdAt) > BACKUP_DAYS * 864e5;
 }

@@ -31,6 +31,14 @@ export function review(card: Card, rating: Rating, today: string): Card {
   return { due: addDays(today, interval), interval, ease, reps: card.reps + 1, lapses: card.lapses };
 }
 
+/** Une carte du français au japonais : la même que l'autre sens, avec sa propre progression. */
+export const BACK = 'retour:';
+/** Les mots que l'on reconnaît déjà d'abord : retrouver un mot jamais vu n'apprend rien. */
+export function backCards(ids: string[], cards: Record<string, Card>): string[] {
+  const words = ids.filter((id) => id.startsWith('vocab:')), known = (id: string): boolean => !!cards[id]?.reps;
+  return [...words.filter(known), ...words.filter((id) => !known(id))].map((id) => BACK + id);
+}
+
 export function pickDue(ids: string[], cards: Record<string, Card>, today: string, newLimit: number): string[] {
   const known = ids.filter((id) => cards[id] && cards[id].due <= today);
   known.sort((a, b) => cards[a]!.due.localeCompare(cards[b]!.due));

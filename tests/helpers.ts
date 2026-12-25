@@ -129,7 +129,7 @@ export const knownRaw = (): any => {
   const lesson = (n: number, more: object) => ({ ...p.lessons[0], id: ['un', 'deux', 'trois', 'quatre', 'cinq'][n - 1], order: n, title: `Étape ${n}`, emblem: '本', grammar: [], kanji: [], sentences: [], quiz: [], vocab: [], points: ['Un point.'], ...more });
   p.lessons = [lesson(1, { kanji: one, vocab: words }), lesson(2, { kanji: [kanji('学', ['ガク']), kanji('校', ['コウ']), kanji('店', ['テン'], ['みせ'])].map((k, i) => ({ ...k, fr: ['étude', 'école', 'magasin'][i] })).slice(0, 3) }), lesson(3, {}), lesson(4, {}),
     lesson(5, {
-      goals: [{ say: 'Dire où tu bois', jp: '店[みせ]で お茶[ちゃ]を 飲[の]みます。', key: '飲[の]みます', fr: 'Je bois du thé au café.', rule: 'de' }],
+      goals: [{ say: 'Dire où tu bois', jp: '店[みせ]で お茶[ちゃ]を 飲[の]みます。', key: '飲[の]みます', sign: '〜で 飲[の]みます', fr: 'Je bois du thé au café.', rule: 'de' }],
       grammar: [{ id: 'de', title: '〜で : le lieu', summary: 'で marque le lieu de l’action.', examples: [{ jp: '学校[がっこう]で 本[ほん]を 読[よ]みます。', fr: 'Je lis à l’école.' }] }],
       dialogue: [{ who: 'アナ', jp: '今日[きょう] 店[みせ]で 飲[の]みますか。', fr: 'On boit au café aujourd’hui ?' }, { who: 'レオ', jp: 'はい、来[き]てください。紅茶[こうちゃ]も あります。', fr: 'Oui, viens. Il y a aussi du thé noir.' }],
       sentences: [{ id: 's1', tokens: ['店[みせ]', 'で', '飲[の]みます'], fr: 'Je bois au café.', particle: 1 }],

@@ -21,14 +21,14 @@ const NAMES: Record<string, string> = {
 };
 const SOUNDS: Partial<Record<FormId, string>> = { te: 'La forme en て', ta: 'La forme en た', nai: 'La forme en ない', dictionary: 'La forme du dictionnaire' };
 
-const lessonOf = (lib: Library, parts: string[]): LessonRef | undefined => lib.lesson(parts.slice(1, 3).join('/'));
+const lessonOf = (lib: Library, parts: string[]): LessonRef | undefined => lib.source(parts.slice(1, 3).join('/'));
 /** Le nom d'une notion, ou rien si sa leçon n'est plus là. */
 export function notionName(lib: Library, key: string): string | undefined {
   const parts = key.split('/'), [kind, a] = parts as [string, string?], ref = lessonOf(lib, parts);
   const from = ref ? (lessonName(ref.lesson) || ref.lesson.title).toLowerCase() : '';
   switch (kind) {
     case 'regle': return ref?.lesson.grammar.find((g) => g.id === parts[3])?.title;
-    case 'mots': return ref && `Les mots, ${from}`;
+    case 'mots': return ref && (ref === lib.own ? 'Mes mots' : `Les mots, ${from}`);
     case 'phrases': return ref && `Construire une phrase, ${from}`;
     case 'questions': return ref && `Les questions, ${from}`;
     case 'particule': return `La particule ${a}`;
@@ -49,8 +49,8 @@ export function notionPage(lib: Library, key: string): { href: string; name: str
   const read = (href: string): { href: string; name: string } => ({ href, name: 'Relire la règle' });
   switch (kind) {
     case 'regle': return read(`#cours/${parts.slice(1, 3).join('/')}/grammaire/${parts[3]}`);
-    case 'mots': return { href: `#cours/${ref?.key ?? ''}/mots`, name: 'Revoir les mots' };
-    case 'phrases': case 'questions': return read(`#cours/${ref?.key ?? ''}/${ref?.lesson.grammar.length ? 'grammaire' : 'essentiel'}`);
+    case 'mots': return { href: ref && ref === lib.own ? '#mots' : `#cours/${ref?.key ?? ''}/mots`, name: 'Revoir les mots' };
+    case 'phrases': case 'questions': return { href: `#cours/${ref?.key ?? ''}`, name: 'Relire la leçon' };
     case 'particule': return read(rule((g) => new RegExp(`^〜?${a} `).test(g.title) || g.title.includes(`〜${a} `)) ?? '#grammaire');
     case 'forme': { const sheet = SHEETS.find((s) => s.table === a) ?? SHEETS.find((s) => s.senses.some((x) => x.form === a)); return sheet?.table === a ? { href: `#formes/${sheet!.id}`, name: 'Revoir le tableau' } : read(rule((g) => g.form === a) ?? (sheet ? `#formes/${sheet.id}` : '#verbes')); }
     case 'sens': return { href: `#formes/${a}`, name: 'Revoir les idées' };
@@ -85,7 +85,7 @@ export function lessonToReview(lib: Library, save: Save): { lesson: LessonRef; c
   for (const n of weakest(lib, save)) {
     // Une forme ou une particule compte pour la leçon qui l'explique.
     const ref = lib.lesson(notionPage(lib, n.key).href.split('/').slice(1, 3).join('/')) ?? lessonOf(lib, n.key.split('/'));
-    if (ref) found.set(ref, (found.get(ref) ?? 0) + 1);
+    if (ref && ref !== lib.own) found.set(ref, (found.get(ref) ?? 0) + 1);
   }
   const [best] = [...found].sort((a, b) => b[1] - a[1]);
   return best && best[1] > 1 ? { lesson: best[0], count: best[1] } : null;

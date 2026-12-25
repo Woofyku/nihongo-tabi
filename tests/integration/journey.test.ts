@@ -51,18 +51,58 @@ describe('leçon → carnet → exercices → sauvegarde', () => {
   });
 });
 
+describe('cartes du français au japonais', () => {
+  it('ont leur propre progression et leur propre compte du jour', async () => {
+    const s = await open(), word = 'vocab:demo/gare/iku';
+    await s.rate(word, 'good');
+    expect(s.due(true)).toHaveLength(10); expect(s.due(true)[0]).toBe(`retour:${word}`); // le mot reconnu passe devant
+    expect(s.due(true).every((id) => id.startsWith('retour:vocab:'))).toBe(true);
+    await s.rate(`retour:${word}`, 'again');
+    const again = await open();
+    expect(again.due(true)).toHaveLength(10); expect(again.due()).toHaveLength(9);
+    expect(again.save.cards[word]!.reps).toBe(1); expect(again.save.cards[`retour:${word}`]!.lapses).toBe(1);
+    expect(again.save.answers['mots/demo/gare']).toMatchObject({ log: '10', missed: [word] });
+  });
+  it('une sauvegarde d’avant s’ouvre avec un compte à zéro', async () => {
+    const s = await open(); await s.rate('vocab:demo/gare/iku', 'good');
+    const old = structuredClone(s.save) as any; delete old.newCards.back; delete old.words;
+    await s.rawPut('save', old);
+    const again = await open(); expect(again.recovered).toBe(false); expect(again.due(true)).toHaveLength(10); expect(again.due()).toHaveLength(9);
+  });
+});
+
+describe('mots de l’élève', () => {
+  const word = { id: 'm1', jp: 'もちろん', fr: 'bien sûr', at: now.toISOString() };
+  it('se retrouvent dans la recherche et les cartes, survivent à une mise à jour du cours et partent dans l’export', async () => {
+    const s = await open(); await s.keepWord(word);
+    expect(s.isEmpty()).toBe(false); expect(s.due()[0]).toBe('vocab:moi/mots/m1');
+    await s.importPack(demoRaw()); expect(s.library.search('mochiron')).toHaveLength(1);
+    const text = await (await open()).exportBackup();
+    await deleteDatabase(); const fresh = await open(); await fresh.importText(text);
+    expect((await open()).library.search('bien sur')).toHaveLength(1);
+  });
+  it('corrigé, il garde sa carte ; retiré, il l’emporte', async () => {
+    const s = await open(); await s.keepWord(word); await s.rate('vocab:moi/mots/m1', 'good'); await s.rate('retour:vocab:moi/mots/m1', 'good');
+    await s.keepWord({ ...word, fr: 'évidemment', at: '2027-01-01T00:00:00.000Z' });
+    expect(s.save.words).toEqual([{ ...word, fr: 'évidemment' }]); expect(s.save.cards['vocab:moi/mots/m1']!.reps).toBe(1);
+    await s.dropWord('m1');
+    const again = await open(); expect(again.save.words).toEqual([]); expect(Object.keys(again.save.cards)).toEqual([]); expect(again.library.own).toBeUndefined();
+  });
+});
+
 describe('suivi de lecture', () => {
   it('survit au redémarrage, à une leçon corrigée, et part dans l’export', async () => {
     const s = await open();
-    await s.read('demo/gare', 'essentiel', true); await s.read('demo/gare', 'mots', true); await s.read('demo/gare', 'mots', false);
+    const gare = s.library.lesson('demo/gare')!;
+    await s.read(gare, ['point:tai'], true); await s.read(gare, ['mots'], true); await s.read(gare, ['mots'], false);
     expect(s.isEmpty()).toBe(false);
     await s.importPack(demoRaw());
     const again = await open();
-    expect(again.save.read['demo/gare']!.parts).toEqual(['essentiel']);
+    expect(again.save.read['demo/gare']!.parts).toEqual(['point:tai']);
     const text = await again.exportBackup();
     await deleteDatabase();
     const fresh = await open(); await fresh.importText(text);
-    expect((await open()).save.read['demo/gare']!.parts).toEqual(['essentiel']);
+    expect((await open()).save.read['demo/gare']!.parts).toEqual(['point:tai']);
   });
   it('une sauvegarde d’avant le suivi s’ouvre sans rien perdre', async () => {
     const s = await open(); await s.rate('vocab:demo/gare/iku', 'good');

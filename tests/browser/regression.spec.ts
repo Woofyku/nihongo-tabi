@@ -1,6 +1,6 @@
 /** Un test par bug corrigé, quand il faut un navigateur pour le voir. */
 import { expect, test } from '@playwright/test';
-import { countRaw, richRaw, scenesRaw, knownRaw } from '../helpers';
+import { countRaw, richRaw, knownRaw } from '../helpers';
 import { SCREENS, giveVoice, start, tab, upload } from './helpers';
 
 test('téléphone lent : une carte affichée comme notée est déjà enregistrée', async ({ page }) => {
@@ -41,14 +41,14 @@ test('mise en page : ni « ? » seul en début de ligne, ni 〜つ coupé après
   for (const a of asks) expect(a).toMatch(/\u00a0\?$/);
 });
 
-test('deux pages demandées coup sur coup : la règle visée reste ouverte', async ({ page }) => {
+test('deux pages demandées coup sur coup : la seconde reste affichée', async ({ page }) => {
   await start(page, '#reglages');
   await upload(page, JSON.stringify(countRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await page.evaluate(() => { location.hash = '#verbes'; location.hash = '#cours/compte/un/grammaire/naide'; });
-  await expect(page.locator('[data-fold=regle-naide]')).toHaveAttribute('open', '');
-  await page.waitForTimeout(300); // le second affichage la refermait aussitôt
-  await expect(page.locator('[data-fold=regle-naide]')).toHaveAttribute('open', '');
+  await expect(page.locator('.step-head')).toContainText('2 sur 2');
+  await page.waitForTimeout(300); // un second affichage ramenait ailleurs aussitôt
+  await expect(page.locator('.step-head')).toContainText('2 sur 2');
 });
 
 test('un mot ne se coupe pas avant sa dernière syllabe quand sa traduction est longue', async ({ page }) => {
@@ -76,17 +76,15 @@ test('avec une voix japonaise, seule la page défile : la barre du haut ne sort 
   }
 });
 
-test('une règle ouverte depuis le résumé ne se cache pas sous les intercalaires', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await start(page, '#reglages');
-  await upload(page, JSON.stringify(scenesRaw()));
-  await expect(page.locator('.packs li')).toHaveCount(2);
-  await start(page, '#cours/scenes/un/grammaire/r7');
-  const title = page.locator('.fold[open] > summary');
-  await expect(title).toBeInViewport();
-  await page.waitForTimeout(300);
-  const [tabs, rule] = await Promise.all(['.dividers', '.fold[open] > summary'].map((s) => page.locator(s).boundingBox()));
-  expect(rule!.y).toBeGreaterThanOrEqual(tabs!.y + tabs!.height);
+test('page d’une étape : rien ne dépasse sous « Compris », et la fin du texte n’est pas couverte', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 500 });
+  for (const hash of ['#cours/demo/gare/grammaire/tai', '#cours/demo/gare/mots']) {
+    await start(page, hash);
+    const box = () => page.evaluate(() => { const at = (s: string) => document.querySelector(s)!.getBoundingClientRect(), foot = at('.step-foot'), last = document.querySelector('.step-foot')!.previousElementSibling!.getBoundingClientRect(); return { foot: foot.bottom, top: foot.top, main: at('main').bottom, last: last.bottom }; });
+    const a = await box(); expect(Math.abs(a.foot - a.main)).toBeLessThanOrEqual(1);
+    await page.locator('main').evaluate((m) => { m.scrollTop = m.scrollHeight; });
+    const b = await box(); expect(Math.abs(b.foot - b.main)).toBeLessThanOrEqual(1); expect(b.last).toBeLessThanOrEqual(b.top);
+  }
 });
 
 test('dialogue : un personnage, une couleur ; toutes les répliques sur la même marge, sur toute la largeur', async ({ page }) => {
@@ -94,9 +92,8 @@ test('dialogue : un personnage, une couleur ; toutes les répliques sur la même
   await start(page, '#reglages');
   await upload(page, JSON.stringify(richRaw()));
   await expect(page.locator('.packs li')).toHaveCount(2);
-  await start(page, '#cours/riche/un');
-  await page.locator('.talk > summary').click();
-  await expect(page.locator('.reply')).toHaveCount(3); // le dialogue se construit à l'ouverture
+  await start(page, '#cours/riche/un/dialogue');
+  await expect(page.locator('.reply')).toHaveCount(3);
   const faces = await page.locator('.reply .face').evaluateAll((es) => es.map((e) => getComputedStyle(e).backgroundColor));
   expect(faces).toHaveLength(3);
   expect(faces[0]).toBe(faces[2]);
@@ -113,9 +110,8 @@ test('dialogue : une journée racontée se lit heure par heure, sans personnage'
   await upload(page, JSON.stringify(p));
   await expect(page.locator('.packs li')).toHaveCount(2);
   await start(page, '#cours/riche/un');
-  await page.locator('.talk > summary').click();
-  await expect(page.locator('.talk > summary strong')).toBeVisible();
-  await expect(page.locator('.talk > summary')).toContainText('Une journée, heure par heure');
+  await page.locator('.counts a', { hasText: 'journée' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Une journée, heure par heure');
   await expect(page.locator('.reply .when')).toHaveText(['9:00', '9:30']);
   await expect(page.locator('.face')).toHaveCount(0);
 });
@@ -148,8 +144,8 @@ test('furigana : le tableau de 来ます garde ses lectures ; toucher un mot ne 
   await expect(page.locator('.packs li')).toHaveCount(2);
   await start(page, '#verbes/connus/un/kuru');
   for (const rt of await page.locator('main ruby rt').all()) await expect(rt).toBeVisible();
-  await start(page, '#cours/connus/cinq');
-  const line = page.locator('.goals .model'), before = (await line.boundingBox())!.height;
+  await start(page, '#cours/connus/cinq/grammaire/de');
+  const line = page.locator('.goal .example'), before = (await line.boundingBox())!.height;
   await line.locator('ruby.known').first().click();
   expect(Math.abs((await line.boundingBox())!.height - before)).toBeLessThanOrEqual(8);
 });

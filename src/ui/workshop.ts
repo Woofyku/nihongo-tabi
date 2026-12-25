@@ -2,8 +2,8 @@ import './guides.css';
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS } from '../domain/conjugation';
 import { notionPage, notions } from '../domain/gaps';
-import { lessonName } from '../domain/library';
-import { fold, h, heading, mixed, rows, svg, type Child, type Screen } from './dom';
+import { emblem, inCourse, lessonName, shortTitle, toneOf } from '../domain/library';
+import { fold, h, heading, jp, mixed, rows, segments, svg, type Child, type Screen } from './dom';
 import { exerciseView, type Task } from './exercise';
 import { gapsCard, notionRow, reportScreen } from './gaps';
 import { ROUNDS, chosen, seriesOf } from './series';
@@ -11,7 +11,26 @@ import { hasVoice, hush } from './voice';
 
 export { reviewScreen } from './review';
 
-const PLACES: Record<string, string> = { '#formes': 'Formes', '#calendrier': 'Le calendrier', '#habits': 'Les habits' };
+const PLACES: Record<string, string> = { '#mots': 'Mes mots', '#formes': 'Formes', '#calendrier': 'Le calendrier', '#habits': 'Les habits' };
+
+/** Les leçons à mélanger et le nombre de questions, gardés le temps de la visite. */
+const picked = new Set<string>(), LENGTHS = ['10', '20', '30'] as const;
+let length: string = LENGTHS[1];
+
+/** `#exercices/lecons` : plusieurs leçons à la fois, avant un contrôle par exemple. Les tuiles de l'accueil, à cocher. */
+function lessonsScreen(store: AppStore): Screen {
+  const lib = store.library, go = h('a', { class: 'btn primary', href: '#exercices/lecons/serie' });
+  const count = (): void => {
+    const n = picked.size;
+    go.textContent = n ? `Commencer, ${n} leçon${n > 1 ? 's' : ''}` : 'Choisis au moins une leçon';
+    if (n) { go.setAttribute('href', '#exercices/lecons/serie'); go.removeAttribute('aria-disabled'); } else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); }
+  };
+  for (const k of picked) if (!lib.lesson(k)) picked.delete(k);
+  count();
+  const box = (l: ReturnType<typeof inCourse>[number]): HTMLElement => h('li', {}, h('label', { class: `tone-${toneOf(lib, l)}` }, h('input', { type: 'checkbox', checked: picked.has(l.key), change: (e) => { if ((e.target as HTMLInputElement).checked) picked.add(l.key); else picked.delete(l.key); count(); } }),
+    l.lesson.label || !l.lesson.order ? null : h('i', { 'aria-hidden': 'true' }, String(l.lesson.order)), jp(emblem(l.lesson), 'emblem'), h('span', { class: 'sr' }, [lessonName(l.lesson), l.lesson.title].filter(Boolean).join(', ')), h('strong', { 'aria-hidden': 'true' }, mixed(shortTitle(l.lesson)))));
+  return { el: h('main', { class: 'page' }, heading('Plusieurs leçons'), h('ul', { class: 'lessons pick' }, ...inCourse(lib).map(box)), segments('Nombre de questions', LENGTHS.map((n) => `${n} questions`), `${length} questions`, (n) => { length = n.split(' ')[0]!; }), go), back: ['#exercices', 'Réviser'] };
+}
 
 /** Anneau de résultat. */
 function score(right: number, total: number): HTMLElement {
@@ -28,9 +47,10 @@ export function workshopScreen(store: AppStore): Screen {
   // `#exercices/<lot>/<leçon>` : une série sur cette seule leçon. `/theme/<thème>` : un seul sujet. `/notion/<notion>` : un seul point.
   const path = decodeURI(location.hash).slice(1).split('/').slice(1);
   if (path[0] === 'bilan') return reportScreen(store);
-  const scope = store.library.lesson(path.join('/'));
+  if (path[0] === 'lecons' && (path[1] !== 'serie' || !picked.size)) return lessonsScreen(store);
+  const one = store.library.lesson(path.join('/')), several = path[0] === 'lecons' ? [...picked].flatMap((k) => store.library.lesson(k) ?? []) : undefined;
   const point = path[0] === 'notion' ? path.slice(1).join('/') : '';
-  const { make, mix, drill, has, taughtBase, seen } = seriesOf(store, scope, store.save.answers[point]?.missed);
+  const { make, mix, drill, has, taughtBase, seen } = seriesOf(store, one ? [one] : several, store.save.answers[point]?.missed);
   if (!chosen.size) (seen.length ? seen : ['masu', 'te'] as const).forEach((f) => chosen.add(f));
 
   /** Un sujet, avec une ou plusieurs séries. Ceux que les leçons ne permettent pas encore n'apparaissent pas. */
@@ -54,11 +74,12 @@ export function workshopScreen(store: AppStore): Screen {
   ] satisfies { id: string; name: string; when: unknown; kinds: [string, unknown, (count?: number) => Task[]][]; extra?: () => Child }[] as Theme[]).filter((t) => t.when);
 
   function home(): void {
-    const due = store.due().length;
+    const due = store.due().length, back = store.due(true).length, cards = (n: number): string => `${n} carte${n > 1 ? 's' : ''}`;
     el.replaceChildren(heading('Réviser'),
-      due ? h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, `${due} carte${due > 1 ? 's' : ''}`), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())
+      due ? h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, cards(due)), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())
         : h('a', { class: 'today done', href: '#cartes' }, h('span', {}, h('strong', {}, 'Cartes à jour'), ' Reviens demain.'), teaBowl()),
-      h('a', { class: 'btn', href: '#exercices/theme/melange' }, 'Série mélangée, 10 questions'), gapsCard(store) || '',
+      back ? h('a', { class: 'btn', href: '#cartes/francais' }, `Du français au japonais, ${cards(back)}`) : '',
+      h('div', { class: 'pair-buttons' }, h('a', { class: 'btn', href: '#exercices/theme/melange' }, 'Série mélangée'), h('a', { class: 'btn', href: '#exercices/lecons' }, 'Plusieurs leçons')), gapsCard(store) || '',
       h('section', { class: 'section' }, h('h2', {}, 'Un seul thème'), h('div', { class: 'chips' }, ...themes.map((t) => h('a', { class: 'chip', href: `#exercices/theme/${t.id}` }, t.name)))));
   }
   const menu = (t: Theme): void => el.replaceChildren(heading(t.name), ...t.kinds.flatMap(([name, when], i) => (when ? [h('a', { class: 'btn', href: `#exercices/theme/${t.id}/${i}` }, h('span', {}, mixed(name)))] : [])), t.extra?.() || '');
@@ -97,9 +118,10 @@ export function workshopScreen(store: AppStore): Screen {
   // Un exercice lancé depuis une page de Repères y ramène.
   const page = point ? notionPage(store.library, point).href : '', place = PLACES[page.split('/')[0]!];
   /** Le retour, en haut de l'écran : la leçon, le choix de la série, la page du point travaillé, ou Réviser. */
-  const back: [string, Child] = scope ? [`#cours/${scope.key}`, lessonName(scope.lesson) || mixed(scope.lesson.title)] : theme && path[2] !== undefined ? [`#exercices/theme/${theme.id}`, theme.name]
+  const back: [string, Child] = one ? [`#cours/${one.key}`, lessonName(one.lesson) || mixed(one.lesson.title)] : several ? ['#exercices/lecons', 'Plusieurs leçons'] : theme && path[2] !== undefined ? [`#exercices/theme/${theme.id}`, theme.name]
     : place && focus.length ? [page, place] : ['#exercices', 'Réviser'];
-  if (scope || mixed10) run(mix());
+  if (one || mixed10) run(mix());
+  else if (several) run(mix(Number(length)));
   else if (focus.length) run(focus);
   else if (kind?.[1]) run(kind[2]());
   else if (theme) menu(theme);

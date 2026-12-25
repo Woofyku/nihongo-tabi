@@ -1,10 +1,10 @@
-import { FileError, parseFile, serializeBackup, type ImportedFile } from '../domain/files';
-import { Library } from '../domain/library';
+import { FileError, isBlank, parseFile, serializeBackup, type ImportedFile } from '../domain/files';
+import { Library, type LessonRef } from '../domain/library';
 import { PackSchema, type Pack } from '../domain/pack';
-import { SaveSchema, newSave, type Save, type Section } from '../domain/progress';
-import { mark } from '../domain/reading';
+import { SaveSchema, newSave, type Save, type Word } from '../domain/progress';
+import { mark, type Step } from '../domain/reading';
 import { cardNotion, record } from '../domain/answers';
-import { dayKey, newCard, pickDue, review, type Rating } from '../domain/srs';
+import { BACK, backCards, dayKey, newCard, pickDue, review, type Rating } from '../domain/srs';
 import { get, getAll, openDatabase, write } from './db';
 
 export const NEW_PER_DAY = 10;
@@ -16,7 +16,7 @@ export class AppStore {
   recovered = false;
 
   private constructor(private readonly db: IDBDatabase, public save: Save, packs: Pack[], readonly now: () => Date) {
-    this.library = new Library(packs);
+    this.library = new Library(packs, save.words);
   }
 
   /** `refresh` : le lot fourni remplace la copie déjà enregistrée (version d'essai, site livré avec ses leçons). */
@@ -40,7 +40,7 @@ export class AppStore {
     return store;
   }
 
-  isEmpty(): boolean { return !Object.keys(this.save.cards).length && !Object.keys(this.save.read).length && !Object.keys(this.save.answers).length; }
+  isEmpty(): boolean { return isBlank(this.save); }
   today(): string { return dayKey(this.now()); }
 
   async update(change: (save: Save) => void): Promise<void> {
@@ -48,9 +48,10 @@ export class AppStore {
     await write(this.db, (s) => { s('state').put(this.save, 'save'); });
   }
 
-  due(): string[] {
-    const used = this.save.newCards.day === this.today() ? this.save.newCards.count : 0;
-    return pickDue(this.library.cardIds(), this.save.cards, this.today(), NEW_PER_DAY - used);
+  /** Les cartes du jour. `back` : du français au japonais, avec leur propre compte de cartes nouvelles. */
+  due(back = false): string[] {
+    const { day, ...used } = this.save.newCards, ids = this.library.cardIds();
+    return pickDue(back ? backCards(ids, this.save.cards) : ids, this.save.cards, this.today(), NEW_PER_DAY - (day === this.today() ? used[back ? 'back' : 'count'] : 0));
   }
 
   async rate(id: string, rating: Rating): Promise<void> {
@@ -58,11 +59,11 @@ export class AppStore {
     await this.update((save) => {
       const card = save.cards[id];
       if (!card) {
-        if (save.newCards.day !== today) save.newCards = { day: today, count: 0 };
-        save.newCards.count++;
+        if (save.newCards.day !== today) save.newCards = { day: today, count: 0, back: 0 };
+        save.newCards[id.startsWith(BACK) ? 'back' : 'count']++;
       }
       save.cards[id] = review(card ?? newCard(today), rating, today);
-      record(save, cardNotion(id), rating !== 'again', id, this.now());
+      record(save, cardNotion(id), rating !== 'again', id.replace(BACK, ''), this.now());
     });
   }
 
@@ -71,19 +72,33 @@ export class AppStore {
     return this.update((save) => { record(save, notion, ok, item, this.now()); });
   }
 
-  /** Coche une partie de leçon comme lue, ou retire la coche. */
-  read(key: string, part: Section, done: boolean): Promise<void> {
-    return this.update((save) => { mark(save, key, part, done, this.now()); });
+  /** Coche des étapes d'une leçon comme lues, ou retire leur coche. */
+  read(ref: LessonRef, steps: readonly Step[], done: boolean): Promise<void> {
+    return this.update((save) => { mark(this.library, save, ref, steps, done, this.now()); });
+  }
+
+  /** Ajoute un mot de l'élève, ou corrige celui qui porte le même identifiant : sa carte garde sa progression. */
+  async keepWord(word: Word): Promise<void> {
+    const known = this.save.words.some((w) => w.id === word.id);
+    await this.setWords(known ? this.save.words.map((w) => (w.id === word.id ? { ...word, at: w.at } : w)) : [...this.save.words, word]);
+  }
+  async dropWord(id: string): Promise<void> {
+    const key = `vocab:${this.library.own?.key}/${id}`;
+    await this.setWords(this.save.words.filter((w) => w.id !== id), (save) => { delete save.cards[key]; delete save.cards[BACK + key]; });
+  }
+  private async setWords(words: Word[], more: (save: Save) => void = () => undefined): Promise<void> {
+    await this.update((save) => { save.words = words; more(save); });
+    this.library = new Library(this.library.packs, words);
   }
 
   async importPack(pack: Pack): Promise<void> {
     await write(this.db, (s) => { s('packs').put(pack, pack.id); });
-    this.library = new Library([...this.library.packs.filter((p) => p.id !== pack.id), pack]);
+    this.library = new Library([...this.library.packs.filter((p) => p.id !== pack.id), pack], this.save.words);
   }
 
   async removePack(id: string): Promise<void> {
     await write(this.db, (s) => { s('packs').delete(id); });
-    this.library = new Library(this.library.packs.filter((p) => p.id !== id));
+    this.library = new Library(this.library.packs.filter((p) => p.id !== id), this.save.words);
   }
 
   /** Ajoute une leçon, ou remplace tout par une sauvegarde. */
@@ -102,7 +117,7 @@ export class AppStore {
       s('state').put(save, 'save');
     });
     this.save = save;
-    this.library = new Library(packs);
+    this.library = new Library(packs, save.words);
   }
 
   async exportBackup(): Promise<string> {

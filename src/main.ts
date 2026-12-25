@@ -8,8 +8,6 @@ import { lessonName, type Library } from './domain/library';
 import logo from './logo.svg';
 import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, readOnTouch, setReader, toast, type Screen } from './ui/dom';
 import { homeScreen } from './ui/home';
-import { kanjiScreen } from './ui/kanji';
-import { lessonScreen } from './ui/lesson';
 import { nuancesScreen } from './ui/scales';
 import { dress, grammarScreen, referenceScreen } from './ui/reference';
 import { hush, setPace, watchVoice } from './ui/voice';
@@ -17,16 +15,16 @@ import { hush, setPace, watchVoice } from './ui/voice';
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
 type Tab = (typeof TABS)[number][0];
 type Make = (store: AppStore, sync: () => void) => Screen;
-/** Deux modules arrivent juste après le démarrage : l'onglet Réviser, et les pages illustrées de Repères, avec les réglages. */
+/** Deux modules arrivent juste après le démarrage : l'onglet Réviser, et les leçons avec les pages de Repères et les réglages. */
 let practice: typeof import('./ui/workshop') | undefined, guides: typeof import('./ui/guides') | undefined;
 const loadPractice = (): Promise<void> => import('./ui/workshop').then((m) => { practice = m; });
 const loadGuides = (): Promise<void> => import('./ui/guides').then((m) => { guides = m; });
-const LATER = ['verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'reglages'];
+const LATER = ['kanji', 'mots', 'verbes', 'adjectifs', 'compter', 'heure', 'corps', 'formes', 'calendrier', 'fetes', 'habits', 'kana', 'reglages'];
 /** Écran : onglet allumé, titre, contenu. Les écrans d'un onglet autre que sa racine ont un lien de retour. */
 const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
   cours: ['cours', 'Cours', homeScreen], reperes: ['reperes', 'Repères', referenceScreen], exercices: ['exercices', 'Réviser', (store) => practice!.workshopScreen(store)],
-  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', (store, sync) => guides!.settingsScreen(store, sync)],
-  grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', kanjiScreen],
+  cartes: ['exercices', 'Cartes', (store) => practice!.reviewScreen(store)], reglages: ['', 'Réglages', (store, sync) => guides!.settingsScreen(store, sync)], mots: ['reperes', 'Mes mots', (store) => guides!.wordsScreen(store)],
+  grammaire: ['reperes', 'Grammaire', grammarScreen], verbes: ['reperes', 'Verbes', (store) => guides!.verbsScreen(store)], formes: ['reperes', 'Formes', (store) => guides!.formsScreen(store)], adjectifs: ['reperes', 'Adjectifs', (store) => guides!.adjectivesScreen(store)], kanji: ['reperes', 'Kanji', (store) => guides!.kanjiScreen(store)],
   kana: ['reperes', 'Kana', (store) => guides!.kanaScreen(store)], compter: ['reperes', 'Classificateurs', (store) => guides!.countersScreen(store)], heure: ['reperes', 'L’heure', (store) => guides!.clockScreen(store)], corps: ['reperes', 'Le corps', (store) => guides!.bodyScreen(store)], nuances: ['reperes', 'Nuances', nuancesScreen],
   calendrier: ['reperes', 'Calendrier', (store) => guides!.calendarScreen(store)], fetes: ['reperes', 'Fêtes et culture', (store) => guides!.festivalsScreen(store)], habits: ['reperes', 'Les habits', () => guides!.clothesScreen()],
 };
@@ -66,7 +64,7 @@ async function start(): Promise<void> {
   }
   function route(e?: HashChangeEvent): void {
     const asked = location.hash;
-    const review = /^#(exercices|cartes)/.test(asked), later = LATER.includes(asked.slice(1).split('/')[0]!);
+    const review = /^#(exercices|cartes)/.test(asked), later = LATER.includes(asked.slice(1).split('/')[0]!) || /^#cours\/./.test(asked);
     if ((review && !practice) || (later && !guides)) {
       void (review ? loadPractice() : loadGuides()).then(() => { if (location.hash === asked) route(e); }, () => toast(`${review ? 'Les exercices n’ont' : 'Cette page n’a'} pas pu se charger. Vérifie ta connexion, puis réessaie.`, true));
       return;
@@ -80,15 +78,14 @@ async function start(): Promise<void> {
     const root = id === 'cours' ? !lesson : TABS.some(([t]) => t === id);
     if (SCREENS[id]![0] !== 'reperes' || root) origin = ''; else if (/^#cours\/./.test(old)) origin = old;
     if (root) { forget(hash); for (const k of [...reading.keys()]) if (k !== hash) reading.delete(k); }
-    const screen: Screen = lesson ? lessonScreen(store, lesson, path[3] ?? '', path[4]) : SCREENS[id]![2](store, sync);
+    const screen: Screen = lesson ? guides!.lessonScreen(store, lesson, path[3] ?? '', path[4]) : SCREENS[id]![2](store, sync);
     if (SCREENS[id]![0] === 'reperes' && !root) dress(store, id, screen, !isSheet(id, path.length));
     // La couleur du lieu gagne la barre du haut, jusqu'à celle du téléphone.
     app.className = screen.tone === undefined ? '' : `toned tone-${screen.tone}`;
     if (e) hush();
     view.replaceChildren(screen.el);
-    if (screen.focus) screen.focus.scrollIntoView(); else screen.el.scrollTop = reading.get(hash) ?? 0;
-    // Une règle ouverte depuis le résumé y ramène, là où on l'avait laissé.
-    const back = screen.back ?? (screen.focus && lesson ? [old.startsWith(`#cours/${lesson.key}`) ? old : `#cours/${lesson.key}`, 'Essentiel'] as [string, string] : null) ?? backTo(id, lesson ? 2 : id === 'cours' ? 1 : path.length);
+    screen.el.scrollTop = reading.get(hash) ?? 0;
+    const back = screen.back ?? backTo(id, lesson ? 2 : id === 'cours' ? 1 : path.length);
     place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, h('img', { src: logo, alt: '' }), 'Hiori'));
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (SCREENS[id]![0] || id)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = `${SCREENS[id]![1]} · Hiori`;

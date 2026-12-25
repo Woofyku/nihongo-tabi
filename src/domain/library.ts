@@ -1,4 +1,5 @@
 import type { CounterItem, GrammarItem, KanjiItem, LessonData, Pack, VocabItem } from './pack';
+import type { Word } from './progress';
 import type { Sentence } from './exercises';
 import { FORM_IDS, conjugate, type FormId, type Verb } from './conjugation';
 import { ADJ_FORM_IDS, adjective } from './adjectives';
@@ -44,14 +45,17 @@ export class Library {
   readonly grammar: Entry<GrammarItem>[];
   readonly counters: Entry<CounterItem>[];
   private readonly byKey: Map<string, Entry>;
-  private index: { entry: Entry; text: string }[] | null = null;
+  /** Les mots de l'élève, rangés comme une leçon à part : ils se cherchent et se révisent, sans figurer parmi les leçons. */
+  readonly own: LessonRef | undefined;
+  private index: Indexed[] | null = null;
 
-  constructor(readonly packs: Pack[]) {
+  constructor(readonly packs: Pack[], words: readonly Word[] = []) {
+    this.own = words.length ? ownLesson(words) : undefined;
     this.lessons = packs
       .flatMap((pack) => pack.lessons.map((lesson) => ({ key: `${pack.id}/${lesson.id}`, pack, lesson })))
       .sort((a, b) => a.lesson.order - b.lesson.order || a.key.localeCompare(b.key));
     const collect = <T extends { id: string }>(kind: Kind, get: (l: LessonData) => T[]): Entry<T>[] =>
-      this.lessons.flatMap((lesson) => get(lesson.lesson).map((item) => ({ key: `${kind}:${lesson.key}/${item.id}`, kind, lesson, item })));
+      [...this.lessons, ...(this.own ? [this.own] : [])].flatMap((lesson) => get(lesson.lesson).map((item) => ({ key: `${kind}:${lesson.key}/${item.id}`, kind, lesson, item })));
     this.vocab = collect('vocab', (l) => l.vocab);
     this.kanji = collect('kanji', (l) => l.kanji);
     this.grammar = collect('grammar', (l) => l.grammar);
@@ -61,10 +65,12 @@ export class Library {
 
   entries(): Entry[] { return [...this.grammar, ...this.counters, ...this.vocab, ...this.kanji]; }
   lesson(key: string): LessonRef | undefined { return this.lessons.find((l) => l.key === key); }
+  /** D'où vient un mot : une leçon, ou les mots de l'élève. */
+  source(key: string): LessonRef | undefined { return this.own?.key === key ? this.own : this.lesson(key); }
   get(key: string): Entry | undefined { return this.byKey.get(key); }
-  /** Ordre d'apprentissage : la dernière leçon d'abord, car c'est la plus difficile. */
+  /** Ordre d'apprentissage : ses propres mots, puis la dernière leçon, car c'est la plus difficile. */
   cardIds(): string[] {
-    return [...this.lessons].reverse().flatMap((l) => this.entries().filter((e) => e.lesson === l && (e.item as Partial<VocabItem>).card !== false).map((e) => e.key));
+    return [...(this.own ? [this.own] : []), ...[...this.lessons].reverse()].flatMap((l) => this.entries().filter((e) => e.lesson === l && (e.item as Partial<VocabItem>).card !== false).map((e) => e.key));
   }
   verbs(): Verb[] {
     return this.vocab.flatMap(({ item }) => (item.group ? [{ jp: item.jp, group: item.group }] : []));
@@ -92,36 +98,59 @@ export class Library {
   }
   sentences(): Sentence[] { return this.lessons.flatMap((l) => l.lesson.sentences); }
 
+  /** Du plus proche au plus lointain : le mot lui-même, un de ses sens, une de ses formes, puis tout ce qui le cite. */
   search(query: string): Entry[] {
     const q = normalize(query);
     if (!q) return this.entries();
-    this.index ??= this.entries().map((entry) => ({ entry, text: searchable(entry) }));
-    return this.index.filter((x) => x.text.includes(q)).map((x) => x.entry);
+    this.index ??= this.entries().map(searchable);
+    return this.index.filter((x) => x.text.includes(q)).map((x) => ({ x, d: distance(x, q) })).sort((a, b) => a.d - b.d).map(({ x }) => x.entry);
   }
 }
 
-function searchable({ kind, item }: Entry): string {
+const ownLesson = (words: readonly Word[]): LessonRef => {
+  const lesson: LessonData = { id: 'mots', order: 0, label: 'Mes mots', title: 'Mes mots', summary: 'Mes mots', points: [], vocab: words.map(({ id, jp, fr }) => ({ id, jp, fr })), kanji: [], grammar: [], sentences: [] };
+  return { key: 'moi/mots', lesson, pack: { format: 'nihongo-tabi-pack', version: 1, id: 'moi', title: 'Mes mots', lessons: [lesson] } };
+};
+
+/** `head` : le mot ou le nom de la règle, dans toutes ses écritures. `senses` : ses sens un par un. `forms` : ses formes conjuguées. `text` : tout, exemples compris. */
+interface Indexed { entry: Entry; head: string[]; senses: string[]; forms: string[]; text: string }
+function distance({ head, senses, forms }: Indexed, query: string): number {
+  const q = query.replace(/〜/g, '') || query, near = [...head, ...senses];
+  if (head.includes(q)) return 0;
+  if (senses.includes(q)) return 1;
+  if (forms.includes(q)) return 2;
+  if (near.some((s) => ` ${s} `.includes(` ${q} `))) return 3;
+  return near.some((s) => s.startsWith(q)) ? 4 : near.some((s) => s.includes(q)) ? 5 : 6;
+}
+
+/** « entrée, porte (d'un lieu) » : entrée, porte. */
+const sensesOf = (fr: string): string[] => fr.replace(/\s*\([^)]*\)/g, '').split(/\s*[,;/]\s*/);
+
+function searchable(entry: Entry): Indexed {
+  const { kind, item } = entry;
   const fr = (s: string | undefined): string => normalize(s ?? '');
-  const jp = (s: string): string => {
-    if (!s) return '';
-    const kana = toKana(s);
-    const said = /[はへ]/.test(kana) ? spoken(kana) : kana;
-    return normalize(`${toSurface(s)}\n${kana}\n${toRomaji(kana)}${said === kana ? '' : `\n${toRomaji(said)}`}`);
+  const jp = (s: string): string[] => {
+    if (!s) return [];
+    const kana = toKana(s), said = /[はへ]/.test(kana) ? spoken(kana) : kana;
+    return normalize(`${toSurface(s)}\n${kana}\n${toRomaji(kana)}${said === kana ? '' : `\n${toRomaji(said)}`}`).split('\n');
+  };
+  const made = (head: string[], meaning: string, forms: string[], ...rest: string[]): Indexed => {
+    const senses = sensesOf(meaning);
+    return { entry, head: [...head, meaning].map((s) => s.replace(/〜/g, '')), senses, forms, text: [...head, meaning, ...forms, ...rest].join('\n') };
   };
   if (kind === 'vocab') {
     const v = item as VocabItem;
-    const forms = v.group ? FORM_IDS.map((f) => jp(conjugate({ jp: v.jp, group: v.group! }, f).jp)) : [];
-    const adj = v.adj ? ADJ_FORM_IDS.map((f) => jp(adjective(v.jp, v.adj!, f).jp)) : [];
-    return [fr(v.fr), fr(v.about), jp(v.note ?? ''), jp(v.jp), ...forms, ...adj].join('\n');
+    const forms = [...(v.group ? FORM_IDS.map((f) => conjugate({ jp: v.jp, group: v.group! }, f).jp) : []), ...(v.adj ? ADJ_FORM_IDS.map((f) => adjective(v.jp, v.adj!, f).jp) : [])];
+    return made([...jp(v.jp), ...(v.polite ? jp(taught(v)) : [])], fr(v.fr), forms.flatMap(jp), fr(v.about), ...jp(v.note ?? ''));
   }
   if (kind === 'kanji') {
     const k = item as KanjiItem;
-    return [k.char, fr(k.fr), jp(k.note ?? ''), ...(k.words ?? []).flatMap((w) => [jp(w.jp), fr(w.fr)]), ...[...k.on, ...k.kun].map((r) => jp(r.replace('.', '')))].join('\n');
+    return made([k.char], fr(k.fr), [...k.on, ...k.kun].flatMap((r) => jp(r.replace('.', ''))), ...jp(k.note ?? ''), ...(k.words ?? []).flatMap((w) => [...jp(w.jp), fr(w.fr)]));
   }
   if (kind === 'counter') {
     const c = item as CounterItem;
-    return [fr(c.fr), jp(c.note ?? ''), jp(c.jp), jp(c.ask ?? ''), ...c.forms.map((f) => jp(f.jp)), ...(c.examples ?? []).flatMap((e) => [jp(e.jp), fr(e.fr)])].join('\n');
+    return made(jp(c.jp), fr(c.fr), c.forms.flatMap((f) => jp(f.jp)), ...jp(c.note ?? ''), ...jp(c.ask ?? ''), ...(c.examples ?? []).flatMap((e) => [...jp(e.jp), fr(e.fr)]));
   }
-  const g = item as GrammarItem;
-  return [fr(g.title), fr(g.summary), fr(g.note), ...g.examples.flatMap((e) => [jp(e.jp), fr(e.fr)])].join('\n');
+  const g = item as GrammarItem, [name, ...meaning] = g.title.split(' : ');
+  return made(jp(name!), fr(meaning.join(' : ')), [], fr(g.title), fr(g.summary), fr(g.note), ...g.examples.flatMap((e) => [...jp(e.jp), fr(e.fr)]));
 }

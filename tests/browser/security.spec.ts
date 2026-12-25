@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demoRaw } from '../helpers';
-import { SCREENS, TABS, part, start, tab, upload } from './helpers';
+import { SCREENS, TABS, start, tab, upload } from './helpers';
 
 test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async ({ page }) => {
   const evil = '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>';
@@ -15,10 +15,12 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
   await expect(page.locator('main')).toContainText('<img');
   await page.locator('.lessons a[href="#cours/evil/gare"]').click();
   await expect(page.locator('main')).toContainText('onerror');
-  for (const name of ['Grammaire', 'Mots']) {
-    await part(page, name);
+  const pages = await page.locator('.plan a, .counts a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+  expect(pages.length).toBeGreaterThan(6);
+  for (const to of pages) {
+    await start(page, to);
     for (const what of ['.fold', '.entry']) await page.locator(what).evaluateAll((es) => es.forEach((e) => { (e as HTMLDetailsElement).open = true; }));
-    await expect(page.locator('.lesson-body')).toContainText('onerror');
+    if (/tai$|but-2|dialogue|mots/.test(to)) await expect(page.locator('main')).toContainText('onerror');
   }
   for (const [hash] of SCREENS) await start(page, hash);
   expect(await page.evaluate(() => (window as any).pwned)).toBeUndefined();

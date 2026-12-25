@@ -1,4 +1,5 @@
-const T: Record<string, string> = {};
+/** Chaque kana et son écriture latine. */
+export const T: Record<string, string> = {};
 const row = (kana: string, latin: string): void => { latin.split(' ').forEach((l, i) => { T[[...kana][i]!] = l; }); };
 row('あいうえお', 'a i u e o'); row('かきくけこ', 'ka ki ku ke ko'); row('がぎぐげご', 'ga gi gu ge go');
 row('さしすせそ', 'sa shi su se so'); row('ざじずぜぞ', 'za ji zu ze zo'); row('たちつてと', 'ta chi tsu te to');
@@ -8,7 +9,7 @@ row('やゆよ', 'ya yu yo'); row('らりるれろ', 'ra ri ru re ro'); row('わ
 const LONG: Record<string, string> = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' };
 /** Voyelle changée par un petit kana, pour les sons étrangers : ティ, ウェ, ツァ… */
 const FOREIGN: Record<string, string> = { u: 'w', to: 't', do: 'd', tsu: 'ts' };
-const SMALL: Record<string, string> = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
+export const SMALL: Record<string, string> = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
 
 /** Écriture d'une phrase telle qu'on la prononce : は et へ en fin de mot se lisent わ et え. */
 export const spoken = (kana: string): string =>

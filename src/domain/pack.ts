@@ -14,7 +14,7 @@ export const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 // eslint-disable-next-line no-control-regex
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
 const text = (max: number) => z.string().trim().min(1).max(max).refine((s) => !HIDDEN.test(s), 'caractère invisible interdit');
-const Short = text(120);
+export const Short = text(120);
 const Long = text(2000);
 const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(max);
 
@@ -89,6 +89,8 @@ const Grammar = z.strictObject({
 /** Un but de la leçon : ce que l'élève sait dire ensuite. Une phrase modèle, ou quelques lignes à comparer. */
 const Goal = z.strictObject({
   say: Short,
+  /** Le japonais en grand sur sa tuile, quand celui que le site trouve seul ne convient pas (`signOf`, plan.ts). */
+  sign: text(16).optional(),
   /** Règle de la leçon qui l'explique. */
   rule: Id.optional(),
   /** `key` : le morceau de la phrase à surligner, écrit pareil, furigana compris. */

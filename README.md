@@ -6,9 +6,9 @@ Le nom fond 日 (ひ, le jour) dans しおり, le marque-page. Le logo aussi : �
 
 Trois onglets, et le détail se déplie sur demande. La couleur dit où l'on est : chaque groupe de quatre leçons et chaque famille de repères a la sienne, en haut de la page et sur le japonais. Le reste est neutre.
 
-- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée), la lecture à reprendre, puis toutes les leçons sur un écran, quatre par ligne. Une leçon a quatre parties : Essentiel, Grammaire, Mots, Kanji. Chaque partie lue se coche ; une leçon entièrement lue reçoit une fleur はなまる.
-- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana (le son et le tracé de chaque signe), classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances.
-- **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), une série mélangée, un seul thème, et les points à retravailler : le site retient ce qui est manqué, propose la leçon à relire et une série sur ce seul point.
+- **Cours** : la recherche (français, kanji ou kana, même à partir d'une forme conjuguée ; le mot cherché vient en premier), la lecture à reprendre, puis toutes les leçons sur un écran, quatre par ligne. Une leçon s'ouvre sur son plan : une tuile par point de grammaire (ce que l'on saura dire, avec son signe), puis le dialogue, les mots, les kanji et les tableaux. Chacun a sa page et se coche une fois compris ; le plan montre où reprendre, et une leçon entièrement lue reçoit une fleur はなまる.
+- **Repères** : ce qui sert dans toutes les leçons. Grammaire, verbes et leurs formes (une page par forme, avec toutes ses idées : て います pour une action en cours, un état ou une habitude), adjectifs en dessins, kanji (lectures ON et KUN, mots, ordre des traits, zone où les dessiner au doigt), kana (le son et le tracé de chaque signe), classificateurs, heure, calendrier, corps et habits en 3D, fêtes et culture, nuances. « Mes mots » réunit ceux que l'on note soi-même : ils rejoignent la recherche et les cartes.
+- **Réviser** : les cartes du jour (répétition espacée, 10 nouvelles par jour), du japonais au français et dans l'autre sens, une série mélangée ou sur les leçons de son choix, un seul thème, et les points à retravailler : le site retient ce qui est manqué, propose la leçon à relire et une série sur ce seul point.
 
 Onze animations se jouent dans la règle ou le repère qu'elles expliquent : on déplace un chat, on fait passer le temps, on transforme un verbe, et la phrase change. La voix japonaise du téléphone lit les mots, les phrases, les dialogues et les kana ; sans elle, les boutons d'écoute disparaissent.
 
@@ -46,4 +46,4 @@ Dans GitHub : Settings > Pages > Source : **GitHub Actions**, puis relancer le w
 
 ## Format des leçons
 
-Un fichier JSON décrit par `src/domain/pack.ts` ; `goals` contient le résumé (un but, une phrase modèle, sa traduction) ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.
+Un fichier JSON décrit par `src/domain/pack.ts` ; `goals` contient les points du plan (un but, une phrase modèle, sa traduction, et `sign`, facultatif, le japonais de la tuile) ; `content/demo.tabi.json` sert d'exemple. Les furigana s'écrivent `飲[の]む`. Réimporter un fichier avec le même `id` corrige la leçon sans perdre la progression.

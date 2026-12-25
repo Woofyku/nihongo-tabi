@@ -27,20 +27,20 @@ const any = Math.random;
 const choice = (c: Choice, notion: string, item?: string): Task => ({ type: 'choice', choice: c, notion, ...(item ? { item } : {}) });
 
 /**
- * Tout ce qui fabrique une série d'exercices : `scope` se limite à une leçon, `missed` fait passer devant ce qui a été manqué.
+ * Tout ce qui fabrique une série d'exercices : `scope` se limite à quelques leçons, `missed` fait passer devant ce qui a été manqué.
  * Chaque exercice porte sa notion : c'est elle que les réponses font monter ou descendre.
  */
-export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly string[] = []) {
+export function seriesOf(store: AppStore, scope?: readonly LessonRef[], missed: readonly string[] = []) {
   const lib = store.library;
-  const here = <T extends { lesson: LessonRef }>(all: readonly T[]): T[] => all.filter((e) => !scope || e.lesson === scope);
+  const here = <T extends { lesson: LessonRef }>(all: readonly T[]): T[] => all.filter((e) => !scope || scope.includes(e.lesson));
   // Un seul objet par mot, sous la forme apprise : le tirage des leçons récentes s'y repère.
   const face = new Map<VocabItem, VocabItem>(lib.vocab.map((e) => [e.item, { ...e.item, jp: taught(e.item) }]));
   const pool = [...face.values()], adjPool = lib.adjectives().map((e) => face.get(e.item)!), verbPool = pool.filter((w) => w.group && w.scene);
   const words = here(lib.vocab).filter((e) => e.item.card !== false);
   const adjectives = here(lib.adjectives()), counters = here(lib.counters);
   const verbs = here(lib.vocab).filter((e) => e.item.group).map((e) => ({ jp: e.item.jp, group: e.item.group!, fr: e.item.fr, lesson: e.lesson, key: e.key, word: face.get(e.item)! }));
-  const signPool = lib.kanji.map((e) => e.item), signs = scope ? lib.kanjiOf(scope) : lib.kanji;
-  const refs = lib.lessons.filter((l) => !scope || l === scope), lessons = refs.map((l) => l.lesson);
+  const signPool = lib.kanji.map((e) => e.item), signs = scope ? [...new Set(scope.flatMap((l) => lib.kanjiOf(l)))] : lib.kanji;
+  const refs = lib.lessons.filter((l) => !scope || scope.includes(l)), lessons = refs.map((l) => l.lesson);
   const quiz = refs.flatMap((lesson) => (lesson.lesson.quiz ?? []).map((q) => ({ q, lesson })));
   const phrases = refs.flatMap((lesson) => lesson.lesson.sentences.map((s) => ({ s, lesson })));
   const nuances = refs.flatMap((lesson) => (lesson.lesson.scales ?? []).flatMap((s) => s.rows.flatMap((r, i) => (r.word ? [{ s, i, lesson }] : []))));
@@ -53,10 +53,10 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
 
   /** Les formes d'adjectif au programme : les premières, puis celles qu'une règle enseigne. Le passé vient avec sa négation. */
   const adjTaught = (from: readonly { grammar: readonly GrammarItem[] }[]): Exclude<AdjForm, 'desu'>[] => from.flatMap((l) => l.grammar.flatMap((g) => (!g.adj || g.adj === 'desu' ? [] : g.adj === 'katta' ? ['katta' as const, 'kunakatta' as const] : [g.adj])));
-  const adjSeen = [...FIRST_ADJ_FORMS, ...adjTaught(lib.lessons.slice(0, scope ? lib.lessons.indexOf(scope) + 1 : undefined).map((l) => l.lesson))];
+  const adjSeen = [...FIRST_ADJ_FORMS, ...adjTaught(lib.lessons.slice(0, scope ? lib.lessons.findLastIndex((l) => scope.includes(l)) + 1 : undefined).map((l) => l.lesson))];
 
   // Les dernières leçons, plus difficiles, reviennent plus souvent ; ce qui a été manqué passe devant.
-  const rank = new Map(lib.lessons.map((l, i) => [l, i + 1]));
+  const rank = new Map([...lib.lessons, ...(lib.own ? [lib.own] : [])].map((l, i) => [l, i + 1]));
   const late = new Set(missed);
   const first = <T>(items: T[], key: (x: T) => string): T[] => (late.size ? [...items].sort((a, b) => Number(late.has(key(b))) - Number(late.has(key(a)))) : items);
   const recent = <T extends { lesson: LessonRef }>(items: readonly T[], key: (x: T) => string = () => '', weight: (x: T) => number = () => 1): T[] => first(favour(items, (x) => rank.get(x.lesson)! * weight(x), any), key);
@@ -132,20 +132,20 @@ export function seriesOf(store: AppStore, scope?: LessonRef, missed: readonly st
   };
 
   /** Un peu de tout, complété par les réserves si une rubrique manque. */
-  function mix(): Task[] {
+  function mix(count = ROUNDS): Task[] {
     const see = (page: string): boolean => lessons.some((l) => l.see?.includes(page as never)), newAdj = scope ? adjTaught(lessons) : [];
     // Les idées des formes que la leçon enseigne ; sur l'ensemble du cours, toutes.
     const forms = lessons.flatMap((l) => l.grammar.flatMap((g) => g.form ?? [])), sheets = SHEETS.filter((s) => (s.rule ? forms.includes(s.rule) : s.senses.some((x) => forms.includes(x.form)))).map((s) => s.id);
-    const kinds = [make.course(), make.sentences(), words.length > 3 ? make.vocabulary() : [], newAdj.length ? make.qualities(ROUNDS, 'formes', newAdj) : make.qualities(), signPool.length > 3 ? make.kanji() : [], make.shades(2), make.counting(2), highest ? make.numbers(2) : [], taughtBase('te') ? make.sounds('te', 2) : [], taughtBase('a') ? make.sounds('nai', 3) : [], taughtBase('ta') ? make.sounds('ta', 2) : [],
+    const kinds = [make.course(count), make.sentences(count), words.length > 3 ? make.vocabulary(count) : [], newAdj.length ? make.qualities(count, 'formes', newAdj) : make.qualities(count), signPool.length > 3 ? make.kanji(count) : [], make.shades(2), make.counting(2), highest ? make.numbers(2) : [], taughtBase('te') ? make.sounds('te', 2) : [], taughtBase('a') ? make.sounds('nai', 3) : [], taughtBase('ta') ? make.sounds('ta', 2) : [],
       taughtBase('dict') ? make.sounds('dictionary', 3) : [], lessons.some((l) => l.clock) ? make.times(2) : [], see('calendrier') ? [...(lessons.some((l) => l.spans) ? make.spans(2) : []), ...make.dates(2)] : [], see('formes') ? make.senses(2, sheets) : [], see('habits') ? make.clothes(3) : [], verbPool.length > 7 ? make.actions(2) : []];
-    const some = shuffle(kinds.filter((k) => k.length), any), share = Math.max(1, Math.floor(ROUNDS / some.length));
+    const some = shuffle(kinds.filter((k) => k.length), any), share = Math.max(1, Math.floor(count / some.length));
     const picked = some.flatMap((k) => k.slice(0, share));
-    return shuffle([...picked, ...shuffle(some.flatMap((k) => k.slice(share)), any)].slice(0, ROUNDS), any);
+    return shuffle([...picked, ...shuffle(some.flatMap((k) => k.slice(share)), any)].slice(0, count), any);
   }
 
   /** Une série sur une seule notion. Une règle peu interrogée se complète avec sa forme, puis les phrases de sa leçon. */
   function drill(key: string): Task[] {
-    const [kind, a = '', b = '', c = ''] = key.split('/'), ref = lib.lesson(`${a}/${b}`);
+    const [kind, a = '', b = '', c = ''] = key.split('/'), ref = lib.source(`${a}/${b}`);
     const of = <T extends { lesson: LessonRef }>(all: readonly T[]): T[] => all.filter((x) => x.lesson === ref);
     const form = (f: FormId): Task[] => (SOUNDS.includes(f) ? make.sounds(f as SoundForm) : make.conjugations([f]));
     switch (kind) {

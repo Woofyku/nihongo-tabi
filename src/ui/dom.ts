@@ -7,7 +7,7 @@ export const PREVIEW = import.meta.env.MODE === 'apercu';
 export const BUNDLED = PREVIEW || import.meta.env.MODE === 'serveur';
 
 /** `back` : adresse et nom de l'écran précédent, quand ce n'est pas simplement l'onglet. */
-export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** Ce qu'il faut montrer d'abord, au lieu du haut de la page. */ focus?: HTMLElement | null; /** La couleur du lieu : elle teinte le haut de l'écran et tout ce qui suit. */ tone?: Tone }
+export interface Screen { el: HTMLElement; back?: [href: string, name: Child]; /** La couleur du lieu : elle teinte le haut de l'écran et tout ce qui suit. */ tone?: Tone }
 export type Child = Node | string | null | undefined | false;
 type Props = Record<string, string | boolean | ((e: Event) => void) | undefined>;
 
@@ -30,7 +30,7 @@ let reads: (text: string, ruby: string) => boolean = () => false;
 export const setReader = (f: typeof reads): void => { reads = f; };
 /**
  * Toucher un mot sans furigana montre sa lecture ; le toucher encore la cache.
- * Un bouton agit aussi, un lien garde son rôle : seul un but de leçon montre d'abord la lecture.
+ * Un bouton agit aussi, un lien garde son rôle.
  */
 export function readOnTouch(root: HTMLElement): void {
   const under = (e: MouseEvent, line: Element | null): HTMLElement | undefined => [...line?.querySelectorAll('ruby') ?? []].find((r) => {
@@ -39,10 +39,7 @@ export function readOnTouch(root: HTMLElement): void {
   });
   root.addEventListener('click', (e) => {
     const target = e.target as Element, link = target.closest('a'), ruby = target.closest('ruby') ?? (link ? null : under(e, target.closest('.jp')));
-    if (!ruby || (link && !ruby.closest('.goals'))) return;
-    const hidden = getComputedStyle(ruby.querySelector('rt')!).display === 'none';
-    if (link && hidden) { e.preventDefault(); e.stopPropagation(); }
-    if (hidden || !link) ruby.classList.toggle('shown', hidden);
+    if (ruby && !link) ruby.classList.toggle('shown', getComputedStyle(ruby.querySelector('rt')!).display === 'none');
   }, true);
 }
 /** Texte japonais avec furigana, ceux des kanji connus à part ; `lang` évite les variantes chinoises des kanji. */
@@ -99,6 +96,9 @@ export function svg(cls: string, viewBox: string, shapes: Shape[]): SVGSVGElemen
   return root;
 }
 export const icon = (name: IconName): SVGSVGElement => svg('icon', '0 0 24 24', [['path', { d: ICONS[name] }]]);
+
+/** Le marque-page du logo : là où la lecture s'est arrêtée, dans la liste des leçons comme dans une leçon. */
+export const ribbon = (): HTMLElement => h('span', { class: 'ribbon', 'aria-hidden': 'true' });
 
 /** Titre d'un écran, avec une information à droite si besoin. */
 export const heading = (title: Child, side?: Child): HTMLElement => h('header', { class: 'heading' }, h('div', {}, h('h1', {}, title)), side);

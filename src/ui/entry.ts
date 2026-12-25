@@ -31,16 +31,19 @@ export function demoStill(id: DemoId): HTMLElement {
   return slot;
 }
 
-/** L'animation se joue dans la règle ouverte pour elle-même. Ailleurs, `href` y mène. */
-export const grammarBody = (g: GrammarItem, href = ''): Node[] => [
-  h('p', {}, mixed(g.summary)), ...(g.demo ? [href ? h('p', {}, h('a', { class: 'link', href }, 'Voir l’animation')) : demoSlot(g.demo)] : []), ...g.examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []), ...(g.adj ? [h('p', {}, h('a', { class: 'link', href: '#adjectifs' }, 'Essayer sur tes adjectifs'))] : []),
-];
+/** L'animation se joue sur la page de la règle (`page`), où la phrase modèle, `said`, est déjà en tête. Ailleurs, `href` y mène. */
+export function grammarBody(g: GrammarItem, { href = '', page = false, said }: { href?: string; page?: boolean; said?: string | undefined } = {}): Node[] {
+  const plain = (s?: string): string | undefined => s?.replace(/\s/g, ''), examples = g.examples.filter((x) => plain(x.jp) !== plain(said));
+  return [
+  h('p', {}, mixed(g.summary)), ...(g.demo ? [href ? h('p', {}, h('a', { class: 'link', href }, 'Voir l’animation')) : demoSlot(g.demo)] : []), ...(page && examples.length ? [h('h2', {}, said ? 'D’autres phrases' : 'En phrases')] : []), ...examples.map((x) => example(x.jp, x.fr)), ...(g.note ? [h('p', { class: 'note' }, mixed(g.note))] : []), ...(g.form ? [formLink(g.form)] : []), ...(g.adj ? [h('p', {}, h('a', { class: 'link', href: '#adjectifs' }, 'Essayer sur tes adjectifs'))] : []),
+  ];
+}
 /** « た.べる » s'affiche た(べる), comme sur les feuilles du cours. */
 export const reading = (r: string): string => { const [a, b] = r.split('.'); return b ? `${a}(${b})` : a!; };
 
 /** Un mot, un kanji, une règle ou un classificateur, à déplier. `origin` ajoute le lien vers sa leçon. */
 export function entryView(e: Entry, origin = false): HTMLElement {
-  const from = origin && h('p', {}, h('a', { class: 'link', href: `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
+  const from = origin && h('p', {}, h('a', { class: 'link', href: e.lesson.key === 'moi/mots' ? '#mots' : `#cours/${e.lesson.key}` }, mixed(e.lesson.lesson.title)));
   const box = (cls: string, head: Node, fr: string | null, ...body: (Node | null | false)[]): HTMLElement =>
     remember(h('details', { class: `entry ${cls}`, 'data-key': e.key }, h('summary', {}, h('span', { class: 'head' }, head), fr !== null && h('span', { class: 'fr' }, fr)), ...body, from), e.key, () => {
       // Le dessin n'est fabriqué qu'à l'ouverture : une leçon peut en compter une cinquantaine.
@@ -49,7 +52,7 @@ export function entryView(e: Entry, origin = false): HTMLElement {
   const scene = e.kind === 'vocab' ? (e.item as VocabItem).scene : undefined, picture = h('div');
   const more = (href: string, text: string): HTMLElement => h('p', {}, h('a', { class: 'link', href }, text));
   const path = e.key.slice(e.kind.length + 1);
-  if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g, `#cours/${e.lesson.key}/grammaire/${g.id}`)); }
+  if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g, { href: `#cours/${e.lesson.key}/grammaire/${g.id}` })); }
   if (e.kind === 'kanji') {
     const k = e.item as KanjiItem;
     return box('kanji aided', h('span', { class: 'sign' }, jp(k.char, 'big')), k.fr, h('p', { class: 'readings' }, jp([...k.on, ...k.kun].map(reading).join('、'))),

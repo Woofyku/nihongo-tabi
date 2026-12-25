@@ -1,4 +1,4 @@
-/** Les pages de Repères que l'on n'ouvre pas au démarrage : elles arrivent juste après, en un seul module. */
+/** Les leçons et les pages de Repères : rien de tout cela n'est utile à l'accueil, elles arrivent juste après, en un seul module. */
 import './guides.css';
 export { adjectivesScreen } from './adjectives';
 export { bodyScreen } from './body';
@@ -9,5 +9,8 @@ export { countersScreen } from './counters';
 export { festivalsScreen } from './festivals';
 export { formsScreen } from './forms';
 export { kanaScreen } from './kana';
+export { kanjiScreen } from './kanji';
+export { lessonScreen } from './lesson';
 export { verbsScreen } from './verbs';
 export { settingsScreen } from './settings';
+export { wordsScreen } from './words';

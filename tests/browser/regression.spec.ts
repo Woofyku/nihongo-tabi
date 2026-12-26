@@ -160,8 +160,11 @@ test('de A à Z : un mot japonais n’est jamais coupé, et les lettres tiennent
     await start(page, '#glossaire');
     const lines = await page.locator('.az-word summary .jp').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.bottom))).size; }));
     expect(lines.length).toBeGreaterThan(17); expect(Math.max(...lines)).toBeLessThanOrEqual(2); // la lecture au-dessus, le mot dessous
-    const [rail, bar] = [(await page.locator('.rail').boundingBox())!, (await page.locator('#tabs').boundingBox())!];
-    expect(rail.y + rail.height).toBeLessThanOrEqual(bar.y); expect(rail.x + rail.width).toBeLessThanOrEqual(width);
-    expect(await page.locator('.az-word .plus').evaluateAll((all, x) => all.every((e) => e.getBoundingClientRect().right <= x), rail.x + 10)).toBe(true);
+    // L'écran vient de changer de taille : les lettres se replacent à l'image suivante.
+    await expect(async () => {
+      const [rail, bar] = [(await page.locator('.rail').boundingBox())!, (await page.locator('#tabs').boundingBox())!];
+      expect(rail.y + rail.height).toBeLessThanOrEqual(bar.y); expect(rail.x + rail.width).toBeLessThanOrEqual(width); expect(rail.x + rail.width).toBeGreaterThan(Math.min(width, 640) - 1);
+      expect(await page.locator('.az-word .plus').evaluateAll((all, x) => all.every((e) => e.getBoundingClientRect().right <= x), rail.x + 10)).toBe(true);
+    }).toPass({ timeout: 5000 });
   }
 });

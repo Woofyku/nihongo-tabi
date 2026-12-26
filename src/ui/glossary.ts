@@ -88,11 +88,12 @@ function rail(page: HTMLElement, from: HTMLElement, letters: readonly string[], 
   nav.addEventListener('pointermove', (e) => { if (nav.hasPointerCapture(e.pointerId)) slide(e); });
   for (const end of ['pointerup', 'pointercancel']) nav.addEventListener(end, () => { bubble.hidden = true; });
   page.addEventListener('scroll', () => { if (nav.isConnected) follow(); }, { passive: true });
-  // Fixe sur l'écran, de la première ligne à la barre des onglets, quelle que soit la hauteur du haut de page.
-  new ResizeObserver(() => {
+  // Fixe sur l'écran, de la première ligne à la barre des onglets, quelle que soit la hauteur du haut de page. La liste change de taille quand la police arrive.
+  const place = new ResizeObserver(() => {
     const box = page.getBoundingClientRect(), top = from.getBoundingClientRect().top + page.scrollTop;
     nav.style.top = `${top}px`; nav.style.height = `${Math.max(0, box.bottom - top - 8)}px`; nav.style.right = `${document.documentElement.clientWidth - box.right}px`;
-  }).observe(page);
+  });
+  place.observe(page); place.observe(from);
   mark(open[0]!.textContent);
   return nav;
 }

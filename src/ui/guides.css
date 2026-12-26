@@ -97,9 +97,10 @@
 .page:has(> .az) h1 { word-spacing: .14em; }
 .az { --rail: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-right: var(--rail); } .az section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .az section + section { margin-top: 12px; }
 .az h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px; font-size: 1.5rem; color: var(--on); } .az h2 small { font-weight: 400; } .az .rows { padding: 2px 8px 2px 18px; }
-.az-word { position: relative; } .az-word + .az-word { border-top: 1px solid var(--line); }
-.az-word summary { min-height: 54px; padding: 4px 52px 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; list-style: none; cursor: pointer; } .az-word summary::-webkit-details-marker { display: none; }
-.az-word .fr { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; flex: 0 1 auto; } .az-word summary .jp { flex: 0 1 auto; font-size: 1.15rem; font-weight: 500; line-height: 1.75; color: var(--on); text-align: right; } .az-word summary .tight { flex-shrink: 0; }
+/* Hors de l'écran, une ligne garde sa place mais n'est pas mise en page : sans cela, une longue liste s'ouvre deux à trois fois moins vite. */
+.az-word { position: relative; content-visibility: auto; contain-intrinsic-size: auto 54px; overflow-clip-margin: 6px; } .az-word + .az-word { border-top: 1px solid var(--line); }
+.az-word summary { min-height: 54px; padding: 4px 52px 4px 0; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 0 12px; list-style: none; cursor: pointer; } .az-word summary::-webkit-details-marker { display: none; }
+.az-word .fr { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; } .az-word summary .jp { min-width: 0; margin-left: auto; font-size: 1.15rem; font-weight: 500; line-height: 1.75; color: var(--on); text-align: right; }
 .az-word > .plus { position: absolute; top: 5px; right: 0; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--well); color: var(--accent); display: grid; place-items: center; cursor: pointer; } .az-word > .plus[aria-pressed=true] { border-color: var(--on); background: var(--on); color: #fff; }
 .az-more { display: grid; gap: 8px; padding: 0 0 14px; } .az-more .example { display: block; } .az-more .row { justify-content: flex-start; flex-wrap: wrap; gap: 8px; } .az-more .btn { min-height: 44px; border-color: transparent; }
 .rail { position: fixed; z-index: 1; width: 40px; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 1px; touch-action: none; user-select: none; }

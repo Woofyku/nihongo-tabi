@@ -150,9 +150,9 @@ test('furigana : le tableau de 来ます garde ses lectures ; toucher un mot ne 
   expect(Math.abs((await line.boundingBox())!.height - before)).toBeLessThanOrEqual(8);
 });
 
-test('de A à Z : un mot japonais n’est jamais coupé, et les lettres tiennent au-dessus de la barre des onglets', async ({ page }) => {
+test('de A à Z : aucun mot n’est coupé, ni japonais ni français, et les lettres tiennent au-dessus de la barre des onglets', async ({ page }) => {
   await start(page, '#reglages');
-  const p = demoRaw(); p.id = 'long'; p.lessons[0].vocab = [{ id: 'a', jp: 'コンピューター', fr: 'ordinateur de bureau' }, { id: 'b', jp: 'いらっしゃいませ', fr: 'bienvenue (magasin)' }, { id: 'c', jp: 'つける', fr: 'porter (accessoire)', group: 'ichidan' }]; delete p.lessons[0].goals;
+  const p = demoRaw(); p.id = 'long'; p.lessons[0].vocab = [{ id: 'a', jp: 'コンピューター', fr: 'ordinateur de bureau' }, { id: 'b', jp: 'いらっしゃいませ', fr: 'bienvenue (magasin)' }, { id: 'c', jp: 'つける', fr: 'porter (accessoire)', group: 'ichidan' }, { id: 'd', jp: 'ティッシュペーパー', fr: 'mouchoir' }]; delete p.lessons[0].goals;
   await upload(page, JSON.stringify(p));
   await expect(page.locator('.packs li')).toHaveCount(2);
   for (const [width, height] of [[320, 568], [360, 740], [740, 360]] as const) {
@@ -160,6 +160,8 @@ test('de A à Z : un mot japonais n’est jamais coupé, et les lettres tiennent
     await start(page, '#glossaire');
     const lines = await page.locator('.az-word summary .jp').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.bottom))).size; }));
     expect(lines.length).toBeGreaterThan(17); expect(Math.max(...lines)).toBeLessThanOrEqual(2); // la lecture au-dessus, le mot dessous
+    const cut = await page.locator('.az-word summary .fr').evaluateAll((all) => all.flatMap((e) => [...e.textContent.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(e.firstChild!, m.index); r.setEnd(e.firstChild!, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1; }).map((m) => m[0])));
+    expect(cut).toEqual([]);
     // L'écran vient de changer de taille : les lettres se replacent à l'image suivante.
     await expect(async () => {
       const [rail, bar] = [(await page.locator('.rail').boundingBox())!, (await page.locator('#tabs').boundingBox())!];
@@ -167,4 +169,22 @@ test('de A à Z : un mot japonais n’est jamais coupé, et les lettres tiennent
       expect(await page.locator('.az-word .plus').evaluateAll((all, x) => all.every((e) => e.getBoundingClientRect().right <= x), rail.x + 10)).toBe(true);
     }).toPass({ timeout: 5000 });
   }
+});
+
+test('de A à Z : au retour d’une leçon, le mot touché est à la même hauteur', async ({ page }) => {
+  await start(page, '#reglages');
+  const p = demoRaw(), kana = [...'かきくけこさしすせそ']; p.id = 'longue'; delete p.lessons[0].goals;
+  // Des lignes à deux étages : tant qu'on ne les voit pas, leur hauteur est mal devinée.
+  p.lessons[0].vocab = kana.flatMap((a, i) => kana.map((b, j) => ({ id: `v${i}${j}`, jp: `${a}${b}いらっしゃい`, fr: `mot assez long ${i}${j}` })));
+  await upload(page, JSON.stringify(p));
+  await expect(page.locator('.packs li')).toHaveCount(2);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await start(page, '#glossaire');
+  // Descendre comme au doigt : les lignes traversées prennent leur vraie hauteur.
+  for (let i = 0; i < 14; i++) { await page.locator('main').evaluate((e) => { e.scrollTop += 420; }); await page.waitForTimeout(20); }
+  const at = await page.locator('.az-word').evaluateAll((all) => all.findIndex((e) => e.getBoundingClientRect().top > 250)), row = page.locator('.az-word').nth(at);
+  await row.locator('summary').click(); const before = (await row.boundingBox())!.y;
+  await row.getByRole('link').click(); await expect(page.locator('.az')).toHaveCount(0);
+  await page.goBack(); await expect(row.locator('details')).toHaveAttribute('open');
+  await expect(async () => { expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThanOrEqual(4); }).toPass({ timeout: 3000 });
 });

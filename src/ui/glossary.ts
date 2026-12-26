@@ -20,6 +20,10 @@ export function glossaryScreen(store: AppStore): Screen {
   return page === 'noter' || word ? noteScreen(store, given, word) : listScreen(store, page === 'miens' || page === 'corriger');
 }
 
+/** Le mot dont on suit le lien, et sa hauteur : au retour, on se recale sur lui, car les lignes jamais affichées n'ont qu'une taille supposée. */
+let left: { hash: string; row: string; y: number } | undefined;
+const rowOf = (el: Element): string => `[data-letter="${el.closest<HTMLElement>('[data-letter]')!.dataset['letter']}"] [data-key="${CSS.escape((el as HTMLElement).dataset['key']!)}"]`;
+
 function listScreen(store: AppStore, own: boolean): Screen {
   const count = h('span', { class: 'count' }), body = h('div', { class: 'section' });
   const tab = (to: string, name: string, on: boolean): HTMLElement => h('a', { href: to, ...(on ? { 'aria-current': 'true' } : {}) }, name);
@@ -39,6 +43,18 @@ function listScreen(store: AppStore, own: boolean): Screen {
     recount();
   };
   draw();
+  page.addEventListener('click', (e) => { const row = (e.target as Element).closest('a')?.closest('.az-word'); if (row) left = { hash: location.hash, row: rowOf(row), y: row.getBoundingClientRect().top }; });
+  if (left?.hash === location.hash) {
+    const { row, y } = left;
+    // Une fois la page en place et son défilement rendu. Tout ce qui précède est mis en page, sinon le mot bougerait encore.
+    queueMicrotask(() => {
+      const el = page.scrollTop ? page.querySelector(row) : null;
+      if (!el) return;
+      for (const r of page.querySelectorAll<HTMLElement>('.az-word')) { r.style.contentVisibility = 'visible'; if (r === el) break; }
+      page.scrollTop += el.getBoundingClientRect().top - y;
+    });
+  }
+  left = undefined;
   return { el: page };
 }
 

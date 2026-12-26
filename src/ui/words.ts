@@ -41,10 +41,10 @@ export function noteScreen(store: AppStore, given: string, editing?: Word): Scre
         const f = fields[e.field]; f.error.textContent = e.message; f.input.setAttribute('aria-invalid', 'true'); f.input.focus(); return;
       }
       try { await store.keepWord(made); } catch { toast('Enregistrement impossible : espace insuffisant ?', true); return; }
-      if (word) { location.hash = '#glossaire/ajouts'; return; }
+      if (word) { location.hash = '#glossaire/miens'; return; }
       given = ''; open(`${toSurface(made.jp)} est noté.`);
     };
-    if (done) hint.replaceChildren(done, h('a', { class: 'link', href: '#glossaire/ajouts' }, 'Voir mes ajouts')); else look();
+    if (done) hint.replaceChildren(done, h('a', { class: 'link', href: '#glossaire/miens' }, 'Voir mes mots')); else look();
     fields.reading.box.hidden = !hasKanji(start.jp);
     return h('form', { class: 'card word-form', novalidate: true, submit: (e) => { e.preventDefault(); void save(); } }, fields.jp.box, fields.reading.box, fields.fr.box, hint,
       h('button', { type: 'submit', class: 'btn primary' }, word ? 'Corriger' : 'Noter'));
@@ -52,7 +52,7 @@ export function noteScreen(store: AppStore, given: string, editing?: Word): Scre
 
   /** Le mot est déjà dans une leçon : inutile de l'écrire, un doigt suffit. */
   function already(e: Entry<VocabItem>): HTMLElement {
-    if (e.lesson === store.library.own) return h('a', { class: 'link', href: '#glossaire/ajouts' }, 'Tu l’as déjà noté');
+    if (e.lesson === store.library.own) return h('a', { class: 'link', href: '#glossaire/miens' }, 'Tu l’as déjà noté');
     const where = lessonName(e.lesson.lesson) || e.lesson.lesson.title;
     return h('span', { class: 'already' }, `Déjà vu, ${where.charAt(0).toLowerCase()}${where.slice(1)} `, glossButton(store, e));
   }
@@ -61,7 +61,7 @@ export function noteScreen(store: AppStore, given: string, editing?: Word): Scre
   const open = (done?: string): void => { const f = form(done); body.replaceChildren(f); queueMicrotask(() => f.querySelector<HTMLInputElement>(given && !editing ? 'label:not([hidden]) input:placeholder-shown' : 'input')?.focus()); };
   open();
   return { el: h('main', { class: 'page' }, heading(editing ? 'Corriger un mot' : 'Écrire un mot'),
-    editing ? null : h('p', { class: 'hint' }, 'Un mot entendu ou lu ailleurs. Sans clavier japonais, écris le son en lettres : il devient des hiragana.'), body), ...(editing ? { back: ['#glossaire/ajouts', 'Mes ajouts'] as const } : {}) };
+    editing ? null : h('p', { class: 'hint' }, 'Un mot entendu ou lu ailleurs. Sans clavier japonais, écris le son en lettres : il devient des hiragana.'), body), back: ['#glossaire/miens', 'Mes mots'] };
 }
 
 /** Un identifiant jamais employé, même si l'on note deux mots dans la même milliseconde. */

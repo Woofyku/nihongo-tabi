@@ -1,4 +1,4 @@
-import { glossary } from '../../src/domain/glossary';
+import { mine } from '../../src/domain/glossary';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppStore } from '../../src/storage/store';
@@ -72,17 +72,18 @@ describe('cartes du français au japonais', () => {
   });
 });
 
-describe('glossaire', () => {
-  const kept = (s: Awaited<ReturnType<typeof open>>) => glossary(s.library, s.save).map((e) => e.item.id);
-  it('un mot ajouté et un mot retiré survivent au redémarrage, à une mise à jour du cours et à un export', async () => {
-    const s = await open(), word = (id: string) => s.library.vocab.find((e) => e.item.id === id)!, before = kept(s);
-    await s.gloss(word('densha'), true); await s.gloss(word('iku'), false);
-    const wanted = [...before.filter((id) => id !== 'iku'), 'densha'].sort();
-    await s.importPack(demoRaw()); expect(kept(s).sort()).toEqual(wanted);
-    const again = await open(); expect(kept(again).sort()).toEqual(wanted); expect(again.isEmpty()).toBe(false);
+describe('mes mots choisis', () => {
+  const kept = (s: Awaited<ReturnType<typeof open>>) => mine(s.library, s.save).map((e) => e.item.id).sort();
+  it('vides au départ, ils survivent au redémarrage, à une mise à jour du cours et à un export', async () => {
+    const s = await open(), word = (id: string) => s.library.vocab.find((e) => e.item.id === id)!; expect(kept(s)).toEqual([]);
+    for (const id of ['densha', 'iku', 'kau']) await s.gloss(word(id), true);
+    await s.gloss(word('iku'), false);
+    const wanted = ['densha', 'kau'];
+    await s.importPack(demoRaw()); expect(kept(s)).toEqual(wanted);
+    const again = await open(); expect(kept(again)).toEqual(wanted); expect(again.isEmpty()).toBe(false);
     const text = await again.exportBackup();
-    await deleteDatabase(); const fresh = await open(); expect(kept(fresh)).toEqual(before);
-    await fresh.importText(text); expect(kept(await open()).sort()).toEqual(wanted);
+    await deleteDatabase(); const fresh = await open(); expect(kept(fresh)).toEqual([]);
+    await fresh.importText(text); expect(kept(await open())).toEqual(wanted);
   });
 });
 

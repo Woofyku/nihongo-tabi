@@ -41,6 +41,10 @@ describe('formes des adjectifs', () => {
 });
 
 describe('exercices sur les adjectifs', () => {
+  it('propose toujours quatre réponses différentes', () => {
+    for (const [jp, kind] of [['静[しず]か', 'na'], ['きれい', 'na'], ['元気[げんき]', 'na'], ['いい', 'i'], ['大[おお]きい', 'i']] as const) for (const form of ADJ_FORM_IDS) if (form !== 'desu') for (let n = 0; n < 8; n++)
+      expect(new Set(makeAdjForm(jp, kind, form, seededRng(n)).options).size, `${jp} ${form}`).toBe(4);
+  });
   it('proposent la bonne forme une seule fois, avec l’erreur classique さむいくない', () => {
     for (const [jp, kind] of [['さむい', 'i'], ['いい', 'i'], ['かっこいい', 'i'], ['きれい', 'na'], ['しずか', 'na']] as const) {
       for (const form of ['kunai', 'nom', 'te', 'katta', 'kunakatta', 'naru', 'sou'] as const) for (let s = 0; s < 20; s++) {

@@ -78,7 +78,7 @@ export class AppStore {
     return this.update((save) => { mark(this.library, save, ref, steps, done, this.now()); });
   }
 
-  /** Met un mot d'une leçon dans le glossaire, ou l'en retire. */
+  /** Met un mot d'une leçon dans « Mes mots », ou l'en retire. */
   gloss(word: GlossaryWord, kept: boolean): Promise<void> {
     return this.update((save) => { choose(this.library, save, word, kept); });
   }

@@ -28,7 +28,7 @@ export const SaveSchema = z.strictObject({
   forgot: z.array(Key).max(2000).default([]),
   /** Les mots de l'élève. Absent des sauvegardes d'avant. */
   words: z.array(WordSchema).max(2000).refine((all) => new Set(all.map((w) => w.id)).size === all.length, 'mot en double').default([]),
-  /** Le glossaire : `true` pour un mot ajouté, `false` pour un mot important retiré (glossary.ts). */
+  /** Les mots des leçons ajoutés à « Mes mots » (glossary.ts). `false`, laissé par une version d'avant, ne compte pas. */
   glossary: z.record(Key, z.boolean()).default({}),
   /** `fade` : les kanji connus n'ont plus de furigana. `romaji` : ancien réglage, accepté pour les sauvegardes déjà faites, puis oublié. */
   settings: z.strictObject({ furigana: z.boolean(), romaji: z.boolean().optional(), slow: z.boolean().default(false), fade: z.boolean().default(true) }).transform(({ furigana, slow, fade }) => ({ furigana, slow, fade })),

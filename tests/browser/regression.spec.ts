@@ -150,13 +150,18 @@ test('furigana : le tableau de 来ます garde ses lectures ; toucher un mot ne 
   expect(Math.abs((await line.boundingBox())!.height - before)).toBeLessThanOrEqual(8);
 });
 
-test('glossaire : un mot de sept signes tient sur une ligne', async ({ page }) => {
+test('de A à Z : un mot japonais n’est jamais coupé, et les lettres tiennent au-dessus de la barre des onglets', async ({ page }) => {
   await start(page, '#reglages');
-  const p = demoRaw(); p.id = 'long'; p.lessons[0].vocab = [{ id: 'a', jp: 'コンピューター', fr: 'ordinateur', gloss: { core: true } }, { id: 'b', jp: 'ペン', fr: 'stylo', gloss: { core: true } }]; delete p.lessons[0].goals;
+  const p = demoRaw(); p.id = 'long'; p.lessons[0].vocab = [{ id: 'a', jp: 'コンピューター', fr: 'ordinateur de bureau' }, { id: 'b', jp: 'いらっしゃいませ', fr: 'bienvenue (magasin)' }, { id: 'c', jp: 'つける', fr: 'porter (accessoire)', group: 'ichidan' }]; delete p.lessons[0].goals;
   await upload(page, JSON.stringify(p));
   await expect(page.locator('.packs li')).toHaveCount(2);
-  await page.setViewportSize({ width: 360, height: 740 });
-  await start(page, '#glossaire/objets');
-  const lines = await page.locator('.term summary .jp').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; }));
-  expect(lines.length).toBeGreaterThan(2); expect(Math.max(...lines.slice(0, 2))).toBe(1);
+  for (const [width, height] of [[320, 568], [360, 740], [740, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    await start(page, '#glossaire');
+    const lines = await page.locator('.az-word summary .jp').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.bottom))).size; }));
+    expect(lines.length).toBeGreaterThan(17); expect(Math.max(...lines)).toBeLessThanOrEqual(2); // la lecture au-dessus, le mot dessous
+    const [rail, bar] = [(await page.locator('.rail').boundingBox())!, (await page.locator('#tabs').boundingBox())!];
+    expect(rail.y + rail.height).toBeLessThanOrEqual(bar.y); expect(rail.x + rail.width).toBeLessThanOrEqual(width);
+    expect(await page.locator('.az-word .plus').evaluateAll((all, x) => all.every((e) => e.getBoundingClientRect().right <= x), rail.x + 10)).toBe(true);
+  }
 });

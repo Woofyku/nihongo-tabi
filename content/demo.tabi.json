@@ -45,7 +45,7 @@
        "jp": "食[た]べます",
        "stem": "食[た]べ",
        "end": "ました"
-      }
+     }
      ]
     }
    ],
@@ -58,19 +58,13 @@
      "id": "iku",
      "jp": "行[い]く",
      "fr": "aller",
-     "group": "godan",
-     "gloss": {
-      "core": true
-     }
+     "group": "godan"
     },
     {
      "id": "nomu",
      "jp": "飲[の]む",
      "fr": "boire",
-     "group": "godan",
-     "gloss": {
-      "core": true
-     }
+     "group": "godan"
     },
     {
      "id": "matsu",
@@ -97,10 +91,7 @@
      "id": "taberu",
      "jp": "食[た]べる",
      "fr": "manger",
-     "group": "ichidan",
-     "gloss": {
-      "core": true
-     }
+     "group": "ichidan"
     },
     {
      "id": "miru",
@@ -108,8 +99,7 @@
      "fr": "voir, regarder",
      "group": "ichidan",
      "gloss": {
-      "fr": "voir",
-      "core": true
+      "fr": "voir"
      }
     },
     {
@@ -129,9 +119,7 @@
      "jp": "駅[えき]",
      "fr": "la gare",
      "gloss": {
-      "fr": "gare",
-      "family": "lieux",
-      "core": true
+      "fr": "gare"
      }
     },
     {
@@ -139,8 +127,7 @@
      "jp": "電車[でんしゃ]",
      "fr": "le train",
      "gloss": {
-      "fr": "train",
-      "family": "objets"
+      "fr": "train"
      }
     },
     {
@@ -148,9 +135,7 @@
      "jp": "切符[きっぷ]",
      "fr": "le billet",
      "gloss": {
-      "fr": "billet",
-      "family": "objets",
-      "core": true
+      "fr": "billet"
      }
     },
     {
@@ -158,9 +143,7 @@
      "jp": "水[みず]",
      "fr": "l’eau",
      "gloss": {
-      "fr": "eau",
-      "family": "repas",
-      "core": true
+      "fr": "eau"
      }
     },
     {
@@ -168,9 +151,7 @@
      "jp": "パン",
      "fr": "le pain",
      "gloss": {
-      "fr": "pain",
-      "family": "repas",
-      "core": true
+      "fr": "pain"
      }
     },
     {
@@ -178,8 +159,7 @@
      "jp": "写真[しゃしん]",
      "fr": "la photo",
      "gloss": {
-      "fr": "photo",
-      "family": "objets"
+      "fr": "photo"
      }
     }
    ],
@@ -202,7 +182,7 @@
       {
        "jp": "旅行[りょこう]",
        "fr": "voyage"
-      }
+     }
      ],
      "strokes": [
       "M32.5,12c-0.1,1-0.5,1.9-1.1,2.6C28.3,18.1,22.2,22.6,12.5,28",
@@ -227,7 +207,7 @@
       {
        "jp": "飲[の]みます",
        "fr": "boire"
-      }
+     }
      ],
      "strokes": [
       "M31.5,14.5c0.1,0.7,0.2,1.9-0.1,2.9c-3,8.1-11.8,21-21,27.9",
@@ -258,7 +238,7 @@
       {
        "jp": "食[た]べます",
        "fr": "manger"
-      }
+     }
      ],
      "strokes": [
       "M52.8,10.5c0.1,1-0.2,2.7-1,3.9C45,25.3,31.8,41.2,14,51.5",
@@ -290,7 +270,7 @@
       {
        "jp": "水曜日[すいようび]",
        "fr": "mercredi"
-      }
+     }
      ],
      "strokes": [
       "M52.8,15.1c1.1,1.1,1.7,2.5,1.8,5.5c0.4,14.6-0.3,62.2-0.3,67.1c0,9.8-7.5,0-9-1.2",
@@ -310,7 +290,7 @@
       {
        "jp": "水[みず]を飲[の]みたいです。",
        "fr": "Je voudrais boire de l’eau."
-      }
+     }
      ]
     },
     {
@@ -323,7 +303,7 @@
       {
        "jp": "ここで待[ま]ってください。",
        "fr": "Attendez ici, s’il vous plaît."
-      }
+     }
      ]
     },
     {
@@ -335,7 +315,7 @@
       {
        "jp": "ここで写真[しゃしん]を撮[と]ってはいけません。",
        "fr": "Il est interdit de prendre des photos ici."
-      }
+     }
      ]
     },
     {
@@ -347,7 +327,7 @@
       {
        "jp": "駅[えき]でパンを食[た]べました。",
        "fr": "J’ai mangé du pain à la gare."
-      }
+     }
      ]
     }
    ],

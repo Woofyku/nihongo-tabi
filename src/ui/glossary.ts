@@ -1,115 +1,98 @@
 import type { AppStore } from '../storage/store';
-import { FAMILIES, added, brief, glossary, isKept, lookUp, ofFamily, written, type Word } from '../domain/glossary';
+import { alphabet, brief, everyWord, mine, written, type Line, type Word } from '../domain/glossary';
 import { lessonName, shortTitle } from '../domain/library';
 import { toSurface } from '../domain/japanese';
-import { button, confirmDialog, fold, h, heading, icon, jp, mixed, remember, rows, tiles, toast, type Child, type Screen } from './dom';
+import { button, confirmDialog, h, heading, icon, jp, mixed, remember, rows, toast, type Screen } from './dom';
 import { glossButton } from './entry';
 import { sayButton } from './voice';
 import { noteScreen } from './words';
 
 /** Assez de mots notés pour que l'exercice en vaille la peine. */
 const ENOUGH = 3;
-/** Au-delà, une recherche est trop large pour être utile. */
-const FOUND = 40;
 const several = (n: number): string => `${n} mot${n > 1 ? 's' : ''}`;
-const full = (): void => toast('Enregistrement impossible : espace insuffisant ?', true);
 
-/** `#glossaire` : une tuile par famille. `/<famille>`, `/ajouts` : ses mots. `/ajouter` : ceux des leçons. `/noter`, `/corriger` : en écrire un. */
+/** `#glossaire` : tous les mots de A à Z. `/miens` : ceux que l'élève a gardés. `/noter`, `/corriger` : en écrire un. */
 export function glossaryScreen(store: AppStore): Screen {
   const [, page = '', text = ''] = location.hash.slice(1).split('/');
   let given = '';
   try { given = decodeURIComponent(text); } catch { /* une adresse abîmée : on part d'un champ vide */ }
-  const family = FAMILIES.find(([id]) => id === page), word = page === 'corriger' ? store.save.words.find((w) => w.id === given) : undefined;
-  if (page === 'noter' || word) return noteScreen(store, given, word);
-  if (page === 'ajouter') return addScreen(store);
-  if (page === 'ajouts' || page === 'corriger') return listScreen(store, 'Mes ajouts', added(store.library, store.save), true);
-  if (family) return listScreen(store, family[1], ofFamily(store.library, store.save, family[0]));
-  return plan(store);
+  const word = page === 'corriger' ? store.save.words.find((w) => w.id === given) : undefined;
+  return page === 'noter' || word ? noteScreen(store, given, word) : listScreen(store, page === 'miens' || page === 'corriger');
 }
 
-const search = (name: string, draw: (query: string) => void, placeholder = name): HTMLElement => {
-  const input = h('input', { type: 'search', placeholder, 'aria-label': name, autocomplete: 'off', input: () => draw(input.value.trim()) });
-  return h('label', { class: 'search' }, icon('search'), input);
-};
-/** Sept signes et plus : écrits un peu plus petit, pour tenir sur une ligne. */
-const sizeOf = (s: string): string => (toSurface(s).length > 6 ? 'long' : '');
-
-/** Un mot sur sa tuile. Ouvert : l'écouter, le voir dans son expression, aller à sa leçon, le retirer. */
-function term(store: AppStore, e: Word, changed: () => void): HTMLElement {
-  const v = e.item, jpText = written(v), own = e.lesson === store.library.own, short = brief(v);
-  const box = h('details', { class: 'term', 'data-key': e.key }, h('summary', {}, jp(jpText, sizeOf(jpText)), h('span', { class: 'fr' }, short)));
-  const out = button('btn', () => void (own ? drop() : store.gloss(e, !isKept(store.library, store.save, e)).then(show, full)), 'Retirer');
-  // Un mot retiré reste sur la page tant qu'on y est : un appui de trop se rattrape.
-  const show = (): void => { const kept = isKept(store.library, store.save, e); box.classList.toggle('gone', !kept); out.textContent = kept ? 'Retirer' : 'Remettre'; changed(); };
-  async function drop(): Promise<void> {
-    if (!await confirmDialog(`Retirer « ${toSurface(v.jp)} » de tes mots, avec sa carte ?`, 'Retirer')) return;
-    try { await store.dropWord(v.id); } catch { full(); return; }
-    box.remove(); changed();
-  }
-  return remember(box, e.key, () => box.append(h('div', { class: 'term-body' }, sayButton(jpText, { name: 'Écouter' }),
-    /[,(]/.test(v.fr) && v.fr !== short ? h('p', { class: 'hint' }, v.fr) : null, v.phrase ? h('p', { class: 'example use' }, jp(v.phrase)) : null,
-    h('div', { class: 'pair-buttons' }, own ? h('a', { class: 'btn', href: `#glossaire/corriger/${v.id}` }, 'Corriger') : h('a', { class: 'btn', href: `#cours/${e.lesson.key}/mots` }, lessonName(e.lesson.lesson) || mixed(shortTitle(e.lesson.lesson))), out))));
-}
-const grid = (store: AppStore, list: readonly Word[], changed: () => void = () => undefined): HTMLElement => {
-  const el = tiles(...list.map((e) => term(store, e, changed)));
-  el.classList.add('terms', 'aided');
-  return el;
-};
-/** Une ligne à ajouter : le mot, son sens, le bouton +. */
-const line = (store: AppStore, e: Word): HTMLElement => h('div', { class: 'pick-word' }, jp(written(e.item)), h('span', { class: 'fr' }, brief(e.item)), glossButton(store, e, true));
-const lines = (store: AppStore, list: readonly Word[]): HTMLElement => { const el = rows(...list.map((e) => line(store, e))); el.classList.add('aided'); return el; };
-const noteLink = (query = ''): HTMLElement => h('a', { class: 'btn', href: `#glossaire/noter${query && `/${encodeURIComponent(query)}`}` }, query ? 'Noter ce mot' : 'Écrire un mot à moi');
-
-function plan(store: AppStore): Screen {
-  const count = h('span', { class: 'count' }), body = h('div', { class: 'section', 'aria-live': 'polite' });
-  const draw = (query = ''): void => {
-    const all = glossary(store.library, store.save).length, mine = added(store.library, store.save);
-    count.textContent = several(all);
-    if (query) {
-      const { kept, others } = lookUp(store.library, store.save, query);
-      body.replaceChildren(...[kept.length ? grid(store, kept.slice(0, FOUND)) : null, others.length ? h('h2', {}, 'Pas encore dans ton glossaire') : null, others.length ? lines(store, others.slice(0, FOUND)) : null,
-        kept.length + others.length ? null : h('p', { class: 'hint' }, 'Aucun mot trouvé.'), kept.length + others.length ? null : noteLink(query)].filter((x) => x !== null));
-      return;
-    }
-    const tile = ([id, name]: (typeof FAMILIES)[number]): Child => {
-      const list = ofFamily(store.library, store.save, id);
-      if (!list.length) return null;
-      // L'exemple de la tuile : le premier mot appris qui a un kanji.
-      const signs = list.filter((e) => written(e.item).includes('[')), sample = signs.find((e) => e.lesson === signs.at(-1)!.lesson) ?? list.at(-1)!;
-      return h('a', { class: 'family', href: `#glossaire/${id}` }, jp(written(sample.item), 'aided'), h('span', {}, h('strong', {}, name), h('small', {}, String(list.length))));
-    };
-    body.replaceChildren(all ? tiles(...FAMILIES.map(tile), mine.length ? h('a', { class: 'family mine wide', href: '#glossaire/ajouts' }, h('span', {}, h('strong', {}, 'Mes ajouts'), h('small', {}, String(mine.length)))) : null)
-      : h('p', { class: 'hint' }, 'Ton glossaire est vide. Ajoute les mots que tu veux garder sous la main.'));
-  };
-  draw();
-  return { el: h('main', { class: 'page' }, heading('Glossaire', count), h('div', { class: 'gloss-bar' }, search('Chercher un mot', draw, 'Chercher'), h('a', { class: 'btn primary plus', href: '#glossaire/ajouter' }, icon('plus'), 'Ajouter')), body) };
-}
-
-function listScreen(store: AppStore, title: string, list: readonly Word[], mine = false): Screen {
+function listScreen(store: AppStore, own: boolean): Screen {
   const count = h('span', { class: 'count' }), body = h('div', { class: 'section' });
-  const recount = (): void => {
-    const gone = body.querySelectorAll('.term.gone').length, n = body.querySelectorAll('.term').length - gone;
-    count.textContent = n ? String(n) : '';
-    if (!n && !gone) body.replaceChildren(h('p', { class: 'hint' }, 'Aucun mot ici pour le moment.'), h('a', { class: 'btn', href: '#glossaire/ajouter' }, 'Ajouter des mots'));
-  };
-  body.append(grid(store, list, recount), ...(mine && store.save.words.length >= ENOUGH ? [h('a', { class: 'btn', href: '#exercices/notion/mots/moi/mots' }, 'S’exercer sur mes mots')] : []));
-  recount();
-  return { el: h('main', { class: 'page' }, heading(title, count), body) };
-}
-
-/** Tous les mots des leçons, la dernière ouverte. */
-function addScreen(store: AppStore): Screen {
-  const body = h('div', { class: 'section', 'aria-live': 'polite' }), lib = store.library;
-  const draw = (query = ''): void => {
-    if (query) {
-      const { kept, others } = lookUp(lib, store.save, query), found = [...others, ...kept].slice(0, FOUND);
-      body.replaceChildren(...(found.length ? [lines(store, found)] : [h('p', { class: 'hint' }, 'Aucun mot trouvé dans tes leçons.'), noteLink(query)]));
-      return;
-    }
-    const lessons = [...lib.lessons].reverse().map((l) => ({ l, words: lib.vocab.filter((e) => e.lesson === l && e.item.card !== false) })).filter((x) => x.words.length);
-    body.replaceChildren(noteLink(), ...(lessons.length ? [rows(...lessons.map(({ l, words }, i) => fold(`ajouter-${l.key}`, h('strong', {}, [lessonName(l.lesson), lessonName(l.lesson) && ', '].join(''), mixed(shortTitle(l.lesson))), String(words.length),
-      () => [h('div', { class: 'aided' }, ...words.map((e) => line(store, e)))], !i)))] : []));
+  const tab = (to: string, name: string, on: boolean): HTMLElement => h('a', { href: to, ...(on ? { 'aria-current': 'true' } : {}) }, name);
+  const list = h('div', { class: 'az' }, h('nav', { class: 'segments', 'aria-label': 'Mots affichés' }, tab('#glossaire', 'Tous les mots', !own), tab('#glossaire/miens', 'Mes mots', own)),
+    own ? h('a', { class: 'btn primary plus', href: '#glossaire/noter' }, icon('plus'), 'Écrire un mot') : null, body);
+  const page = h('main', { class: 'page' }, heading('Mots de A à Z', count), list);
+  const recount = (): void => { const n = (own ? mine(store.library, store.save) : everyWord(store.library)).length; count.textContent = n ? several(n) : ''; };
+  /** Un mot à deux sens a deux lignes : elles changent ensemble. */
+  const changed = (e: Word): void => { body.querySelectorAll(`[data-key="${CSS.escape(e.key)}"] > .plus`).forEach((el) => el.dispatchEvent(new Event('kept'))); recount(); };
+  const draw = (): void => {
+    const every = everyWord(store.library), groups = alphabet(own ? mine(store.library, store.save) : every);
+    const sections = new Map(groups.map(({ letter, rows: lines }) => [letter, h('section', { 'data-letter': letter }, h('h2', {}, letter, h('small', {}, several(lines.length))), rows(...lines.map((l) => line(store, l, letter, changed, draw))))]));
+    body.replaceChildren(...(groups.length ? sections.values() : [h('p', { class: 'hint' }, own ? 'Rien ici pour le moment. Touche + à côté d’un mot pour le garder, ou écris le tien.' : 'Les mots apparaîtront ici dès qu’une leçon en contiendra.')]),
+      ...(own && store.save.words.length >= ENOUGH ? [h('a', { class: 'btn', href: '#exercices/notion/mots/moi/mots' }, 'S’exercer sur mes mots')] : []));
+    page.querySelector('.rail')?.remove();
+    if (groups.length) page.append(rail(page, list, own ? alphabet(every).map((g) => g.letter) : groups.map((g) => g.letter), sections));
+    recount();
   };
   draw();
-  return { el: h('main', { class: 'page' }, heading('Ajouter des mots'), search('Chercher dans mes leçons', draw), body) };
+  return { el: page };
+}
+
+/** Un mot : le français, le japonais, le bouton +. Ouvert : l'écouter, le voir dans son expression, aller à sa leçon. */
+function line(store: AppStore, { word: e, fr }: Line, letter: string, changed: (e: Word) => void, redraw: () => void): HTMLElement {
+  const v = e.item, text = written(v), own = e.lesson === store.library.own;
+  const box = h('details', {}, h('summary', {}, h('span', { class: 'fr' }, fr), jp(text, toSurface(text).length > 9 ? '' : 'tight')));
+  remember(box, `${e.key}/${letter}`, () => box.append(h('div', { class: 'az-more' },
+    /[,(]/.test(v.fr) && v.fr !== brief(v) ? h('p', { class: 'hint' }, v.fr) : null, v.phrase ? h('p', { class: 'example use' }, jp(v.phrase)) : null,
+    h('div', { class: 'row' }, sayButton(text, { name: 'Écouter' }), own ? h('a', { class: 'btn', href: `#glossaire/corriger/${v.id}` }, 'Corriger') : h('a', { class: 'btn', href: `#cours/${e.lesson.key}/mots` }, lessonName(e.lesson.lesson) || mixed(shortTitle(e.lesson.lesson)))))));
+  /** Un mot écrit par l'élève n'est nulle part ailleurs : le retirer l'efface. */
+  const drop = async (): Promise<void> => {
+    if (!await confirmDialog(`Effacer « ${toSurface(v.jp)} » ? Aucune leçon ne le contient : il disparaît avec sa carte.`, 'Effacer')) return;
+    try { await store.dropWord(v.id); } catch { toast('Enregistrement impossible : espace insuffisant ?', true); return; }
+    redraw();
+  };
+  const mark = own ? button('plus', () => void drop(), icon('check')) : glossButton(store, e, true, () => changed(e));
+  if (own) { mark.setAttribute('aria-pressed', 'true'); mark.setAttribute('aria-label', `${toSurface(text)} dans mes mots`); }
+  return h('div', { class: 'az-word aided', 'data-key': e.key }, box, mark);
+}
+
+/** Les lettres au bord de l'écran, comme un répertoire : on en touche une, ou l'on glisse le doigt de l'une à l'autre. */
+function rail(page: HTMLElement, from: HTMLElement, letters: readonly string[], sections: ReadonlyMap<string, HTMLElement>): HTMLElement {
+  const bubble = h('span', { class: 'bubble', 'aria-hidden': 'true', hidden: true });
+  const keys = letters.map((l) => { const el = button('', () => go(l), l); el.disabled = !sections.has(l); return el; }), open = keys.filter((k) => !k.disabled);
+  const nav = h('nav', { class: 'rail', 'aria-label': 'Aller à une lettre' }, ...keys, bubble);
+  const mark = (letter: string): void => keys.forEach((k) => { if (k.textContent === letter) k.setAttribute('aria-current', 'true'); else k.removeAttribute('aria-current'); });
+  // Les dernières lettres ne montent pas jusqu'en haut : celle que l'on a demandée reste allumée jusqu'au défilement suivant.
+  let asked = false;
+  function go(letter: string): void {
+    const to = sections.get(letter)!.offsetTop - 8, before = page.scrollTop;
+    page.scrollTop = to; asked = page.scrollTop !== before; mark(letter);
+  }
+  const follow = (): void => {
+    if (asked) { asked = false; return; }
+    let now = open[0]!.textContent;
+    for (const [letter, el] of sections) { if (el.offsetTop > page.scrollTop + 48) break; now = letter; }
+    mark(now);
+  };
+  const slide = (e: PointerEvent): void => {
+    const near = open.map((k) => { const { top, height } = k.getBoundingClientRect(); return { k, far: Math.abs(top + height / 2 - e.clientY) }; }).reduce((a, b) => (b.far < a.far ? b : a)).k;
+    if (near.textContent === bubble.textContent && !bubble.hidden) return;
+    bubble.textContent = near.textContent; bubble.hidden = false; bubble.style.top = `${near.offsetTop + near.offsetHeight / 2}px`;
+    go(near.textContent);
+  };
+  nav.addEventListener('pointerdown', (e) => { if (e.button) return; nav.setPointerCapture(e.pointerId); slide(e); });
+  nav.addEventListener('pointermove', (e) => { if (nav.hasPointerCapture(e.pointerId)) slide(e); });
+  for (const end of ['pointerup', 'pointercancel']) nav.addEventListener(end, () => { bubble.hidden = true; });
+  page.addEventListener('scroll', () => { if (nav.isConnected) follow(); }, { passive: true });
+  // Fixe sur l'écran, de la première ligne à la barre des onglets, quelle que soit la hauteur du haut de page.
+  new ResizeObserver(() => {
+    const box = page.getBoundingClientRect(), top = from.getBoundingClientRect().top + page.scrollTop;
+    nav.style.top = `${top}px`; nav.style.height = `${Math.max(0, box.bottom - top - 8)}px`; nav.style.right = `${document.documentElement.clientWidth - box.right}px`;
+  }).observe(page);
+  mark(open[0]!.textContent);
+  return nav;
 }

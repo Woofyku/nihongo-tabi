@@ -69,9 +69,9 @@ export function makeAdjForm(jp: string, kind: AdjKind, form: Exclude<AdjForm, 'd
     ? { kunai: [`${jp}くないです`, `${jp}じゃ ありません`, `${cut}ないです`, `${cut}くないです`], nom: [`${jp}な 〜`, `${jp}の 〜`, `${cut}く 〜`], te: [`${jp}で`, `${jp}くて`, `${cut}て`, `${cut}くて`],
       katta: [`${jp}でした`, `${jp}かったです`, `${cut}くでした`, `${cut}かったです`], kunakatta: [`${jp}じゃ ありませんでした`, `${cut}くないでした`, `${jp}くなかったです`, `${cut}くなかったです`],
       naru: [`${jp}に なります`, `${jp}く なります`, `${cut}に なります`, `${cut}く なります`], sou: [`${jp}そうです`, `${cut}くそうです`, `${jp}なそうです`, `${cut}そうです`] }[form]
-    : { kunai: [`${jp}くないです`, `${jp}なじゃ ありません`, `${cut}くないです`], nom: [`${jp} 〜`, `${jp}の 〜`, `${jp}で 〜`], te: [`${jp}くて`, `${jp}なで`, `${cut}くて`],
-      katta: [`${jp}かったです`, `${jp}なでした`, `${cut}かったです`], kunakatta: [`${jp}くなかったです`, `${jp}じゃ ないでした`, `${jp}でしたじゃ ありません`],
-      naru: [`${jp}く なります`, `${jp}な なります`, `${cut}く なります`], sou: [`${jp}なそうです`, `${jp}くそうです`, `${jp}にそうです`] }[form];
+    : { kunai: [`${jp}くないです`, `${jp}なじゃ ありません`, `${cut}くないです`, `${jp}ないです`], nom: [`${jp} 〜`, `${jp}の 〜`, `${jp}で 〜`], te: [`${jp}くて`, `${jp}なで`, `${cut}くて`, `${jp}て`],
+      katta: [`${jp}かったです`, `${jp}なでした`, `${cut}かったです`, `${jp}くでした`], kunakatta: [`${jp}くなかったです`, `${jp}じゃ ないでした`, `${jp}でしたじゃ ありません`],
+      naru: [`${jp}く なります`, `${jp}な なります`, `${cut}く なります`, `${jp}で なります`], sou: [`${jp}なそうです`, `${jp}くそうです`, `${jp}にそうです`] }[form];
   const others = shuffle([...new Set(wrong)].filter((w) => w !== answer), rng);
   // L'erreur classique reste toujours proposée.
   const picked = [...new Set([wrong[0]!, ...others])].filter((w) => w !== answer).slice(0, 3);

@@ -109,7 +109,7 @@ button, input, select { font: inherit; color: inherit; }
 .dividers { display: flex; flex-wrap: nowrap; gap: 4px; margin: -18px calc(-1 * var(--side)) 0; padding: 0 12px; border-radius: 0; background: var(--tint); }
 .dividers > * { flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 8px 4px; border: 0; border-radius: 14px 14px 0 0; background: var(--deep); color: var(--quiet); display: grid; place-content: center; justify-items: center; text-align: center; font-size: .92rem; font-weight: 500; line-height: 1.3; text-decoration: none; cursor: pointer; }
 .dividers > [aria-pressed=true], .dividers > [aria-current] { background: var(--page); color: var(--on); font-weight: 600; }
-.dividers .bit { width: 40px; height: 28px; font-size: 1.2rem; color: inherit; } .dividers a { gap: 4px; padding: 8px 2px; font-size: .75rem; letter-spacing: -.01em; word-spacing: 0; } .dividers .bit svg { width: 40px; }
+.dividers .bit { width: 40px; height: 28px; font-size: 1.2rem; color: inherit; } .dividers a { gap: 4px; padding: 8px 2px; font-size: .75rem; letter-spacing: -.01em; word-spacing: .12em; } .dividers .bit svg { width: 40px; }
 
 /* Tuiles : deux par ligne. Celle que l'on ouvre prend toute la largeur. */
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; } .tiles > * { min-width: 0; border-radius: 18px; background: var(--card); overflow: hidden; }

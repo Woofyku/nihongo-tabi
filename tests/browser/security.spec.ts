@@ -22,7 +22,7 @@ test('une leçon piégée s’affiche comme du texte, sans s’exécuter', async
     for (const what of ['.fold', '.entry']) await page.locator(what).evaluateAll((es) => es.forEach((e) => { (e as HTMLDetailsElement).open = true; }));
     if (/tai$|but-2|dialogue|mots/.test(to)) await expect(page.locator('main')).toContainText('onerror');
   }
-  await start(page, '#glossaire/verbes'); await expect(page.locator('main')).toContainText('<img src=x');
+  await start(page, '#glossaire'); await expect(page.locator('main')).toContainText('<img src=x');
   await start(page, `#glossaire/noter/${encodeURIComponent('<img src=x onerror="window.pwned=1">')}`); await expect(page.getByRole('textbox', { name: 'En français' })).toHaveValue(/<img/);
   await start(page, '#glossaire/noter/%E0%A4%A'); await expect(page.locator('form')).toBeVisible(); // adresse abîmée
   for (const [hash] of SCREENS) await start(page, hash);

@@ -47,8 +47,12 @@ test('cours avec 3 000 mots, processeur ralenti 4 fois : ouverture et recherche 
   await page.getByRole('searchbox').fill('mot 7-123');
   await expect(page.locator('.entry')).toHaveCount(1);
   const found = Date.now() - find;
-  console.log(`ouverture ${opened} ms, première recherche ${found} ms`);
-  expect(opened).toBeLessThan(1000); expect(found).toBeLessThan(1500);
+  const list = Date.now();
+  await page.evaluate(() => { location.hash = '#glossaire'; });
+  await expect(page.locator('.count')).toHaveText('3015 mots');
+  const listed = Date.now() - list;
+  console.log(`ouverture ${opened} ms, première recherche ${found} ms, mots de A à Z ${listed} ms`);
+  expect(opened).toBeLessThan(1000); expect(found).toBeLessThan(1500); expect(listed).toBeLessThan(3000);
 });
 
 test('corps en 3D, processeur ralenti 4 fois : le personnage apparaît en moins de 4 s', async ({ page, context }) => {

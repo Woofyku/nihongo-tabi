@@ -16,3 +16,23 @@ describe('couleurs des lieux : le texte reste lisible partout', () => {
     expect(contrast(value(root, 'accent'), tint), 'lien de retour').toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/** Un thème reprend les mêmes noms de couleurs ; ce qu'il ne dit pas vient de la charte d'origine. */
+describe.each(['indigo', 'cafe'])('thème %s : le texte reste lisible partout', (name) => {
+  const sheet = readFileSync(new URL(`../../src/themes/${name}.css`, import.meta.url), 'utf8'), own = [...sheet.matchAll(/\.tone-(\d) \{([^}]+)\}/g)];
+  const get = (n: string): string => new RegExp(`--${n}: (#[0-9a-f]{6})`).exec(sheet)?.[1] ?? value(root, n);
+  it('cinq couleurs', () => { expect(own.map((t) => t[1]).slice(0, 5)).toEqual(['0', '1', '2', '3', '4']); });
+  it.each(own.slice(0, 5).map((t) => [t[1]!, t[2]!]))('couleur %s', (_, tone) => {
+    const [on, tint, deep] = ['on', 'tint', 'deep'].map((n) => value(tone, n)) as [string, string, string], page = get('page'), soft = get('card'), white = get('well');
+    for (const back of [page, soft, white, tint, deep]) expect(contrast(on, back), `on sur ${back}`).toBeGreaterThanOrEqual(4.5);
+    for (const text of ['ink', 'quiet']) for (const back of [page, soft, white, tint, deep]) expect(contrast(get(text), back), `${text} sur ${back}`).toBeGreaterThanOrEqual(4.5);
+    for (const back of [page, soft, white]) expect(contrast(get('muted'), back), `muted sur ${back}`).toBeGreaterThanOrEqual(4.5);
+    // Une couleur foncée, là où le texte passe en blanc.
+    const dip = /--dip: (#[0-9a-f]{6})/.exec(tone)?.[1];
+    expect(contrast(dip ? '#ffffff' : get('accent'), dip ?? tint), 'lien de retour').toBeGreaterThanOrEqual(4.5);
+  });
+  it('base et terminaison, juste et faux, boutons', () => {
+    for (const [text, back] of [['stem', 'blue'], ['stem', 'well'], ['stem', 'card'], ['ending', 'lilac'], ['ending', 'well'], ['ending', 'card'], ['good', 'sage'], ['bad', 'peach'], ['ink', 'blue'], ['ink', 'lilac'], ['ink', 'sage'], ['ink', 'peach']] as const) expect(contrast(get(text), get(back)), `${text} sur ${back}`).toBeGreaterThanOrEqual(4.5);
+    for (const back of ['accent', 'bad']) expect(contrast('#ffffff', get(back)), back).toBeGreaterThanOrEqual(4.5);
+  });
+});

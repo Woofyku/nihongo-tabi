@@ -20,7 +20,9 @@ Un kanji appris depuis trois leçons perd ses furigana dans les phrases, les dia
 
 Le dépôt et le site ne contiennent qu'une leçon d'essai originale. Les vrais cours s'importent depuis un fichier et restent sur le téléphone. **Ne jamais ajouter ici de photo de cours, de fichier de leçon ou de sauvegarde** : `.gitignore` et un test l'empêchent.
 
-Police : Plus Jakarta Sans (licence OFL, voir `public/licence-police.txt`), servie par le site lui-même.
+Trois thèmes au choix dans Réglages : Pastel (celui d'origine), Indigo et Café rétro. Les deux derniers ne sont chargés que par qui les choisit, puis gardés hors ligne.
+
+Polices : Plus Jakarta Sans, Shippori Mincho et Figtree (Indigo), Zen Maru Gothic (Café rétro), toutes sous licence OFL (voir `public/licence-police.txt`) et servies par le site lui-même. `tools/polices.py` les réduit aux signes utiles (`tools/signes.txt`).
 
 Tracés des kanji et des kana : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel, licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), coordonnées arrondies au dixième. Ceux de `content/demo.tabi.json` et de `src/domain/kana-strokes.ts` restent sous cette licence.
 

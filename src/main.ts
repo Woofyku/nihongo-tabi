@@ -10,6 +10,7 @@ import { BUNDLED, PREVIEW, button, forget, h, icon, mixed, readOnTouch, setReade
 import { homeScreen } from './ui/home';
 import { nuancesScreen } from './ui/scales';
 import { dress, grammarScreen, referenceScreen } from './ui/reference';
+import { wear } from './ui/theme';
 import { hush, setPace, watchVoice } from './ui/voice';
 
 const TABS = [['cours', 'Cours'], ['reperes', 'Repères'], ['exercices', 'Réviser']] as const;
@@ -32,6 +33,7 @@ const SCREENS: Record<string, [tab: Tab | '', title: string, screen: Make]> = {
 async function start(): Promise<void> {
   const app = document.getElementById('app')!;
   const store = await AppStore.open(demo as Pack, undefined, BUNDLED);
+  await wear(store.save.settings.theme); // sans réseau ni copie, la charte d'origine
   const view = h('div', { id: 'view' });
   const nav = h('nav', { id: 'tabs', 'aria-label': 'Navigation' }, ...TABS.map(([id, name]) => h('a', { href: `#${id}`, 'data-tab': id }, icon(id), h('span', {}, name))));
   const place = h('div', { class: 'place' });
@@ -44,8 +46,12 @@ async function start(): Promise<void> {
   /** Position de lecture de chaque adresse, le temps d'un aller-retour. */
   const reading = new Map<string, number>();
 
+  /** La barre du téléphone prend la couleur du haut de page. */
+  const paint = (): void => document.querySelector('meta[name=theme-color]')!.setAttribute('content', getComputedStyle(top).backgroundColor);
+
   let taught: Library | undefined;
   function sync(): void {
+    void wear(store.save.settings.theme).then(paint); // choisi dans les réglages, ou venu d'une sauvegarde restaurée
     if (taught !== store.library) { taught = store.library; setReader(reader(taught, () => store.save)); }
     const { furigana, fade } = store.save.settings, page = document.documentElement.classList;
     page.toggle('no-furigana', !furigana); page.toggle('fade-furigana', furigana && fade); setPace(store.save.settings.slow);
@@ -89,7 +95,6 @@ async function start(): Promise<void> {
     place.replaceChildren(back ? h('a', { class: 'back-link', href: back[0] }, icon('back'), h('span', { class: 'sr' }, 'Retour : '), h('span', {}, back[1])) : h('a', { href: '#cours', class: 'brand' }, h('img', { src: logo, alt: '' }), 'Hiori'));
     app.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => { if (a.dataset['tab'] === (SCREENS[id]![0] || id)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = `${SCREENS[id]![1]} · Hiori`;
-    document.querySelector('meta[name=theme-color]')!.setAttribute('content', getComputedStyle(top).backgroundColor);
     sync();
   }
   // Deux pages demandées coup sur coup : seule la dernière compte, sinon elle s'afficherait deux fois et refermerait la règle ouverte.

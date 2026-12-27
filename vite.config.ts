@@ -19,6 +19,9 @@ const csp = (): Plugin => ({
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 });
 
+/** Les thèmes au choix ont leur dossier : ni copiés d'avance hors ligne, ni comptés dans le poids du site. */
+const THEMES = 'assets/themes/';
+
 const serviceWorker = (): Plugin => ({
   name: 'service-worker', apply: 'build',
   closeBundle() {
@@ -27,14 +30,15 @@ const serviceWorker = (): Plugin => ({
       .filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => relative(dist, join(f.parentPath, f.name)).replaceAll('\\', '/')).sort();
     const hash = createHash('sha256');
     for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
-    const urls = files.map((f) => (f === 'index.html' ? './' : `./${f}`));
+    const urls = files.filter((f) => !f.startsWith(THEMES)).map((f) => (f === 'index.html' ? './' : `./${f}`));
     writeFileSync(join(dist, 'sw.js'), readFileSync(join(import.meta.dirname, 'src/sw.template.js'), 'utf8')
-      .replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(urls)));
+      .replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(urls)).replace('__THEMES__', JSON.stringify(files.filter((f) => f.startsWith(THEMES)).map((f) => `./${f}`))));
   },
 });
 
 export default defineConfig({
   base: './', ...(PACK ? { mode: 'serveur' } : {}),
   plugins: [...(PACK ? [(await import('./tools/pack.ts')).privatePack(PACK)] : []), csp(), serviceWorker()],
-  build: { outDir: OUT, emptyOutDir: true, target: 'es2022', modulePreload: { polyfill: false }, assetsInlineLimit: 0 },
+  build: { outDir: OUT, emptyOutDir: true, target: 'es2022', modulePreload: { polyfill: false }, assetsInlineLimit: 0,
+    rolldownOptions: { output: { assetFileNames: (f) => `${[...f.originalFileNames, ...f.names].some((n) => n.includes('src/themes/') || /^(indigo|cafe)\.css$/.test(n)) ? THEMES : 'assets/'}[name]-[hash][extname]` } } },
 });

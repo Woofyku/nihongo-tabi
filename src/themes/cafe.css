@@ -1,0 +1,54 @@
+/* Café rétro : les cafés japonais des années 60. Soda au melon, citron, cerise ; des leçons rondes comme des sous-verres, un store en haut des pages, un ticket pour la lecture en cours. */
+@font-face { font-family: "Zen Maru"; font-weight: 500; font-display: swap; src: url("./polices/zen-maru-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Zen Maru"; font-weight: 700; font-display: swap; src: url("./polices/zen-maru-700-latin.woff2") format("woff2"); }
+/* Une seule graisse pour le japonais : les grands signes sont épaissis d'un trait. */
+@font-face { font-family: "Zen Maru JP"; font-weight: 400 900; font-display: swap; src: url("./polices/zen-maru-500.woff2") format("woff2"); unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF; }
+
+:root[data-theme=cafe] {
+  --ink: #40302c; --muted: #6a5650; --quiet: #574540; --accent: #17694f; --page: #f1f8f4; --card: #e2efe8; --line: #cbddd3; --well: #fbfefc;
+  --blue: #cbe6f2; --lilac: #fad3d6; --sage: #c9ebd8; --peach: #fbe0c2; --stem: #1c5f80; --ending: #a1323f; --good: #17694f; --bad: #a1323f;
+  --edge: #bfd6ca; --off: #dbe8e1; --dim: #6a5650; --guide: #b9cfc4; --bar: #8fcbb0; --bar-no: #f0a9af; --soft: #eeb4ba; --todo: rgba(64, 48, 44, .2);
+  --ring: rgba(64, 48, 44, .5);
+  --jp: "Zen Maru JP", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+
+  &, .tone-0 { --tint: #c9ebd8; --deep: #b0dfc6; --on: #15634a; }
+  .tone-1 { --tint: #fbd2d5; --deep: #f6bcc1; --on: #8f2834; }
+  .tone-2 { --tint: #cbe6f2; --deep: #b0d8ea; --on: #1c5f80; }
+  .tone-3 { --tint: #fbe8a2; --deep: #f6da78; --on: #6b4c00; }
+  .tone-4 { --tint: #e7dfda; --deep: #d6cbc4; --on: #574540; }
+
+  body { font-family: "Zen Maru", "Zen Maru JP", system-ui, sans-serif; font-weight: 500; word-spacing: 0; }
+  .jp, [lang=ja] { font-family: "Zen Maru", var(--jp); }
+  h1, h2, h3, strong { letter-spacing: 0; }
+  .emblem, .bit, .key, .sign-of { color: var(--ink); -webkit-text-stroke: .035em currentColor; } .toned .page > :first-child .emblem { -webkit-text-stroke-width: .012em; } .bit .degrees { color: var(--on); }
+  .btn { border-radius: 26px; } .search { border-radius: 28px; }
+  #tabs a[aria-current] { background: #fbe8a2; color: var(--ink); }
+
+  /* Les leçons : des sous-verres */
+  .lessons { gap: 8px 4px; }
+  .lessons a, .lessons.pick label { height: auto; padding: 0; border: 0; border-radius: 16px; background: none; align-content: start; gap: 4px; overflow: visible; }
+  .lessons .emblem { --size: clamp(52px, 8.9dvh, 68px); width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; background: var(--tint); box-shadow: inset 0 0 0 4px var(--tint), inset 0 0 0 5.5px var(--ring); }
+  .lessons strong { min-height: 1.2em; font-size: .74rem; }
+  .lessons i { top: -2px; left: calc(50% - 38px); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: .72rem; line-height: 1; }
+  .lessons .hanamaru { top: -3px; right: calc(50% - 39px); width: 24px; height: 24px; padding: 1px; border-radius: 50%; background: var(--well); }
+  .lessons .ribbon { display: none; } .lessons a:has(.ribbon) .emblem { box-shadow: inset 0 0 0 4px var(--tint), inset 0 0 0 7px var(--ink); }
+  .lessons a:active, .lessons a:active .emblem { background-color: var(--deep); } .lessons a:active { background: none; }
+  .lessons.pick .emblem { background: var(--card); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px var(--guide); } .pick label:has(:checked) { background: none; } .pick label:has(:checked) .emblem { background: var(--tint); box-shadow: inset 0 0 0 4px var(--tint), inset 0 0 0 7px var(--ink); }
+
+  /* La lecture en cours : un ticket à souche, つづき, « la suite » */
+  .latest { padding: 14px 60px 14px 22px; border-radius: 10px; background: radial-gradient(circle at 0 50%, var(--page) 9px, transparent 9.5px), radial-gradient(circle at 100% 50%, var(--page) 9px, transparent 9.5px), var(--tint); }
+  .latest:active { background-color: var(--deep); }
+  .latest::after { content: ""; position: absolute; top: 10px; bottom: 10px; right: 52px; border-left: 2px dashed var(--ring); }
+  .latest .ribbon { top: 0; bottom: 0; right: 14px; width: 26px; height: auto; background: none; clip-path: none; display: grid; place-items: center; }
+  .latest .ribbon::after { content: "つづき"; writing-mode: vertical-rl; font: 1rem/1 var(--jp); letter-spacing: .1em; -webkit-text-stroke: .035em currentColor; }
+
+  /* Le store, sous le haut de page ; une rubrique à intercalaires n'en a pas */
+  .toned .page > :first-child { position: relative; }
+  .toned .page:not(:has(> .dividers)) > :first-child { padding-bottom: 28px; margin-bottom: 10px; }
+  .toned .page:not(:has(> .dividers)) > :first-child::after { content: ""; position: absolute; inset: auto 0 -10px; height: 26px; clip-path: inset(4px 0 0); background: radial-gradient(circle at 15px 8px, var(--deep) 14.5px, transparent 15px) 0 0 / 60px 26px repeat-x, radial-gradient(circle at 15px 8px, var(--well) 14.5px, transparent 15px) 30px 0 / 60px 26px repeat-x; }
+
+  .shelf a { border-radius: 24px; } .shelf h2 { color: var(--ink); }
+  .plan a { padding-top: 20px; border-radius: 22px; } .plan i { top: 6px; left: 12px; } .plan .read { top: 6px; left: 10px; } :is(.plan, .counts) .ribbon { right: 16px; }
+  .counts a { border-radius: 22px; } .counts b { color: var(--ink); } .face { color: var(--ink); }
+  @media (max-width: 350px) { .lessons strong { font-size: .68rem; } .lessons i { left: 0; } .lessons .hanamaru { right: 0; } }
+}

@@ -11,6 +11,10 @@ const Step = z.string().regex(/^(?:dialogue|mots|kanji|essentiel|grammaire|point
 const WordSchema = z.strictObject({ id: Id, jp: Short, fr: Short, at: z.iso.datetime() });
 export type Word = z.infer<typeof WordSchema>;
 
+/** Les chartes au choix. `base` : celle d'origine ; les autres sont dans src/themes. */
+export const THEMES = ['base', 'indigo', 'cafe'] as const;
+export type Theme = (typeof THEMES)[number];
+
 export const SaveSchema = z.strictObject({
   version: z.literal(1),
   createdAt: z.iso.datetime(),
@@ -31,11 +35,11 @@ export const SaveSchema = z.strictObject({
   /** Les mots des leçons ajoutés à « Mes mots » (glossary.ts). `false`, laissé par une version d'avant, ne compte pas. */
   glossary: z.record(Key, z.boolean()).default({}),
   /** `fade` : les kanji connus n'ont plus de furigana. `romaji` : ancien réglage, accepté pour les sauvegardes déjà faites, puis oublié. */
-  settings: z.strictObject({ furigana: z.boolean(), romaji: z.boolean().optional(), slow: z.boolean().default(false), fade: z.boolean().default(true) }).transform(({ furigana, slow, fade }) => ({ furigana, slow, fade })),
+  settings: z.strictObject({ furigana: z.boolean(), romaji: z.boolean().optional(), slow: z.boolean().default(false), fade: z.boolean().default(true), theme: z.enum(THEMES).default('base') }).transform(({ furigana, slow, fade, theme }) => ({ furigana, slow, fade, theme })),
 });
 export type Save = z.infer<typeof SaveSchema>;
 
 export const newSave = (now: Date): Save => ({
   version: 1, createdAt: now.toISOString(), lastExport: null, cards: {},
-  newCards: { day: '2000-01-01', count: 0, back: 0 }, read: {}, answers: {}, forgot: [], words: [], glossary: {}, settings: { furigana: true, slow: false, fade: true },
+  newCards: { day: '2000-01-01', count: 0, back: 0 }, read: {}, answers: {}, forgot: [], words: [], glossary: {}, settings: { furigana: true, slow: false, fade: true, theme: 'base' },
 });

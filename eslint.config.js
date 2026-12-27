@@ -4,7 +4,7 @@ export default ts.config(
   { ignores: ['dist', 'coverage', 'test-results', 'playwright-report', 'private'] },
   js.configs.recommended,
   ...ts.configs.recommended,
-  { files: ['src/sw.template.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', URL: 'readonly', Request: 'readonly', __FILES__: 'readonly' } } },
+  { files: ['src/sw.template.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', URL: 'readonly', Request: 'readonly', __FILES__: 'readonly', __THEMES__: 'readonly' } } },
   // Les tests fabriquent volontairement des fichiers invalides.
   { files: ['tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {

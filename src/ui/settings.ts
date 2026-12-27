@@ -1,9 +1,13 @@
 import type { AppStore } from '../storage/store';
 import { FileError, MAX_FILE_BYTES, needsBackup, parseFile } from '../domain/files';
 import { AFTER, knownCount } from '../domain/known';
+import { THEMES, type Theme } from '../domain/progress';
 import { dayKey } from '../domain/srs';
 import { PREVIEW, button, confirmDialog, h, heading, segments, toast, type Screen } from './dom';
+import { wear } from './theme';
 import { voiceSettings } from './voice';
+
+const LOOKS: Record<Theme, string> = { base: 'Pastel', indigo: 'Indigo', cafe: 'Café rétro' };
 
 export async function downloadBackup(store: AppStore): Promise<void> {
   const url = URL.createObjectURL(new Blob([await store.exportBackup()], { type: 'application/json' }));
@@ -41,6 +45,18 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
       h('p', { class: 'hint' }, 'Touche un mot pour revoir sa lecture.'));
   }
 
+  /** La charte change tout de suite, et reste celle d'avant si la nouvelle ne se charge pas. */
+  function looks(): HTMLElement {
+    const mark = (): void => all.forEach((b, i) => b.setAttribute('aria-pressed', String(THEMES[i] === store.save.settings.theme)));
+    const pick = async (theme: Theme): Promise<void> => {
+      if (!(await wear(theme))) { toast('Ce thème n’a pas pu se charger. Vérifie ta connexion, puis réessaie.', true); return; }
+      await store.update((s) => { s.settings.theme = theme; }); changed(); mark();
+    };
+    const all = THEMES.map((t) => button('look', () => void pick(t), h('span', { class: `mini ${t}`, 'aria-hidden': 'true' }, ...['', '', '', ''].map(() => h('i'))), LOOKS[t]));
+    mark();
+    return h('section', { class: 'card' }, h('h2', {}, 'Thème'), h('div', { class: 'looks', role: 'group', 'aria-label': 'Thème' }, ...all));
+  }
+
   function draw(): void {
     const last = store.save.lastExport;
     el.replaceChildren(heading('Réglages'),
@@ -48,6 +64,7 @@ export function settingsScreen(store: AppStore, changed: () => void): Screen {
         h('p', {}, 'Ta progression et tes leçons restent sur ce téléphone. Exporte un fichier pour ne rien perdre.'),
         h('p', { class: 'hint' }, last ? `Dernier export : ${new Date(last).toLocaleDateString('fr-FR')}` : 'Jamais exportée'),
         button('btn primary', () => void downloadBackup(store).then(() => { changed(); draw(); toast('Sauvegarde exportée dans tes téléchargements.'); }, () => toast('Export impossible.', true)), 'Exporter ma sauvegarde')),
+      looks(),
       h('section', { class: 'card' }, h('h2', {}, 'Leçons'),
         h('ul', { class: 'packs' }, ...store.library.packs.map((p) => h('li', {}, h('span', {}, p.title), button('close', () => void remove(p.id, p.title), 'Retirer')))),
         button('btn', () => picker.click(), 'Importer un fichier'), picker),

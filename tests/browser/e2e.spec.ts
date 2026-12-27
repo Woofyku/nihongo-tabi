@@ -1389,3 +1389,113 @@ test('réglages : tous les furigana, sauf connus, ou aucun ; le choix est gardé
   await pick('Sauf connus');
   await expect(known).toBeHidden(); await expect(special).toBeVisible();
 });
+
+const look = (page: Page, name: string) => page.getByRole('group', { name: 'Thème' }).getByRole('button', { name }).click();
+const worn = (page: Page) => page.locator('html').getAttribute('data-theme');
+/** La copie hors ligne est prête, et c'est elle qui répond. */
+const covered = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise<void>((ok) => {
+  if (navigator.serviceWorker.controller) ok(); else navigator.serviceWorker.addEventListener('controllerchange', () => ok());
+})));
+const barColor = (page: Page) => page.locator('meta[name=theme-color]').getAttribute('content');
+
+test('thème : il change tout de suite, reste après un rechargement, et on revient à celui d’origine', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/themes/')) asked.push(r.url().split('/').pop()!.replace(/-[\w-]{8}\./, '.')); });
+  await start(page, '#reglages');
+  const group = page.getByRole('group', { name: 'Thème' });
+  await expect(group.getByRole('button', { name: 'Pastel' })).toHaveAttribute('aria-pressed', 'true');
+  const [before, bar] = [await page.locator('body').evaluate((b) => getComputedStyle(b).fontFamily), await barColor(page)];
+  expect(asked).toEqual([]); // rien n'est demandé à qui garde la charte d'origine
+  await look(page, 'Café rétro');
+  await expect(group.getByRole('button', { name: 'Café rétro' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await worn(page)).toBe('cafe');
+  await expect(page.locator('body')).toHaveCSS('font-family', /Zen Maru/);
+  await expect.poll(() => barColor(page)).not.toBe(bar);
+  await page.reload();
+  await page.locator('#view main').waitFor();
+  expect(await worn(page)).toBe('cafe');
+  await tab(page, 'Cours');
+  await expect(page.locator('.lessons .emblem').first()).toHaveCSS('border-radius', '50%');
+  expect(await page.evaluate(() => document.fonts.load('500 20px "Zen Maru JP"', '食べます').then((f) => f.length))).toBe(1);
+  expect(asked.filter((f) => /shippori|figtree|indigo/.test(f))).toEqual([]);
+  await start(page, '#reglages');
+  await look(page, 'Indigo');
+  await expect.poll(() => worn(page)).toBe('indigo');
+  await look(page, 'Pastel');
+  await expect.poll(() => worn(page)).toBe('base');
+  await expect(page.locator('body')).toHaveCSS('font-family', before);
+  await expect.poll(() => barColor(page)).toBe(bar);
+});
+
+test('thème : gardé hors ligne avec ses polices, et suivi par la sauvegarde', async ({ page, context }) => {
+  await start(page, '#reglages');
+  await covered(page);
+  await look(page, 'Indigo');
+  await expect.poll(() => worn(page)).toBe('indigo');
+  await tab(page, 'Cours');
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => caches.open('nihongo-tabi-themes').then((c) => c.keys()).then((k) => k.length))).toBe(4); // la feuille et ses trois polices
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('.lessons').waitFor();
+  expect(await worn(page)).toBe('indigo');
+  expect(await page.evaluate(() => document.fonts.load('600 20px "Shippori Mincho"', '食').then((f) => f.length))).toBe(1);
+  await context.setOffline(false);
+  await start(page, '#reglages');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exporter ma sauvegarde' }).click()]);
+  const text = readFileSync(await file.path(), 'utf8');
+  await look(page, 'Pastel');
+  await expect.poll(() => worn(page)).toBe('base');
+  await upload(page, text); // rien n'a encore été appris : le site ne demande pas avant de remplacer
+  await expect.poll(() => worn(page)).toBe('indigo');
+  await expect(page.getByRole('group', { name: 'Thème' }).getByRole('button', { name: 'Indigo' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.describe('thème qui ne se charge pas', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('l’ancien reste, le site l’explique, et un second essai marche', async ({ page }) => {
+    await start(page, '#reglages');
+    await page.route(/themes\/cafe-.*\.css/, (r) => r.abort());
+    await look(page, 'Café rétro');
+    await expect(page.locator('#toast.show.bad')).toContainText('thème');
+    expect(await worn(page)).toBe('base');
+    await expect(page.getByRole('group', { name: 'Thème' }).getByRole('button', { name: 'Pastel' })).toHaveAttribute('aria-pressed', 'true');
+    await look(page, 'Café rétro'); // toujours pas de réseau : il ne doit pas croire que la feuille est là
+    await expect(page.locator('#toast.show.bad')).toContainText('thème');
+    expect(await worn(page)).toBe('base');
+    await page.unroute(/themes\/cafe-.*\.css/);
+    await look(page, 'Café rétro');
+    await expect.poll(() => worn(page)).toBe('cafe');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 248, 244)');
+    // Au démarrage, la charte d'origine plutôt qu'une page vide.
+    await page.route(/themes\/cafe-.*\.css/, (r) => r.abort());
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages');
+    expect(await worn(page)).not.toBe('cafe');
+  });
+});
+
+// Le て de « forme en て » prenait le fond blanc de la pastille, avec un texte blanc.
+test('formes à construire : le japonais se lit dans une pastille cochée', async ({ page }) => {
+  await start(page, '#exercices/theme/verbes');
+  await page.getByText('Formes à construire').click();
+  const sign = page.locator('.chips label:has(input[value=te]) .jp');
+  await expect(sign).toBeVisible();
+  await page.locator('.chips input[value=te]').check({ force: true });
+  await expect(sign).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(sign).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+
+for (const name of ['Pastel', 'Indigo', 'Café rétro']) {
+  test(`${name} : l’accueil et Repères tiennent sans défiler, sans rien qui dépasse`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await start(page, '#reglages');
+    await look(page, name);
+    await expect(page.getByRole('group', { name: 'Thème' }).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    for (const to of ['Cours', 'Repères']) {
+      await tab(page, to);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.locator('#view main').evaluate((m) => [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth].map((n) => Math.max(0, n))), to).toEqual([0, 0]);
+    }
+  });
+}

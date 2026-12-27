@@ -1,0 +1,43 @@
+/* Indigo : la teinture au bain. Plus le tissu y retourne, plus il fonce : les leçons foncent en avançant. Une seule couleur, une couture blanche, les kanji comme dans les livres, et la rouille du marque-page. */
+@font-face { font-family: "Figtree"; font-weight: 300 900; font-display: swap; src: url("./polices/figtree.woff2") format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-weight: 400 900; font-display: swap; src: url("./polices/shippori-600-latin.woff2") format("woff2"); unicode-range: U+0-FFF, U+2000-2FFF; }
+@font-face { font-family: "Shippori Mincho"; font-weight: 400 900; font-display: swap; src: url("./polices/shippori-600.woff2") format("woff2"); unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF; }
+
+:root[data-theme=indigo] {
+  --ink: #14263a; --muted: #4c6076; --quiet: #34495e; --accent: #1f4a75; --page: #f8fafb; --card: #ebf1f5; --line: #d0dce4; --well: #ffffff;
+  --blue: #dbe8ef; --lilac: #f7e6de; --sage: #d9e9e0; --peach: #f6ddd1; --stem: #1f4a75; --ending: #96391f; --good: #235c43; --bad: #96391f;
+  --edge: #c9d6df; --off: #e1e9ee; --dim: #4c6076; --guide: #b9cad5; --bar: #7ea6bf; --bar-no: #dfa48e; --soft: #e3b5a4; --todo: rgba(20, 38, 58, .18);
+  --rust: #c9552f; --seam: rgba(255, 255, 255, .95);
+  --jp: "Shippori Mincho", "Noto Serif CJK JP", "Noto Sans CJK JP", "Noto Sans JP", serif;
+
+  /* `dip` : le bain, pour les tuiles de l'accueil et le haut de page, où le texte passe en blanc. Ailleurs, `tint` reste clair. */
+  &, .tone-0 { --tint: #e1ecf2; --deep: #cddfe8; --on: #1d4467; }
+  .tone-1 { --tint: #cfe0e9; --deep: #b9d1de; --on: #1c4669; --dip: #3a6a89; --dip-deep: #2c5975; }
+  .tone-2 { --tint: #c3d7e2; --deep: #abc6d5; --on: #1a3a5c; --dip: #1f3f63; --dip-deep: #16314f; }
+  .tone-3 { --tint: #b9d1de; --deep: #a3c1d2; --on: #173c5e; }
+  .tone-4 { --tint: #e6ebee; --deep: #d3dbe1; --on: #34495e; }
+
+  body { font-family: "Figtree", "Shippori Mincho", system-ui, sans-serif; word-spacing: 0; }
+  .jp, [lang=ja] { font-family: "Shippori Mincho", var(--jp); }
+  h1, .shelf h2, .az h2 { font-family: "Shippori Mincho", serif; letter-spacing: 0; }
+
+  /* Des pièces de tissu, aux angles droits */
+  :is(.search, .latest, .lessons a, .pick label, .shelf a, .card, .tiles > *, .by-lesson, .plan a, .counts a, .btn, .chip, .chips label > span, .segments, .segments > *, .kana, .note, .tile, .slot, .pair > *, .line, .exercise, .flash, .verdict, .scene, .scene svg, .form, .step, .count, .pill, .day, .rate, .fitting, .spot, .hanger, .worn-now, .figure, .name, .counters a, .te-line.odd, .exceptions .gallery a, .signs a, .reads .jp, .trace, .frames svg, .pad, .today, .field input, .confirm, .face, .nth, .sound, .demo-stage, .machine, .machine > span, .tally > div, .versus > div, .look, .az-word > .plus, .ear.named, #tabs a, #toast, #reminder, .feasts .feast, .feast-card .feast, .strip .scene, .becomes span) { border-radius: 4px; }
+  .page > select { border-radius: 4px; } .dresser { border-radius: 4px 4px 0 0; } .dividers > * { border-radius: 4px 4px 0 0; } .rail button { border-radius: 4px 0 0 4px; } :is(mark, ruby.shown) { border-radius: 2px !important; }
+  .ribbon { background: var(--rust); } .hanamaru { stroke: var(--rust); }
+
+  /* Le bain foncé */
+  :is(.lessons a, .latest, .pick label:has(:checked)):is(.tone-1, .tone-2), .toned:is(.tone-1, .tone-2) :is(#top, .page > :first-child, .dividers) { --tint: var(--dip); --deep: var(--dip-deep); --on: #ffffff; --quiet: #e3edf3; --muted: #e3edf3; --accent: #ffffff; --todo: rgba(255, 255, 255, .35); color: #ffffff; }
+  .toned:is(.tone-1, .tone-2) .page > :first-child .trail i:not(.on) { background: rgba(255, 255, 255, .35); }
+  .toned:is(.tone-1, .tone-2) .page > :first-child :is(.count, .ear, .btn, .segments) { --on: #1d4467; --ink: #14263a; --muted: #4c6076; --accent: #1f4a75; color: #14263a; }
+  .toned:is(.tone-1, .tone-2) .dividers > :is([aria-pressed=true], [aria-current]) { color: #1a3a5c; } .hanamaru { --well: #ffffff; }
+  .lessons :is(.tone-1, .tone-2) .hanamaru { stroke: #ffd9cb; }
+
+  /* La couture */
+  .latest { padding: 16px 48px 16px 20px; } .latest, .plan .now { outline: 1.5px dashed var(--seam); outline-offset: -7px; } :is(.latest, .plan .now):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .toned .page > :first-child { --muted: #34495e; position: relative; padding-bottom: 24px; } .toned .page > :first-child::after { content: ""; position: absolute; inset: auto 0 8px; border-bottom: 1.5px dashed var(--seam); }
+  .lessons { gap: 6px; } .lessons .emblem { font-size: 1.9rem; }
+  .plan a { padding-top: 20px; } .plan .now { padding-top: 24px; } .plan .now i { top: 9px; left: 12px; } .plan .now .ribbon { right: 14px; }
+  .shelf:nth-of-type(1) { --tint: #e6eff4; } .shelf.tone-3 { --tint: #d3e2ea; } .shelf.tone-1 { --tint: #bdd3df; } .shelf.tone-2 { --tint: #a6c3d4; } .shelf h2 { color: var(--ink); } .shelf .bit { color: #173c5e; }
+  .rate.hard { background: var(--blue); } .rate.easy { background: #c3d7e2; }
+}

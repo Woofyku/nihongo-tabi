@@ -9,7 +9,7 @@ test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés
   const dir = new URL('../../dist/assets/', import.meta.url);
   const weigh = (names: string[]): number => names.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0) / 1024;
   // Ce que la page demande, puis ce que chaque module réclame aussitôt : le nom des autres change dès que l'un d'eux en partage un morceau.
-  const names = readdirSync(dir), html = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
+  const names = readdirSync(dir).filter((f) => f !== 'themes'), html = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
   const first = new Set(names.filter((f) => html.includes(`/${f}`) || /\.(woff2|svg)$/.test(f)));
   for (const f of first) if (f.endsWith('.js')) for (const [, to] of readFileSync(new URL(f, dir), 'utf8').matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+)["']/g)) first.add(to!);
   const start = weigh([...first]), all = weigh(names);
@@ -17,6 +17,17 @@ test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés
   expect([...first].filter((f) => /^(workshop|guides|drawings|actions|viewer|dresser|demos)-/.test(f))).toEqual([]);
   expect([...first].some((f) => /^index-.*\.js$/.test(f))).toBe(true);
   expect(start).toBeLessThan(95); expect(all).toBeLessThan(215);
+});
+
+test('thèmes : moins de 210 Ko chacun, polices comprises, et rien au démarrage', () => {
+  const dir = new URL('../../dist/assets/themes/', import.meta.url), names = readdirSync(dir), html = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
+  for (const theme of ['indigo', 'cafe']) {
+    const sheet = names.find((f) => f.startsWith(`${theme}-`) && f.endsWith('.css'))!, css = readFileSync(new URL(sheet, dir), 'utf8'), fonts = names.filter((f) => css.includes(f));
+    const weight = [sheet, ...fonts].reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0) / 1024;
+    console.log(`${theme} ${weight.toFixed(0)} Ko`);
+    expect(fonts).toHaveLength(3); expect(weight).toBeLessThan(210);
+  }
+  expect(html).not.toContain('themes/');
 });
 
 test('premier démarrage en 4G, processeur ralenti 4 fois : utilisable en moins de 2 s', async ({ page, context }) => {

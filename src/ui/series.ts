@@ -6,7 +6,7 @@ import { FIRST_ADJ_FORMS, adjForms, makeAdjForm, makeOpposite, makeSceneQuiz, ty
 import { favour, makeCourseQuiz, makeScaleQuiz, makeWordQuiz, shuffle, type Choice } from '../domain/exercises';
 import { makeCounterQuiz, makeThingQuiz } from '../domain/counters';
 import { makeClockQuiz, pickTime } from '../domain/clock';
-import { GARMENTS, makeGarmentQuiz, makeWearQuiz, makeWornQuiz } from '../domain/clothes';
+import { GARMENTS, garmentNamed, makeGarmentQuiz, makeWearQuiz, makeWornQuiz } from '../domain/clothes';
 import { SPANS, makeCalendarQuiz, makeSpanQuiz } from '../domain/calendar';
 import { isAru, makeGroupQuiz, makeSoundQuiz, type SoundForm } from '../domain/verbs';
 import { makeNumberQuiz, pickNumber } from '../domain/numbers';
@@ -68,7 +68,8 @@ export function seriesOf(store: AppStore, scope?: readonly LessonRef[], missed: 
   const make = {
     vocabulary: (count = ROUNDS, from = words) => recent(from, byKey).slice(0, count).map((e, i): Task => {
       const w = face.get(e.item)!;
-      return choice(makeWordQuiz(w, w.adj && adjPool.length > 7 ? adjPool : w.group && verbPool.length > 7 ? verbPool : pool, i % 2 ? 'fr' : 'jp', any), `mots/${e.lesson.key}`, e.key);
+      const back = i % 2 > 0, g = back ? garmentNamed(w.jp) : undefined; // l'image accompagne le français, jamais le mot japonais à comprendre
+      return choice({ ...makeWordQuiz(w, w.adj && adjPool.length > 7 ? adjPool : w.group && verbPool.length > 7 ? verbPool : pool, back ? 'fr' : 'jp', any), ...(back && w.scene && !w.adj ? { scene: w.scene } : {}), ...(g ? { photo: g } : {}) }, `mots/${e.lesson.key}`, e.key);
     }),
     /** Sens, lecture d'un mot, puis signe à retrouver, à tour de rôle. */
     kanji: (count = ROUNDS, only?: 'lecture' | 'sens' | 'signe') => recent(signs, byKey).slice(0, count).map((e: Entry<KanjiItem>, i): Task => { const ask = only ?? (['lecture', 'sens', 'signe'] as const)[i % 3]!; return choice(makeKanjiQuiz(e.item, signPool, ask, any), `kanji/${ask}`, e.key); }),

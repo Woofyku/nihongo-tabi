@@ -1,9 +1,10 @@
 import './guides.css';
 import type { AppStore } from '../storage/store';
 import { FORMS, FORM_IDS } from '../domain/conjugation';
+import type { Choice } from '../domain/exercises';
 import { notionPage, notions } from '../domain/gaps';
 import { emblem, inCourse, lessonName, shortTitle, toneOf } from '../domain/library';
-import { fold, h, heading, jp, mixed, rows, segments, svg, type Child, type Screen } from './dom';
+import { fold, h, heading, jp, mixed, rows, segments, svg, toast, type Child, type Screen } from './dom';
 import { exerciseView, type Task } from './exercise';
 import { gapsCard, notionRow, reportScreen } from './gaps';
 import { ROUNDS, chosen, seriesOf } from './series';
@@ -41,12 +42,22 @@ function score(right: number, total: number): HTMLElement {
   ]), h('p', { class: 'score' }, `${right} / ${total}`));
 }
 
+/** Le défi à deux arrive à la demande. Ses sujets sont ceux que les leçons permettent. */
+function duel(store: AppStore, code?: string): Screen {
+  const { make, mix, has } = seriesOf(store), el = h('main', { class: 'page' }), choices = (tasks: Task[]): Choice[] => tasks.flatMap((t) => (t.type === 'choice' ? [t.choice] : []));
+  const topics = ([['Mélange', true, () => [...make.vocabulary(6), ...make.actions(4), ...make.clothes(4), ...mix(20)]], ['Mots', has.words, () => make.vocabulary(16)], ['Verbes', has.images, () => [...make.actions(10), ...make.sounds('te', 3), ...make.groups(2)]],
+    ['Habits', true, () => make.clothes(16)], ['Kanji', has.kanji, () => make.kanji(16)], ['Grammaire', has.quiz, () => make.course(20)]] as [string, unknown, () => Task[]][]).filter((t) => t[1]).map(([name, , tasks]) => ({ name, make: () => choices(tasks()) }));
+  void import('./duel').then((m) => { if (el.isConnected) el.replaceWith(m.duelScreen(topics, code).el); }, () => toast('Le défi n’a pas pu se charger. Vérifie ta connexion, puis réessaie.', true));
+  return { el, back: ['#exercices', 'Réviser'] };
+}
+
 /** `#exercices` : cartes, série mélangée, points à retravailler, thèmes. `#exercices/bilan` : toutes les notions. */
 export function workshopScreen(store: AppStore): Screen {
   const el = h('main', { class: 'page' });
   // `#exercices/<lot>/<leçon>` : une série sur cette seule leçon. `/theme/<thème>` : un seul sujet. `/notion/<notion>` : un seul point.
   const path = decodeURI(location.hash).slice(1).split('/').slice(1);
   if (path[0] === 'bilan') return reportScreen(store);
+  if (path[0] === 'defi') return duel(store, path[1]);
   if (path[0] === 'lecons' && (path[1] !== 'serie' || !picked.size)) return lessonsScreen(store);
   const one = store.library.lesson(path.join('/')), several = path[0] === 'lecons' ? [...picked].flatMap((k) => store.library.lesson(k) ?? []) : undefined;
   const point = path[0] === 'notion' ? path.slice(1).join('/') : '';
@@ -79,7 +90,7 @@ export function workshopScreen(store: AppStore): Screen {
       due ? h('a', { class: 'today', href: '#cartes' }, h('span', {}, h('strong', {}, cards(due)), ' pour aujourd’hui', h('span', { class: 'btn primary' }, 'Commencer')), teaBowl())
         : h('a', { class: 'today done', href: '#cartes' }, h('span', {}, h('strong', {}, 'Cartes à jour'), ' Reviens demain.'), teaBowl()),
       back ? h('a', { class: 'btn', href: '#cartes/francais' }, `Du français au japonais, ${cards(back)}`) : '',
-      h('div', { class: 'pair-buttons' }, h('a', { class: 'btn', href: '#exercices/theme/melange' }, 'Série mélangée'), h('a', { class: 'btn', href: '#exercices/lecons' }, 'Plusieurs leçons')), gapsCard(store) || '',
+      h('div', { class: 'pair-buttons' }, h('a', { class: 'btn', href: '#exercices/theme/melange' }, 'Série mélangée'), h('a', { class: 'btn', href: '#exercices/lecons' }, 'Plusieurs leçons')), h('a', { class: 'btn', href: '#exercices/defi' }, 'Défi à deux téléphones'), gapsCard(store) || '',
       h('section', { class: 'section' }, h('h2', {}, 'Un seul thème'), h('div', { class: 'chips' }, ...themes.map((t) => h('a', { class: 'chip', href: `#exercices/theme/${t.id}` }, t.name)))));
   }
   const menu = (t: Theme): void => el.replaceChildren(heading(t.name), ...t.kinds.flatMap(([name, when], i) => (when ? [h('a', { class: 'btn', href: `#exercices/theme/${t.id}/${i}` }, h('span', {}, mixed(name)))] : [])), t.extra?.() || '');

@@ -5,6 +5,7 @@ export default ts.config(
   js.configs.recommended,
   ...ts.configs.recommended,
   { files: ['src/sw.template.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', URL: 'readonly', Request: 'readonly', __FILES__: 'readonly', __THEMES__: 'readonly' } } },
+  { files: ['deploy/**/*.mjs'], languageOptions: { globals: { Buffer: 'readonly', URL: 'readonly', console: 'readonly', process: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', setInterval: 'readonly', clearInterval: 'readonly' } } },
   // Les tests fabriquent volontairement des fichiers invalides.
   { files: ['tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {

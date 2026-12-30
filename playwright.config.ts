@@ -13,9 +13,9 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: { ...devices['Pixel 7'], baseURL, locale: 'fr-FR', screenshot: 'only-on-failure' },
   projects: [
-    project('smoke'), project('e2e'), project('security'), project('regression'),
+    project('smoke'), project('e2e'), project('security'), project('regression'), project('defi'),
     // Mesures : après les autres, pour ne pas partager le processeur.
-    { ...project('perf'), dependencies: process.env['PERF_ALONE'] ? [] : ['smoke', 'e2e', 'security', 'regression'], fullyParallel: false },
+    { ...project('perf'), dependencies: process.env['PERF_ALONE'] ? [] : ['smoke', 'e2e', 'security', 'regression', 'defi'], fullyParallel: false },
   ],
-  ...(process.env['BASE_URL'] ? {} : { webServer: { command: 'npx vite preview --port 4173 --strictPort', url: baseURL, reuseExistingServer: !process.env['CI'] } }),
+  ...(process.env['BASE_URL'] ? {} : { webServer: { command: 'npx vite preview --port 4173 --strictPort', url: baseURL, reuseExistingServer: !process.env['CI'], env: { DEFI_RYTHME: '{"countdown":500,"reveal":700}' } } }),
 });

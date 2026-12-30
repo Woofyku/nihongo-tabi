@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { conjugate, isException, makesSense, type FormId, type Verb } from '../../src/domain/conjugation';
 import { seededRng } from '../../src/domain/exercises';
 import { toKana } from '../../src/domain/japanese';
-import { SOUND_ROWS, beforeMasu, makeGroupQuiz, makeSoundQuiz, soundRow, twins, type VerbWord } from '../../src/domain/verbs';
+import { SOUND_ROWS, beforeMasu, makeGroupQuiz, makeSoundQuiz, soundRow, twins, type VerbWord, sheetOf } from '../../src/domain/verbs';
 
 const v = (jp: string, group: Verb['group'], fr = 'verbe'): VerbWord => ({ jp, group, fr });
 const te = (x: Verb): string => toKana(conjugate(x, 'te').jp);
@@ -170,4 +170,16 @@ describe('forme en た', () => {
       const q = makeSoundQuiz(x, 'ta', seededRng(i)); expect(new Set(q.options.map(toKana)).size, x.jp).toBe(4); expect(q.options).toContain(q.answer); expect(q.options.every((o) => /[ただ]$/.test(o)), q.options.join()).toBe(true);
     }
   });
+});
+
+describe('la feuille de classement', () => {
+  const v = (jp: string, group: 'godan' | 'ichidan' | 'suru' | 'kuru') => ({ jp, group });
+  it('groupe 1 son par son, groupe 2, exceptions, groupe 3 : chaque verbe une seule fois', () => {
+    const all = [v('来[く]る', 'kuru'), v('飲[の]む', 'godan'), v('起[お]きる', 'ichidan'), v('書[か]く', 'godan'), v('食[た]べる', 'ichidan'), v('行[い]く', 'godan'), v('する', 'suru'), v('買[か]う', 'godan')];
+    const parts = sheetOf(all);
+    expect(parts.map((p) => [p.group, p.sound ?? (p.odd ? 'exceptions' : ''), p.verbs.map((x) => x.jp)])).toEqual([
+      [1, 'き', ['書[か]く', '行[い]く']], [1, 'み', ['飲[の]む']], [1, 'い', ['買[か]う']], [2, '', ['食[た]べる']], [2, 'exceptions', ['起[お]きる']], [3, '', ['来[く]る', 'する']]]);
+    expect(parts.flatMap((p) => p.verbs)).toHaveLength(all.length);
+  });
+  it('rien à classer, rien à montrer', () => expect(sheetOf([])).toEqual([]));
 });

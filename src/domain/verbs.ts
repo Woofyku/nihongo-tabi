@@ -32,6 +32,18 @@ export function twins<T extends Verb>(v: Verb, all: readonly T[]): T[] {
 
 export const groupNumber = (v: Verb): 1 | 2 | 3 => (v.group === 'godan' ? 1 : v.group === 'ichidan' ? 2 : 3);
 
+/** Une part de la feuille « classement des verbes ». `sound` : le son devant ます, au groupe 1. `odd` : les exceptions du groupe 2. */
+export interface SheetPart<T> { group: 1 | 2 | 3; sound?: string; odd?: true; verbs: T[] }
+/** La feuille du cours : le groupe 1 son par son, le groupe 2, ses exceptions, puis le groupe 3. Chaque verbe y est une fois, dans l'ordre des leçons. */
+export function sheetOf<T extends Verb>(verbs: readonly T[]): SheetPart<T>[] {
+  const two = verbs.filter((v) => v.group === 'ichidan');
+  return [
+    ...[...'きぎみびりちいしに'].map((sound) => ({ group: 1 as const, sound, verbs: verbs.filter((v) => v.group === 'godan' && beforeMasu(v) === sound) })),
+    { group: 2 as const, verbs: two.filter((v) => !isException(v)) }, { group: 2 as const, odd: true as const, verbs: two.filter(isException) },
+    { group: 3 as const, verbs: verbs.filter((v) => groupNumber(v) === 3) },
+  ].filter((p) => p.verbs.length);
+}
+
 export const isAru = (v: Verb): boolean => v.group === 'godan' && toKana(v.jp) === 'ある';
 /** Verbe du groupe 1 qui ne suit pas la ligne de son tableau. */
 export const breaksRow = (v: Verb, form: SoundForm): boolean => (form === 'nai' ? isAru(v) : form !== 'dictionary' && isIku(v));

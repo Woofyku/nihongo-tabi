@@ -1,0 +1,15 @@
+# Le relais du défi à deux, sans Docker : /etc/systemd/system/hiori-defi.service
+[Unit]
+Description=Hiori, relais du défi à deux
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /srv/hiori-defi/relais.mjs
+Restart=always
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import { fitting } from './closet';
 import './demos.css';
 import { ACTS, BUILDS, GOING, SEASONS, SPOTS, TASTES, TRIPS, VERBS, WHEN, actLine, buildSteps, compareLine, demoOf, durationLine, goingLine, seasonLine, spotLine, tasteLine, thingLine, tripLine, whenLine, type Act, type Build, type Family, type Goal, type Going, type How, type Season, type Spot, type Taste, type When, type Where } from '../domain/demos';
 import { conjugate } from '../domain/conjugation';
@@ -251,7 +252,7 @@ const machine: Make = (start) => {
   return [track, note, go, segments('Forme voulue', Object.keys(NAMES), Object.entries(NAMES).find(([, f2]) => f2 === form)![0], (n) => { form = NAMES[n]!; load(); })];
 };
 
-const MAKE: Record<string, Make> = { positions, distance, voyage, aller, cadeau, duree, machine, moment, comparer, devenir, air };
+const MAKE: Record<string, Make> = { positions, distance, voyage, aller, cadeau, duree, machine, moment, comparer, devenir, air, habits: fitting };
 /** Une animation, prête à être placée dans une règle ou dans un repère. */
 export function demoView(id: DemoId): HTMLElement {
   const { demo, start } = demoOf(id)!;

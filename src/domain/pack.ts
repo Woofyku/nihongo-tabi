@@ -44,7 +44,7 @@ export const ACTION_SCENES = [
 export const COUNTER_SCENES = ['c-kai', 'c-tsu', 'c-nin', 'c-ban', 'c-mai', 'c-hai', 'c-hon', 'c-sai', 'c-ji', 'c-fun'] as const;
 /** Pages de Repères vers lesquelles une leçon peut renvoyer. */
 /** Animations à manipuler (src/domain/demos.ts). Après le tiret : le réglage de départ. */
-export const DEMO_IDS = ['distance', 'distance-noun', 'positions', 'aller', 'voyage', 'cadeau', 'cadeau-nihongo', 'duree', 'duree-span', 'machine', 'machine-te', 'machine-nai', 'machine-ta', 'machine-dictionary', 'moment', 'moment-noun', 'comparer', 'comparer-asked', 'devenir', 'air'] as const;
+export const DEMO_IDS = ['distance', 'distance-noun', 'positions', 'aller', 'voyage', 'cadeau', 'cadeau-nihongo', 'duree', 'duree-span', 'machine', 'machine-te', 'machine-nai', 'machine-ta', 'machine-dictionary', 'moment', 'moment-noun', 'comparer', 'comparer-asked', 'devenir', 'air', 'habits'] as const;
 export type DemoId = (typeof DEMO_IDS)[number];
 export const PAGES = ['formes', 'calendrier', 'fetes', 'habits'] as const;
 /** Petits dessins fournis par le site : positions, démonstratifs, adjectifs, verbes. */
@@ -125,8 +125,8 @@ const Quiz = z.strictObject({
   /** Règle de la leçon mise en jeu : sert à repérer ce qui reste à travailler. */
   rule: Id.optional(),
 }).refine((q) => new Set([q.answer, ...q.wrong]).size === q.wrong.length + 1, 'réponses en double');
-/** `title` ouvre un nouveau dialogue. */
-const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300), title: Short.optional() });
+/** `title` ouvre un nouveau dialogue ; `extra` : écrit pour s'entraîner, il ne vient pas du cours. */
+const Line = z.strictObject({ who: text(20), jp: text(300), fr: text(300), title: Short.optional(), extra: z.literal(true).optional() });
 /** Petit tableau à lire en ligne : paires à ne pas confondre, pays et langues… */
 const Table = z.strictObject({
   title: Short, intro: Long.optional(), head: z.array(Short).min(2).max(4),

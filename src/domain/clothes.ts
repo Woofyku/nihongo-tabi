@@ -1,4 +1,5 @@
 import { conjugate, type FormId, type Verb } from './conjugation';
+import { toKana } from './japanese';
 import { shuffle, type Choice, type Rng } from './exercises';
 
 /** En japonais, le verbe « mettre » dépend de l'endroit où va le vêtement. `spot` : l'endroit, assez court pour une étiquette. */
@@ -26,6 +27,8 @@ export const GARMENTS: readonly Garment[] = [
   { id: 'tebukuro', jp: '手袋[てぶくろ]', un: 'des', fr: 'gants', wear: 'tsukeru', note: 'Mot à mot : « sacs à mains ».' }, { id: 'tokei', jp: '時計[とけい]', un: 'une', fr: 'montre', wear: 'tsukeru', note: '時計[とけい] veut dire aussi « horloge ».' },
   { id: 'kasa', jp: '傘[かさ]', un: 'un', fr: 'parapluie', wear: 'motsu', note: 'Ouvert au-dessus de soi, on dit 傘[かさ]を さします.' },
 ];
+/** Le vêtement que nomme un mot du cours, qu'il soit écrit en kanji ou en hiragana. */
+export const garmentNamed = (jp: string): GarmentId | undefined => GARMENTS.find((g) => toKana(g.jp) === toKana(jp))?.id;
 export const garment = (id: GarmentId): Garment => GARMENTS.find((g) => g.id === id)!;
 
 /** Un vêtement s'enlève avec 脱ぎます, un accessoire avec 取ります ; ce que l'on tient se pose, 置きます. */
@@ -56,18 +59,18 @@ export const takeOff = (worn: readonly GarmentId[], id: GarmentId): GarmentId[] 
 export function makeWearQuiz(g: Garment, rng: Rng): Choice {
   const say = (w: WearId): string => conjugate(WEAR[w], 'masu').jp;
   const answer = say(g.wear), others = shuffle(WEAR_IDS.filter((w) => w !== g.wear && !(g.id === 'mafuraa' && w === 'kakeru')), rng).map(say);
-  return { ask: `${gestures(g)[0]} : ${g.fr}`, prompt: `${g.jp}を ＿＿。`, options: shuffle([answer, ...others.slice(0, 3)], rng), answer, explain: `${wearing(g, 'masu')}. ${WEAR[g.wear].where}.` };
+  return { ask: `${gestures(g)[0]} : ${g.fr}`, prompt: `${g.jp}を ＿＿。`, options: shuffle([answer, ...others.slice(0, 3)], rng), answer, explain: `${wearing(g, 'masu')}. ${WEAR[g.wear].where}.`, photo: g.id };
 }
 /** Mettre ou porter : l'action, ou l'état qui en résulte. */
 export function makeWornQuiz(g: Garment, rng: Rng): Choice {
   const state = rng() < 0.5, form = (f: FormId): string => conjugate(WEAR[g.wear], f).jp.replace(/(て|で)います$/, '$1 います');
   const answer = form(state ? 'teimasu' : 'masu');
-  return { ask: g.wear === 'motsu' ? `${gestures(g)[state ? 1 : 0]} : ${g.fr}` : state ? `Porter, avoir sur soi : ${g.fr}` : `Mettre, enfiler : ${g.fr}`, prompt: `${g.jp}を ＿＿。`, options: shuffle([form('teimasu'), form('masu'), form('tai')], rng), answer,
+  return { ask: g.wear === 'motsu' ? `${gestures(g)[state ? 1 : 0]} : ${g.fr}` : state ? `Porter, avoir sur soi : ${g.fr}` : `Mettre, enfiler : ${g.fr}`, prompt: `${g.jp}を ＿＿。`, options: shuffle([form('teimasu'), form('masu'), form('tai')], rng), answer, photo: g.id,
     explain: state ? `${g.jp}を ${answer} : le geste est fini, son résultat dure.` : `${g.jp}を ${answer} : c’est le geste lui-même.` };
 }
 export function makeGarmentQuiz(g: Garment, from: 'jp' | 'fr', rng: Rng): Choice {
-  const show = (x: Garment): string => (from === 'jp' ? x.fr : x.jp), others = shuffle(GARMENTS.filter((x) => x !== g), rng);
-  return { ask: from === 'jp' ? 'Que veut dire ce mot ?' : 'Comment dit-on en japonais ?', prompt: from === 'jp' ? g.jp : g.fr, options: shuffle([g, ...others.slice(0, 3)].map(show), rng), answer: show(g), explain: `${g.jp} : ${g.fr}. ${wearing(g, 'masu')}.` };
+  const show = (x: Garment): string => (from === 'jp' ? x.fr : x.jp), four = shuffle([g, ...shuffle(GARMENTS.filter((x) => x !== g), rng).slice(0, 3)], rng);
+  return { ...(from === 'jp' ? { photos: four.map((x) => x.id) } : { photo: g.id }), ask: from === 'jp' ? 'Que veut dire ce mot ?' : 'Comment dit-on en japonais ?', prompt: from === 'jp' ? g.jp : g.fr, options: four.map(show), answer: show(g), explain: `${g.jp} : ${g.fr}. ${wearing(g, 'masu')}.` };
 }
 
 /** La tenue en une phrase : les vêtements d'un même verbe se relient par と, les verbes par la forme en て. */

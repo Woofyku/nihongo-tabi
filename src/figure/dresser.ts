@@ -1,7 +1,7 @@
 import type { GarmentId, WearId } from '../domain/clothes';
 import { meshOf, type Mesh } from './fields';
 import { project, type Camera } from './shape';
-import { createStage, type Layer } from './stage';
+import { createStage, type Layer, type Stage } from './stage';
 import { ENTRY, POINTS, garmentSolids, mannequin } from './wardrobe';
 
 const FULL = { y: 0.99, height: 2.24 };
@@ -23,6 +23,26 @@ function paired(mesh: Mesh): Mesh {
   for (let i = 0; i < mesh.position.length; i += 3) { const x = Math.abs(mesh.position[i]!); inner = Math.min(inner, x); outer = Math.max(outer, x); }
   const by = inner - (outer - inner) * 0.18;
   return { ...mesh, position: mesh.position.map((v, i) => (i % 3 ? v : v - Math.sign(v) * by)) };
+}
+
+/** Le portrait d'un vêtement seul, pris par n'importe quelle scène. */
+export async function shoot(stage: Stage, id: GarmentId): Promise<HTMLCanvasElement | null> {
+  const mesh = await sew(id);
+  return stage.photo(['tebukuro', 'iyaringu'].includes(id) ? paired(mesh) : mesh, 160, ANGLE[id] ?? 0.25, id === 'iyaringu' ? 1.7 : 1.12);
+}
+
+/** Un petit studio hors de vue : une seule scène pour toutes les photos demandées ailleurs que devant le personnage. */
+let studio: Stage | null = null, booth: HTMLCanvasElement | null = null;
+export async function portrait(id: GarmentId): Promise<HTMLCanvasElement | null> {
+  await sew(id);
+  if (!booth?.isConnected) {
+    const mine = booth = document.createElement('canvas');
+    mine.className = 'studio'; mine.setAttribute('aria-hidden', 'true'); document.body.append(mine);
+    studio = createStage(mine, FULL);
+    // La scène se libère en quittant l'écran, comme les autres.
+    addEventListener('hashchange', () => { mine.remove(); if (booth === mine) { booth = studio = null; } }, { once: true });
+  }
+  return studio && shoot(studio, id);
 }
 
 export interface Dresser {
@@ -58,7 +78,7 @@ export async function createDresser(canvas: HTMLCanvasElement, onFrame: (c: Came
       }
     },
     look(...at) { Object.assign(stage.goal, at.map((x) => NEAR[x]).find(Boolean) ?? FULL); stage.reach(0); stage.draw(); },
-    async photo(id) { const mesh = await sew(id); return stage.photo(['tebukuro', 'iyaringu'].includes(id) ? paired(mesh) : mesh, 160, ANGLE[id] ?? 0.25, id === 'iyaringu' ? 1.7 : 1.12); },
+    photo: (id) => shoot(stage, id),
     turn() { stage.goal.yaw += Math.PI; stage.draw(); },
   };
 }

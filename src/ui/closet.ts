@@ -3,17 +3,16 @@ import { conjugate } from '../domain/conjugation';
 import type { Dresser } from '../figure/dresser';
 import type { Camera } from '../figure/shape';
 import { button, h, heading, jp, mixed, svg, type Child, type Screen } from './dom';
+import { keepShot } from './photo';
 import { sayButton } from './voice';
 
 /** La tenue reste sur le personnage le temps de la visite. */
 let worn: GarmentId[] = [], last: GarmentId | null = null, verb: WearId = 'kiru';
-/** Les photos des vêtements, prises une seule fois. */
-const photos = new Map<GarmentId, HTMLCanvasElement>();
 /** Autour du corps, de haut en bas : à gauche, puis à droite. */
 const LEFT: WearId[] = ['kaburu', 'kiru', 'motsu'], RIGHT: WearId[] = ['kakeru', 'tsukeru', 'haku'];
 
-/** `#habits` : un personnage à habiller. Les six verbes sont autour du corps, là où ils s'utilisent : « mettre » change selon l'endroit. */
-export function clothesScreen(): Screen {
+/** Un personnage à habiller. Les six verbes sont autour du corps, là où ils s'utilisent : « mettre » change selon l'endroit. Il se joue dans Les habits et dans la règle du cours. */
+export function fitting(): HTMLElement[] {
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Personnage en 3D à habiller. Glisse pour le faire tourner.' }), leads = svg('leads', '0 0 1 1', []);
   const spots = new Map(WEAR_IDS.map((w) => [w, button('spot', () => { verb = w; last = null; dresser?.look(w); draw(); }, jp(conjugate(WEAR[w], 'masu').jp, 'aided'), h('small', {}, WEAR[w].spot))]));
   const side = (list: WearId[], name = ''): HTMLElement => h('div', { class: `spots ${name}` }, ...list.map((w) => spots.get(w)!));
@@ -41,9 +40,9 @@ export function clothesScreen(): Screen {
   function hanger(g: Garment): HTMLElement {
     const spot = h('span', { class: 'photo' }), b = button('hanger', () => toggle(g.id), spot, jp(g.jp, 'aided'), h('span', { class: 'sr' }, `, ${g.fr}`));
     b.setAttribute('aria-pressed', String(worn.includes(g.id)));
-    const ready = photos.get(g.id);
+    const ready = keepShot(g.id, null);
     if (ready) spot.append(ready);
-    else void dresser?.photo(g.id).then((shot) => { const mine = photos.get(g.id) ?? shot; if (mine) { photos.set(g.id, mine); spot.replaceChildren(mine); } });
+    else void dresser?.photo(g.id).then((shot) => { const mine = keepShot(g.id, shot); if (mine) spot.replaceChildren(mine); });
     return b;
   }
   function draw(): void {
@@ -62,5 +61,7 @@ export function clothesScreen(): Screen {
   import('../figure/dresser').then((m) => { spotIn = m.spotIn; return m.createDresser(canvas, trace); }).catch(() => null).then((d) => {
     dresser = d; figure.classList.add(d ? 'ready' : 'flat'); void d?.wear(worn); draw();
   });
-  return { el: h('main', { class: 'page' }, heading('Les habits'), h('div', { class: 'fitting' }, figure, now, rack), more, h('a', { class: 'btn primary', href: '#exercices/notion/habits' }, 'M’exercer')) };
+  return [h('div', { class: 'fitting' }, figure, now, rack), more];
 }
+/** `#habits`. */
+export const clothesScreen = (): Screen => ({ el: h('main', { class: 'page' }, heading('Les habits'), ...fitting(), h('a', { class: 'btn primary', href: '#exercices/notion/habits' }, 'M’exercer')) });

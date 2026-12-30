@@ -5,7 +5,7 @@ import { demoRaw, traitsRaw } from '../helpers';
 import { start, tab, upload } from './helpers';
 
 // Le démarrage ne charge ni les exercices, ni les dessins, ni la 3D : ces modules arrivent quand on ouvre leur écran.
-test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés', () => {
+test('poids : moins de 95 Ko au démarrage, 225 Ko en tout, une fois compressés', () => {
   const dir = new URL('../../dist/assets/', import.meta.url);
   const weigh = (names: string[]): number => names.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dir))).length, 0) / 1024;
   // Ce que la page demande, puis ce que chaque module réclame aussitôt : le nom des autres change dès que l'un d'eux en partage un morceau.
@@ -16,7 +16,7 @@ test('poids : moins de 95 Ko au démarrage, 215 Ko en tout, une fois compressés
   console.log(`démarrage ${start.toFixed(0)} Ko, total ${all.toFixed(0)} Ko`);
   expect([...first].filter((f) => /^(workshop|guides|drawings|actions|viewer|dresser|demos)-/.test(f))).toEqual([]);
   expect([...first].some((f) => /^index-.*\.js$/.test(f))).toBe(true);
-  expect(start).toBeLessThan(95); expect(all).toBeLessThan(215);
+  expect(start).toBeLessThan(95); expect(all).toBeLessThan(225);
 });
 
 test('thèmes : moins de 210 Ko chacun, polices comprises, et rien au démarrage', () => {

@@ -1,3 +1,4 @@
+import type { GarmentId } from './clothes';
 import { FORMS, FORM_IDS, conjugate, decoyStems, identifyForm, type FormId, type Verb } from './conjugation';
 import type { Time } from './clock';
 import { toKana, toSurface } from './japanese';
@@ -56,7 +57,7 @@ export function checkConjugation(ex: ConjugationExercise, stem: string, ending: 
 }
 
 // ---------- Choix multiple ----------
-export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string; scene?: Scene | undefined; clock?: Time | undefined; /** À écouter : le texte confié à la voix. */ say?: string }
+export interface Choice { ask: string; prompt: string; options: string[]; answer: string; explain: string; scene?: Scene | undefined; clock?: Time | undefined; /** Un vêtement à montrer, ou un par réponse. */ photo?: GarmentId | undefined; photos?: GarmentId[] | undefined; /** À écouter : le texte confié à la voix. */ say?: string }
 export const checkChoice = (c: Choice, picked: string): Result => ({ ok: picked === c.answer, explain: c.explain });
 
 export const makeCourseQuiz = (q: QuizItem, rng: Rng): Choice =>

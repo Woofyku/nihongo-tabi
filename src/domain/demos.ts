@@ -22,7 +22,8 @@ export const DEMOS: readonly Demo[] = [
   { id: 'moment', sign: 'て いる', name: 'Avant, pendant, après', about: 'Le verbe suit le temps qui passe' },
   { id: 'comparer', sign: 'より', name: 'Le plus grand', about: 'より, の ほうが, どちらも' },
   { id: 'devenir', sign: 'なる', name: 'Les saisons', about: 'く なります ou に なります' },
-  { id: 'air', sign: 'そう', name: 'Ça a l’air bon', about: 'Avoir l’air, être, avoir été' },
+  { id: 'air', sign: 'そう', name: 'Ça a l’air bon', about: 'Avoir l’air, être, avoir avoir été' },
+  { id: 'habits', sign: '着[き]ます', name: 'Le corps à habiller', about: 'Un verbe par endroit du corps' },
 ];
 /** `machine-nai` : la machine, réglée sur ない. */
 export function demoOf(id: DemoId): { demo: Demo; start: string } | undefined {

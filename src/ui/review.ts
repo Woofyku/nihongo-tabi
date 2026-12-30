@@ -2,8 +2,10 @@ import type { AppStore } from '../storage/store';
 import { normalize, taught, type Entry } from '../domain/library';
 import type { CounterItem, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana, toSurface } from '../domain/japanese';
+import { garmentNamed } from '../domain/clothes';
 import { BACK, type Rating } from '../domain/srs';
 import { button, dayName, h, jp, mixed, heading, toast, type Screen } from './dom';
+import { garmentPhoto } from './photo';
 import { sceneView } from './scene';
 import { sayButton } from './voice';
 
@@ -40,6 +42,8 @@ export function reviewScreen(store: AppStore): Screen {
   return { el };
 }
 
+/** Le dessin du mot, ou la photo du vêtement qu'il nomme. */
+const shownOf = (v: VocabItem): Node[] => { const g = garmentNamed(v.jp); return v.scene ? [sceneView(v.scene)] : g ? [garmentPhoto(g)] : []; };
 /** Du français au japonais : le sens, sans rien qui montre le mot. */
 function asked(e: Entry): Node {
   const v = e.item as VocabItem;
@@ -49,7 +53,7 @@ function asked(e: Entry): Node {
 function found(store: AppStore, e: Entry): Node[] {
   const v = e.item as VocabItem, word = taught(v);
   const also = store.library.vocab.map((x) => x.item).filter((x) => normalize(x.fr) === normalize(v.fr) && x.about === v.about && toSurface(x.jp) !== toSurface(v.jp)).map(taught);
-  return [jp(word, 'huge'), sayButton(word), ...(also.length ? [h('p', { class: 'hint' }, 'Juste aussi : ', jp([...new Set(also)].join('、')))] : []), ...(v.scene ? [sceneView(v.scene)] : [])];
+  return [jp(word, 'huge'), sayButton(word), ...(also.length ? [h('p', { class: 'hint' }, 'Juste aussi : ', jp([...new Set(also)].join('、')))] : []), ...shownOf(v)];
 }
 function question(e: Entry): Node {
   if (e.kind === 'grammar') return h('p', { class: 'title' }, mixed((e.item as GrammarItem).title.split(' : ')[0]!));
@@ -67,5 +71,5 @@ function answer(e: Entry): Node[] {
   if (e.kind === 'counter') { const c = e.item as CounterItem; return [h('p', { class: 'fr' }, c.fr), h('p', { class: 'readings' }, jp(c.forms.map((f) => toKana(f.jp)).join('、')))]; }
   if (e.kind === 'kanji') { const k = e.item as KanjiItem; return [h('p', { class: 'fr' }, k.fr), h('p', {}, jp([...k.on, ...k.kun].join('、')))]; }
   const v = e.item as VocabItem;
-  return [h('p', { class: 'fr' }, v.fr), ...(v.polite ? [h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp))] : []), ...(v.scene ? [sceneView(v.scene)] : [])];
+  return [h('p', { class: 'fr' }, v.fr), ...(v.polite ? [h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp))] : []), ...shownOf(v)];
 }

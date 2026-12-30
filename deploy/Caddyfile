@@ -34,10 +34,19 @@
 	@ami header_regexp Cookie (^|;\s*)acces={$HIORI_CLE:CHANGE-MOI}(;|$)
 	handle @ami {
 		header Set-Cookie "acces={$HIORI_CLE:CHANGE-MOI}; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax"
-		header Cache-Control "private, no-cache"
-		@fixe path /assets/*
-		header @fixe Cache-Control "private, max-age=31536000, immutable"
-		file_server
+
+		# Le défi à deux : le relais (defi/relais.mjs) donne les mêmes questions aux deux téléphones.
+		@defi path /defi/*
+		handle @defi {
+			reverse_proxy {$HIORI_DEFI:127.0.0.1:8091}
+		}
+
+		handle {
+			header Cache-Control "private, no-cache"
+			@fixe path /assets/*
+			header @fixe Cache-Control "private, max-age=31536000, immutable"
+			file_server
+		}
 	}
 
 	# Les autres voient la page qui demande la clé.

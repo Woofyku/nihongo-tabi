@@ -393,8 +393,8 @@ test('un repère ouvert depuis une leçon y ramène, rubriques et position gard�
   await page.locator('[data-key="vocab:gestes/un/oyogu"]').getByText('Voir ses formes').click();
   await expect(page.locator('.hero')).toContainText('nager');
   await expect(page.locator('.back-link')).toHaveText('Retour : Leçon 3');
-  await page.getByRole('link', { name: 'Groupes', exact: true }).click(); // un détour par un autre repère ne perd pas la leçon
-  await expect(page.locator('.segments [aria-current]')).toHaveText('Groupes');
+  await page.getByRole('link', { name: 'Liste', exact: true }).click(); // un détour par un autre repère ne perd pas la leçon
+  await expect(page.locator('.segments [aria-current]')).toHaveText('Liste');
   await back(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Les mots');
   await expect(page.locator('[data-key="vocab:gestes/un/oyogu"]')).toBeVisible(); // le thème est resté ouvert
@@ -500,7 +500,7 @@ test('importer une leçon : elle apparaît dans la recherche et les verbes', asy
   await tab(page, 'Cours');
   await page.getByRole('searchbox').fill('oyoide');
   await expect(page.locator('.entry')).toHaveCount(1);
-  await start(page, '#verbes');
+  await start(page, '#verbes/conjuguer');
   await page.getByLabel('Verbe').selectOption({ label: '泳ぐ (およぐ) : nager' });
   await expect(page.locator('.form')).toHaveCount(4); // seulement les formes vues en cours
   await page.getByRole('button', { name: 'Toutes les formes' }).click();
@@ -596,7 +596,7 @@ test('petit écran (320 px) : rien ne déborde', async ({ page }) => {
   await expect(page.locator('.packs li')).toHaveCount(6);
   await upload(page, JSON.stringify(scenesRaw()));
   await expect(page.locator('.packs li')).toHaveCount(7);
-  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un', '#cours/riche/un/mots', '#cours/riche/un/dialogue', '#cours/riche/un/tableaux', '#cours/demo/gare', '#cours/demo/gare/grammaire/tai', '#cours/demo/gare/dialogue', '#cours/demo/gare/kanji', '#glossaire', '#glossaire/miens', '#glossaire/noter', '#exercices/lecons', '#cartes/francais', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#kana/き', '#kana/シ', '#cours/scenes/un/grammaire', '#verbes/machine', '#formes/nom', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
+  for (const hash of ['#kanji', '#kanji/signes/un/k6c34', '#cours/signes/intro', '#cours/riche/un', '#cours/riche/un/mots', '#cours/riche/un/dialogue', '#cours/riche/un/tableaux', '#cours/demo/gare', '#cours/demo/gare/grammaire/tai', '#cours/demo/gare/dialogue', '#cours/demo/gare/kanji', '#glossaire', '#glossaire/miens', '#glossaire/noter', '#exercices/lecons', '#cartes/francais', '#grammaire', '#reperes', '#exercices/theme/verbes', '#exercices/theme/kanji', '#heure', '#formes', '#formes/te-imasu', '#formes/ta', '#formes/te/construire', '#formes/ta/construire', '#formes/dictionnaire/construire', '#calendrier', '#fetes', '#fetes/tanabata', '#habits', '#exercices/bilan', '#exercices/notion/kanji/ecriture', '#exercices/notion/sens/te-imasu', '#exercices/notion/dates', '#exercices/notion/habits', '#verbes/groupes', '#verbes/gestes/un/oyogu', '#cours/gestes/un', '#adjectifs', '#adjectifs/traits/un/takai', '#nuances', '#corps', '#cours/traits/un', '#exercices/traits/un', '#cours', '#cours/demo/gare', '#cours/riche/un', '#exercices/riche/un', '#kana', '#kana/き', '#kana/シ', '#cours/scenes/un/grammaire', '#verbes/machine', '#verbes/conjuguer', '#exercices/defi', '#exercices/defi/4721', '#formes/nom', '#compter', '#compter/compte/un/hon', '#formes/nai/construire', '#exercices/theme/compter', '#verbes', '#exercices', '#cartes', '#reglages']) {
     await start(page, hash);
     await page.locator('.fold, .az-word details').evaluateAll((es) => es.forEach((e) => { if (e instanceof HTMLDetailsElement) e.open = true; }));
     await page.waitForTimeout(30);
@@ -777,16 +777,36 @@ test('forme en て : le tableau par son, les réponses à cacher', async ({ page
   await expect(page.locator('.hero .scene svg path').first()).toBeAttached();
 });
 
-test('groupes : les exceptions, leur suite et les paires à ne pas confondre', async ({ page }) => {
+test('liste des verbes : classée comme sur la feuille, et une colonne à cacher pour apprendre', async ({ page }) => {
+  await gestes(page, '#verbes');
+  await expect(page.locator('.sheet [data-group="1"] .kin .sound').first()).toBeVisible();
+  // Chaque verbe du groupe 1 finit par le son de son bloc.
+  for (const kin of await page.locator('[data-group="1"] .kin').all()) {
+    const sound = await kin.locator('.sound').textContent();
+    for (const mark of await kin.locator('.verb mark').allTextContents()) expect(mark).toBe(sound);
+  }
+  const verb = page.locator('.verb[data-key="vocab:gestes/un/oyogu"]'), meaning = verb.locator('small');
+  await expect(verb).toContainText('nager');
+  await page.getByRole('button', { name: 'Cacher le français' }).click();
+  await expect(meaning).toHaveCSS('visibility', 'hidden');
+  await verb.click(); // un premier appui montre la réponse
+  await expect(meaning).toHaveCSS('visibility', 'visible');
+  await expect(page).toHaveURL(/#verbes$/);
+  await verb.click(); // un second ouvre le verbe
+  await expect(page.locator('.hero')).toContainText('nager');
+  await expect(page.locator('.segments [aria-current]')).toHaveText('Conjuguer');
+});
+
+test('liste des verbes : les exceptions, leur suite et les paires à ne pas confondre', async ({ page }) => {
   await gestes(page, '#verbes/groupes');
-  await expect(page.locator('.exceptions .gallery a')).toHaveCount(3); // 見る, 起きる, 借りる
-  await unfold(page, 'Leurs formes');
-  await expect(page.locator('.exceptions tbody tr')).toHaveCount(3);
-  await expect(page.locator('.exceptions')).toContainText('plus tard');
+  await expect(page.locator('.exceptions .verb')).toHaveCount(3); // 見る, 起きる, 借りる
+  await unfold(page, 'Les formes des exceptions');
+  await expect(page.locator('tbody tr')).toHaveCount(3);
+  await expect(page.locator('[data-fold=formes]')).toContainText('plus tard');
   await unfold(page, 'À ne pas confondre');
   await expect(page.locator('.versus')).toHaveCount(1);
   await expect(page.locator('.versus')).toContainText('poser');
-  await page.locator('.exceptions .gallery a', { hasText: 'emprunter' }).click();
+  await page.locator('.exceptions .verb', { hasText: 'emprunter' }).click();
   await expect(page.locator('.hero')).toContainText('emprunter');
   await expect(page.getByRole('link', { name: 'voir les autres' })).toBeVisible();
 });

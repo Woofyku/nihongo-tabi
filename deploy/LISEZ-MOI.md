@@ -1,6 +1,6 @@
 # Mettre Hiori sur ton serveur
 
-Le site n'est fait que de fichiers : ni base de données, ni compte. Chaque ami garde sa propre progression dans son téléphone.
+Le site n'est fait que de fichiers : ni base de données, ni compte. Seul le défi à deux demande un petit programme de plus, le relais, qui garde les parties en mémoire le temps de les jouer. Chaque ami garde sa propre progression dans son téléphone.
 
 L'accès se fait par un **lien d'invitation** qui contient une clé. Sans elle, on ne voit qu'une page qui la demande. Les leçons viennent d'un vrai cours : garde le lien pour tes proches.
 
@@ -31,7 +31,7 @@ sudo ss -tlnp | grep -E ':(80|443) '
 
 ## A. Docker et un tunnel Cloudflare
 
-Hiori a son propre conteneur. Il écoute sur un port que seuls la machine et ses conteneurs peuvent joindre, donc rien ne s'ouvre sur Internet et rien d'autre n'est modifié. Le tunnel y mène.
+Hiori a son propre conteneur, et le relais du défi le sien, sans aucun port ouvert. Hiori écoute sur un port que seuls la machine et ses conteneurs peuvent joindre, donc rien ne s'ouvre sur Internet et rien d'autre n'est modifié. Le tunnel y mène.
 
 ```sh
 SITE=hiori.exemple.fr
@@ -90,6 +90,20 @@ sudo certbot --nginx -d $SITE --redirect
 echo "Lien d'invitation : https://$SITE/entrer?cle=$CLE"
 ```
 
+## Le défi à deux, pour les parties B et C
+
+Avec Docker (partie A), il est déjà en place. Sinon, une seule fois :
+
+```sh
+sudo apt install -y nodejs
+sudo mkdir -p /srv/hiori-defi
+sudo cp hiori/defi/relais.mjs /srv/hiori-defi/
+sudo cp hiori/defi/hiori-defi.service /etc/systemd/system/
+sudo systemctl enable --now hiori-defi
+```
+
+Sans lui, tout le reste du site marche ; seul l'écran « Défi à deux » dit qu'il ne peut pas jouer.
+
 ## Vérifier
 
 `curl -sI https://hiori.exemple.fr | head -1` doit répondre `401` : le site est en ligne, et fermé à qui n'a pas la clé.
@@ -108,6 +122,13 @@ Envoie la nouvelle archive, puis, sur le serveur :
 tar -xzf hiori-serveur.tar.gz
 sudo cp -r hiori/site/. /srv/hiori/site/   # partie A
 sudo cp -r hiori/site/. /srv/hiori/        # parties B et C
+```
+
+Hiori installé avant le défi à deux ? Une fois, à la place de la ligne de la partie A, pour mettre aussi à jour la configuration et lancer le relais (le fichier `.env`, avec la clé, ne change pas) :
+
+```sh
+sudo cp -r hiori/. /srv/hiori/
+sudo docker compose --project-directory /srv/hiori up -d --force-recreate
 ```
 
 Une seule des deux lignes `cp`, selon la partie suivie. Les téléphones se mettent à jour à la visite suivante, sans perdre la progression.

@@ -2,14 +2,15 @@ import type { AppStore } from '../storage/store';
 import { seenForms, taught } from '../domain/library';
 import type { VocabItem } from '../domain/pack';
 import { FAMILIES, FORMS, FORM_IDS, conjugate, isException, makesSense, type FormId, type Verb } from '../domain/conjugation';
-import { beforeMasu, groupNumber, twins } from '../domain/verbs';
+import { groupNumber, sheetOf, twins } from '../domain/verbs';
+import { brief } from '../domain/glossary';
 import { toKana, toSurface } from '../domain/japanese';
-import { assembled, button, fold, goTo, h, heading, jp, mixed, tiles, type Child, type Screen } from './dom';
+import { assembled, button, fold, goTo, h, heading, jp, mixed, segments, tiles, type Screen } from './dom';
 import { demoPlace } from './entry';
 import { sceneView } from './scene';
 import { link, verbEntries, type VerbEntry } from './sounds';
 
-const VIEWS = [['', 'Conjuguer'], ['machine', 'Deviner'], ['groupes', 'Groupes']] as const;
+const VIEWS = [['', 'Liste'], ['conjuguer', 'Conjuguer'], ['machine', 'Deviner']] as const;
 const GROUPS = {
   godan: 'Groupe 1 : le son devant ます est de la famille de い, et il change selon la forme.', ichidan: 'Groupe 2 : on enlève ます et on ajoute la terminaison, la base ne bouge pas.',
   suru: 'Groupe 3 : します et tous les mots suivis de します.', kuru: 'Groupe 3 : 来[き]ます est seul de son espèce, la lecture du kanji change.',
@@ -22,15 +23,15 @@ const name = (v: VocabItem): string => {
 const te = (v: Verb): string => conjugate(v, 'te').jp;
 const masu = (v: Verb): string => conjugate(v, 'masu').jp;
 
-/** `#verbes` : conjuguer. `#verbes/machine` : deviner, puis voir la forme se construire. `#verbes/groupes` : les groupes et leurs exceptions. Les tableaux de sons sont dans `#formes`. */
+/** `#verbes` : la liste classée (`#verbes/groupes`, son ancienne adresse, y mène aussi). `#verbes/conjuguer` : un verbe et ses formes. `#verbes/machine` : deviner, puis voir la forme se construire. Les tableaux de sons sont dans `#formes`. */
 export function verbsScreen(store: AppStore): Screen {
   const verbs = verbEntries(store.library);
   if (!verbs.length) return { el: h('main', { class: 'page aided' }, heading('Verbes'), h('p', { class: 'hint' }, 'Tes verbes apparaîtront ici dès qu’une leçon en contiendra.')) };
   const path = location.hash.slice(1).split('/').slice(1).join('/');
-  const view = VIEWS.find(([id]) => id && id === path)?.[0] ?? '';
+  const view = ['', 'groupes'].includes(path) ? '' : path === 'machine' ? path : 'conjuguer';
   const tabs = h('div', { class: 'segments', role: 'group', 'aria-label': 'Vue' }, ...VIEWS.map(([id, title]) =>
     h('a', { href: id ? `#verbes/${id}` : '#verbes', ...(id === view ? { 'aria-current': 'true' } : {}) }, h('span', {}, mixed(title)))));
-  const content = view === 'groupes' ? groups(verbs, seenForms(store.library)) : view ? [h('section', { class: 'card' }, ...demoPlace(store.library, 'machine')), tiles(goTo('#formes/te/construire', h('strong', {}, 'Le tableau des sons')))] : conjugator(store, path);
+  const content = !view ? sheet(verbs, seenForms(store.library)) : view === 'machine' ? [h('section', { class: 'card' }, ...demoPlace(store.library, 'machine')), tiles(goTo('#formes/te/construire', h('strong', {}, 'Le tableau des sons')))] : conjugator(store, path);
   return { el: h('main', { class: 'page aided' }, heading('Verbes', h('span', { class: 'count' }, String(verbs.length))), tabs, ...content) };
 }
 
@@ -74,26 +75,36 @@ function conjugator(store: AppStore, path: string): HTMLElement[] {
   return [select, hero, list, group, tiles(goTo('#formes', h('strong', {}, 'À quoi sert chaque forme')))];
 }
 
-/** Les trois groupes, et surtout les exceptions du groupe 2, valables pour toutes les formes à venir. */
-function groups(verbs: VerbEntry[], seen: FormId[]): HTMLElement[] {
-  const odd = verbs.filter(isException);
-  const pairs = odd.flatMap((v) => twins(v, verbs).map((x) => [v, x] as const));
+const PARTS = { 1: ['Groupe 1', 'Devant ます, un son de la famille de い.'], 2: ['Groupe 2', 'Devant ます, un son de la famille de え.'], 3: ['Groupe 3', 'します, tous les mots suivis de します, et 来[き]ます.'] } as const;
+const HIDE = ['Tout voir', 'Cacher le français', 'Cacher le japonais'] as const;
+
+/** Tous les verbes, classés comme sur la feuille du cours, avec leur dessin. On cache une colonne pour s'interroger : toucher un verbe montre ce qui manque, le toucher encore l'ouvre. */
+function sheet(verbs: VerbEntry[], seen: FormId[]): HTMLElement[] {
+  const pairs = verbs.filter(isException).flatMap((v) => twins(v, verbs).map((x) => [v, x] as const));
+  const all = h('div', { class: 'sheet section aided' });
+
+  function cell(v: VerbEntry): HTMLElement {
+    const { stem } = conjugate(v, 'masu'), bare = stem.endsWith(']');
+    return h('a', { class: 'verb', href: link(v), 'data-key': v.key, click: (e) => { const a = e.currentTarget as HTMLElement; if (all.dataset['hide'] && !a.classList.contains('told')) { e.preventDefault(); a.classList.add('told'); } } },
+      v.item.scene ? sceneView(v.item.scene) : null, h('span', {}, h('strong', {}, jp(bare ? stem : stem.slice(0, -1)), bare ? null : h('mark', {}, jp(stem.slice(-1))), jp('ます')), h('small', {}, mixed(brief(v.item)))));
+  }
+  const parts = sheetOf(verbs);
+  const block = (n: 1 | 2 | 3): HTMLElement | null => {
+    const mine = parts.filter((p) => p.group === n);
+    return mine.length ? h('section', { class: 'section', 'data-group': String(n) }, h('h2', {}, PARTS[n][0], h('small', { class: 'count' }, String(mine.reduce((sum, p) => sum + p.verbs.length, 0)))), h('p', { class: 'hint' }, mixed(PARTS[n][1])),
+      ...mine.map((p) => h('div', { class: p.odd ? 'kin exceptions' : 'kin' }, p.sound ? h('h3', {}, jp(p.sound, 'sound')) : null,
+        p.odd ? h('p', {}, h('strong', {}, p.verbs.length > 1 ? `Les ${p.verbs.length} exceptions. ` : 'L’exception. '), mixed('Un son en い, et pourtant le groupe 2 : à apprendre par cœur, pour toutes les formes.')) : null,
+        h('div', { class: 'verbs' }, ...p.verbs.map(cell))))) : null;
+  };
+  const blocks = ([1, 2, 3] as const).map(block);
+  all.append(...blocks.filter((x) => x !== null));
+  const jump = h('div', { class: 'jump', role: 'group', 'aria-label': 'Aller à' }, ...blocks.flatMap((b, i) => (b ? [button('chip', () => b.scrollIntoView({ block: 'start' }), `Groupe ${i + 1}`)] : [])), all.querySelector('.exceptions') ? button('chip', () => all.querySelector('.exceptions')!.scrollIntoView({ block: 'start' }), 'Exceptions') : null);
+  const hide = segments('Pour apprendre', HIDE, HIDE[0], (name) => { all.dataset['hide'] = ['', 'fr', 'jp'][HIDE.indexOf(name as 'Tout voir')]!; all.querySelectorAll('.told').forEach((x) => x.classList.remove('told')); });
   const later = (f: FormId): HTMLElement | null => (seen.includes(f) ? null : h('small', {}, 'plus tard'));
-  const pill = (v: VerbEntry): HTMLElement => h('a', { class: 'pill', href: link(v) }, jp(masu(v)), h('small', {}, v.item.fr));
-  const row = (sound: string, list: VerbEntry[]): HTMLElement | null => (list.length ? h('div', { class: 'sound-row' }, jp(sound, 'sound'), h('div', { class: 'pills' }, ...list.map(pill))) : null);
-  const part = (title: string, text: string, ...lines: Child[]): Child => (lines.some(Boolean) ? fold(title, h('strong', {}, title), null, () => [h('p', {}, mixed(text)), ...lines]) : null);
-  const two = verbs.filter((v) => v.group === 'ichidan' && !isException(v));
-  const exceptions = odd.length ? h('section', { class: 'card exceptions' }, h('h2', {}, odd.length > 1 ? `Les ${odd.length} exceptions` : 'L’exception'),
-    h('p', {}, mixed('Le son devant ます est い, comme au groupe 1. Pourtant ces verbes suivent le groupe 2 : leur base ne change jamais. Il faut les apprendre par cœur.')),
-    h('div', { class: 'gallery' }, ...odd.map((v) => h('a', { href: link(v), 'data-key': v.key }, v.item.scene ? sceneView(v.item.scene) : null, jp(masu(v)), h('small', {}, v.item.fr)))),
-    h('p', { class: 'note' }, mixed('Cette liste sert pour toutes les formes : て, た, ない et dictionnaire.')),
-    fold('formes', h('strong', {}, 'Leurs formes'), null, () => [h('table', { class: 'dense' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, mixed('En ます')), h('th', { scope: 'col' }, mixed('En て')), h('th', { scope: 'col' }, 'Négation', later('nai')), h('th', { scope: 'col' }, 'Neutre', later('dictionary')))),
-      h('tbody', {}, ...odd.map((v) => h('tr', {}, ...(['masu', 'te', 'nai', 'dictionary'] as const).map((f) => { const c = conjugate(v, f); return h('td', {}, jp(c.stem, 'stem'), jp(c.ending, 'ending')); })))))])) : null;
-  const confused = part('À ne pas confondre', 'Même son en ます, mais pas le même groupe.',
-    ...pairs.map((p) => h('div', { class: 'versus' }, ...p.map((v) => h('div', {}, h('small', {}, `groupe ${groupNumber(v)}`), jp(masu(v)), h('small', {}, v.item.fr), jp(`→ ${te(v)}`, 'ending'))))));
-  return [exceptions, tiles(confused,
-    part('Groupe 1', 'Devant ます, un son de la famille de い.', ...[...'きぎみびりちいしに'].map((k) => row(k, verbs.filter((v) => v.group === 'godan' && beforeMasu(v) === k)))),
-    part('Groupe 2', 'Devant ます, un son de la famille de え. S’y ajoutent les exceptions, en い.', two.length ? h('div', { class: 'pills' }, ...two.map(pill)) : null, row('い', odd)),
-    part('Groupe 3', 'Deux verbes irréguliers seulement : します, avec tous ses composés, et 来[き]ます.', verbs.some((v) => groupNumber(v) === 3) ? h('div', { class: 'pills' }, ...verbs.filter((v) => groupNumber(v) === 3).map(pill)) : null)),
-  ].filter((x) => x !== null);
+  const odd = verbs.filter(isException);
+  const forms = odd.length ? fold('formes', h('strong', {}, 'Les formes des exceptions'), null, () => [h('table', { class: 'dense' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, mixed('En ます')), h('th', { scope: 'col' }, mixed('En て')), h('th', { scope: 'col' }, 'Négation', later('nai')), h('th', { scope: 'col' }, 'Neutre', later('dictionary')))),
+    h('tbody', {}, ...odd.map((v) => h('tr', {}, ...(['masu', 'te', 'nai', 'dictionary'] as const).map((f) => { const c = conjugate(v, f); return h('td', {}, jp(c.stem, 'stem'), jp(c.ending, 'ending')); })))))]) : null;
+  const confused = pairs.length ? fold('À ne pas confondre', h('strong', {}, 'À ne pas confondre'), null, () => [h('p', {}, mixed('Même son en ます, mais pas le même groupe.')),
+    ...pairs.map((p) => h('div', { class: 'versus' }, ...p.map((v) => h('div', {}, h('small', {}, `groupe ${groupNumber(v)}`), jp(masu(v)), h('small', {}, v.item.fr), jp(`→ ${te(v)}`, 'ending')))))]) : null;
+  return [jump, hide, all, ...(forms || confused ? [tiles(forms, confused)] : [])];
 }

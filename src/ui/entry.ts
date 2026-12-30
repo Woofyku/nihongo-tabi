@@ -3,9 +3,11 @@ import { FORMS, isException, type FormId } from '../domain/conjugation';
 import type { CounterItem, DemoId, GrammarItem, KanjiItem, VocabItem } from '../domain/pack';
 import { toKana, toSurface } from '../domain/japanese';
 import { adjective } from '../domain/adjectives';
+import { garmentNamed } from '../domain/clothes';
 import { button, h, icon, jp, mixed, remember, toast, twoLines, type Child } from './dom';
 import { isKept, written } from '../domain/glossary';
 import type { AppStore } from '../storage/store';
+import { garmentPhoto } from './photo';
 import { sceneView } from './scene';
 import { sayButton } from './voice';
 
@@ -66,9 +68,9 @@ export function entryView(e: Entry, store: AppStore, origin = false): HTMLElemen
   const box = (cls: string, head: Node, fr: string | null, ...body: (Node | null | false)[]): HTMLElement =>
     remember(h('details', { class: `entry ${cls}`, 'data-key': e.key }, h('summary', {}, h('span', { class: 'head' }, head), fr !== null && h('span', { class: 'fr' }, fr)), ...body, from), e.key, () => {
       // Le dessin n'est fabriqué qu'à l'ouverture : une leçon peut en compter une cinquantaine.
-      if (scene) picture.append(sceneView(scene));
+      if (scene) picture.append(sceneView(scene)); else if (dressed) picture.append(garmentPhoto(dressed));
     });
-  const scene = e.kind === 'vocab' ? (e.item as VocabItem).scene : undefined, picture = h('div');
+  const scene = e.kind === 'vocab' ? (e.item as VocabItem).scene : undefined, dressed = e.kind === 'vocab' ? garmentNamed((e.item as VocabItem).jp) : undefined, picture = h('div');
   const more = (href: string, text: string): HTMLElement => h('p', {}, h('a', { class: 'link', href }, text));
   const path = e.key.slice(e.kind.length + 1);
   if (e.kind === 'grammar') { const g = e.item as GrammarItem; return box('grammar', twoLines(g.title), null, ...grammarBody(g, { href: `#cours/${e.lesson.key}/grammaire/${g.id}` })); }
@@ -83,7 +85,7 @@ export function entryView(e: Entry, store: AppStore, origin = false): HTMLElemen
   }
   const v = e.item as VocabItem;
   const shown = taught(v), kana = toKana(shown);
-  return box('vocab', h('span', { class: 'aided' }, jp(shown)), v.fr, v.scene ? picture : null, h('div', { class: 'hear' }, sayButton(shown, { name: 'Écouter' }), kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null),
+  return box('vocab', h('span', { class: 'aided' }, jp(shown)), v.fr, v.scene || dressed ? picture : null, h('div', { class: 'hear' }, sayButton(shown, { name: 'Écouter' }), kana !== shown ? h('p', { class: 'hint' }, 'Lecture : ', jp(kana)) : null),
     v.adj ? h('p', { class: 'example aided' }, jp((['desu', 'kunai', 'nom'] as const).map((f) => adjective(v.jp, v.adj!, f).jp).join('、'))) : null, v.phrase ? h('p', { class: 'example' }, jp(v.phrase)) : null, v.group && isException({ jp: v.jp, group: v.group }) ? h('p', { class: 'note' }, 'Une des exceptions : groupe 2. ', h('a', { class: 'link', href: '#verbes/groupes' }, 'Les voir toutes')) : null,
     v.polite ? h('p', { class: 'hint' }, 'Dans le dictionnaire : ', jp(v.jp, 'aided')) : null, v.note ? h('p', { class: 'note' }, mixed(v.note)) : null,
     v.group ? more(`#verbes/${path}`, 'Voir ses formes') : null, v.adj ? more(`#adjectifs/${path}`, 'Voir ses formes') : null, v.part ? more('#corps', 'Voir sur le corps') : null, e.lesson !== store.library.own && glossButton(store, e as Entry<VocabItem>));

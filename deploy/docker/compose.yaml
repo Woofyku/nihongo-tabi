@@ -9,8 +9,26 @@ services:
     environment:
       HIORI_ADRESSE: ":80"
       HIORI_CLE: ${HIORI_CLE:?la clé manque dans .env}
+      HIORI_DEFI: defi:8091
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv/hiori:ro
     ports:
       - "${HIORI_ECOUTE:?l'adresse et le port manquent dans .env}:80"
+
+  # Le relais du défi à deux : aucun port ouvert, rien n'est écrit sur le disque. Seul Hiori peut lui parler.
+  defi:
+    image: node:24-alpine
+    container_name: hiori-defi
+    restart: unless-stopped
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8091"
+    volumes:
+      - ./defi:/defi:ro
+    command: ["node", "/defi/relais.mjs"]

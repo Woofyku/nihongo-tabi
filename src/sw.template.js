@@ -24,7 +24,8 @@ async function theme(request) {
 }
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Le défi à deux se joue en direct : rien à garder.
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith(`${HOME}defi/`)) return;
   // Une autre page du même domaine, comme un lien d'invitation, va au serveur.
   if (e.request.mode === 'navigate' && url.pathname !== HOME && url.pathname !== `${HOME}index.html`) return;
   if (THEMES.includes(url.href)) { e.respondWith(theme(e.request)); return; }

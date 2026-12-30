@@ -5,6 +5,7 @@ import type { KanjiItem } from '../domain/pack';
 import { button, h, icon, jp, label, mixed } from './dom';
 import { clockView } from './clock';
 import { padView } from './pad';
+import { garmentPhoto } from './photo';
 import { sceneView } from './scene';
 import { maySpeak, say, sayButton } from './voice';
 
@@ -18,6 +19,14 @@ export type Exercise =
 export type Task = Exercise & { notion?: string; item?: string };
 
 const rng: Rng = Math.random;
+
+/** 来[き] et 来[こ] : quand deux réponses s'écrivent pareil, seule la lecture les distingue. */
+const alike = (options: readonly string[]): boolean => new Set(options.map(toSurface)).size < options.length;
+/** Ce que montre une question à choix : dessin, horloge, vêtement, puis le mot ou la phrase. */
+export const askNodes = (c: Choice): (Node | string)[] => [c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.photo ? garmentPhoto(c.photo) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : ''];
+/** La disposition des réponses : deux par ligne, ou l'une sous l'autre quand elles sont longues. */
+export const optionsClass = (c: Choice): string => `choices ${c.options.some((o) => toSurface(o).length > 11 || /^[ぁ-んー]{7,}$/.test(toSurface(o))) && !c.photos ? 'stack' : 'grid'}${alike(c.options) ? ' aided' : ''}`;
+export const optionTile = (text: string, i: number, photos: Choice['photos'], click: (e: Event) => void): HTMLButtonElement => h('button', { type: 'button', class: 'tile', 'data-value': text, 'aria-pressed': 'false', click }, photos?.[i] ? garmentPhoto(photos[i]) : null, h('span', {}, label(text)));
 
 /** Affiche un exercice, puis appelle `next` avec le résultat. */
 /** `judged` : dès la correction, même si l'élève quitte la série ensuite. `next` : après « Continuer ». */
@@ -45,18 +54,13 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
     return h('div', { class: 'listen' }, h('button', { type: 'button', class: 'ear big', click: () => play() }, icon('say'), h('span', { class: 'sr' }, 'Écouter')), button('btn quiet', () => play(true), 'Plus lentement'));
   }
 
-  /** 来[き] et 来[こ] : quand deux réponses s'écrivent pareil, seule la lecture les distingue. */
-  const alike = (options: string[]): boolean => new Set(options.map(toSurface)).size < options.length;
   /** Groupe de choix exclusifs. */
-  function choices(name: string, options: string[], pick: (value: string, index: number) => void, cls = ''): HTMLElement {
-    const box = h('div', { class: `choices ${cls}${alike(options) ? ' aided' : ''}`, role: 'group', 'aria-label': name });
-    options.forEach((o, i) => box.append(h('button', {
-      type: 'button', class: 'tile', 'data-value': o, 'aria-pressed': 'false',
-      click: (e) => {
-        box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
-        pick(o, i);
-      },
-    }, label(o))));
+  function choices(name: string, options: string[], pick: (value: string, index: number) => void, cls = '', photos?: Choice['photos']): HTMLElement {
+    const box = h('div', { class: cls.startsWith('choices') ? cls : `choices ${cls}${alike(options) ? ' aided' : ''}`, role: 'group', 'aria-label': name });
+    options.forEach((o, i) => box.append(optionTile(o, i, photos, (e) => {
+      box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      pick(o, i);
+    })));
     return box;
   }
 
@@ -81,8 +85,7 @@ export function exerciseView(ex: Exercise, judged: (ok: boolean) => void, next: 
     } else if (ex.type === 'choice') {
       const c = ex.choice;
       let picked = '';
-      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.say ? listen(c.say) : '', c.scene ? sceneView(c.scene) : '', c.clock ? clockView(c.clock) : '', c.prompt ? h('p', { class: `prompt ${c.prompt.length > 14 ? 'long' : ''}`.trim() }, mixed(c.prompt)) : '',
-        choices('Réponses', c.options, (v) => { picked = v; ready(true); }, c.options.some((o) => toSurface(o).length > 11 || /^[ぁ-んー]{7,}$/.test(toSurface(o))) ? 'stack' : 'grid'));
+      body.replaceChildren(h('p', { class: 'ask' }, mixed(c.ask)), c.say ? listen(c.say) : '', ...askNodes(c), choices('Réponses', c.options, (v) => { picked = v; ready(true); }, optionsClass(c), c.photos));
       evaluate = () => checkChoice(c, picked);
     } else if (ex.type === 'order') {
       const s = ex.sentence;
